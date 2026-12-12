@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { FlowSteps } from "@/components/app/FlowSteps";
 import { PageLoading } from "@/components/app/MissingData";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Alert, Badge, Button, Card, CardHeader, Disclaimer, Stepper, type Step } from "@/components/ui";
+import { Alert, Badge, Button, buttonClasses, Card, CardHeader, Disclaimer, Stepper, type Step } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import type { CompanyProfile, Instrument, IolStatus, MarketSnapshot, TreasuryPolicy } from "@/lib/contracts";
@@ -166,7 +166,23 @@ export default function OnboardingPage() {
               {status.mock && (
                 <Alert tone="info">Demo simulada: el saldo y las operaciones son ficticios, no se toca la cuenta real.</Alert>
               )}
-              {status.error && <Alert tone="danger">{status.error.message}</Alert>}
+              {!status.mock && !status.connected && (
+                <Alert
+                  tone="warning"
+                  title="Conectá tu cuenta de IOL"
+                  action={
+                    <a href={api.iolConnectUrl("/onboarding")} className={buttonClasses("primary", "sm")}>
+                      Conectar con IOL
+                    </a>
+                  }
+                >
+                  Te llevamos al login oficial de IOL. La app nunca ve tu contraseña.
+                </Alert>
+              )}
+              {status.connected && status.auth === "oauth" && (
+                <p className="text-xs text-ink-muted">Conectado con tu login de IOL (OAuth).</p>
+              )}
+              {status.error && status.connected && <Alert tone="danger">{status.error.message}</Alert>}
             </div>
           )}
           <div className="mt-5 flex justify-between gap-2">

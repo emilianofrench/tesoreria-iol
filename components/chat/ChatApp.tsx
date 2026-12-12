@@ -17,6 +17,7 @@ import type {
   ChatMessage,
   ChatResponse,
   FlowUploadResult,
+  IolStatus,
   GuardianResult,
   Onboarding,
   Plan,
@@ -76,6 +77,7 @@ export function ChatApp() {
   const [busy, setBusy] = useState(false);
   const [input, setInput] = useState("");
   const [mapping, setMapping] = useState<FlowUploadResult | null>(null);
+  const [iol, setIol] = useState<IolStatus | null>(null);
   const onboarding = useRef<Onboarding | null>(null);
   const plan = useRef<Plan | null>(null);
   const llmAvailable = useRef(true);
@@ -106,6 +108,11 @@ export function ChatApp() {
     try {
       await fn();
     } catch (err) {
+      if (err instanceof ApiClientError && err.code === "IOL_UNAUTHORIZED") {
+        setIol(await api.getIolStatus({ silent: true }).catch(() => null));
+        say("Necesito que me conectes con tu cuenta de IOL (o la conexión venció). Tocá **Conectar con IOL**.");
+        return;
+      }
       say(`Uy, algo falló: ${errorMessage(err)}`);
     } finally {
       setBusy(false);
@@ -119,17 +126,32 @@ export function ChatApp() {
     if (started.current) return; // en dev, StrictMode monta dos veces
     started.current = true;
     void (async () => {
-      const [ob, cal, pl] = await Promise.all([
+      const [ob, cal, pl, st] = await Promise.all([
         api.getOnboarding({ silent: true }).catch(() => null),
         api.getCalendar({ silent: true }).catch(() => null),
         api.getPlan({ silent: true }).catch(() => null),
+        api.getIolStatus({ silent: true }).catch(() => null),
       ]);
       onboarding.current = ob;
       plan.current = pl;
+      setIol(st);
+
+      // Vuelta del login de IOL (/api/iol/callback → /?iol=conectado o ?iol_error=...).
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("iol") || params.has("iol_error")) {
+        window.history.replaceState(null, "", window.location.pathname);
+        const err = params.get("iol_error");
+        if (err) say(`No pude conectarme con IOL: ${err}`);
+        else if (st?.connected) {
+          say(
+            `¡Listo, estoy conectado con tu cuenta de IOL! Modo **${st.accessMode === "confirm" ? "Confirmar operaciones" : st.accessMode}**${st.balance ? ` y ${formatArs(st.balance.t0)} disponibles hoy (T0)` : ""}.${st.accessMode !== "confirm" ? " Te recomiendo pasar la cuenta a *Confirmar operaciones*." : " Cada operación la vas a confirmar en IOL con un link de un solo uso."}`,
+          );
+        }
+      }
       if (!ob) {
         setStage("onboarding");
         say(
-          "¡Hola! Soy tu tesorero. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación. Para empezar, contame de tu empresa.",
+          `¡Hola! Soy tu tesorero. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación. Para empezar, contame de tu empresa.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
         );
       } else if (!cal || cal.rows.length === 0) {
         setStage("datos");
@@ -148,6 +170,23 @@ export function ChatApp() {
   }, [say]);
 
   // ─────────── Acciones ───────────
+
+  const needsIol = iol !== null && !iol.mock && !iol.connected;
+
+  const connectIol = () => {
+    userSays("Conectar con IOL");
+    say("Te llevo al login oficial de IOL. Yo nunca veo tu contraseña: IOL me da un permiso que podés revocar cuando quieras.");
+    setTimeout(() => window.location.assign(api.iolConnectUrl("/")), 1800);
+  };
+
+  const disconnectIol = () =>
+    work(async () => {
+      userSays("Desconectar IOL");
+      await api.disconnectIol({ silent: true });
+      const st = await api.getIolStatus({ silent: true }).catch(() => null);
+      setIol(st);
+      say(st?.connected ? "Borré la sesión de este navegador, pero sigo conectado con el token del servidor (IOL_MCP_TOKEN)." : "Listo, me desconecté de tu cuenta de IOL.");
+    });
 
   const afterOnboarding = useCallback(
     (name: string, cushionDays: number, warnings: string[]) => {
@@ -419,7 +458,13 @@ export function ChatApp() {
 
   // ─────────── Botones según la etapa ───────────
 
-  const chips: Chip[] =
+  const iolChips: Chip[] = needsIol
+    ? [{ label: "Conectar con IOL", run: connectIol, primary: true }]
+    : iol?.auth === "oauth"
+      ? [{ label: "Desconectar IOL", run: disconnectIol }]
+      : [];
+
+  const stageChips: Chip[] =
     stage === "onboarding"
       ? [
           { label: "Usar la PyME de ejemplo", run: useExampleCompany, primary: true },
@@ -454,6 +499,10 @@ export function ChatApp() {
                 { label: "Recalcular plan", run: () => buildPlan("Recalcular plan") },
               ]
             : [];
+
+  const chips: Chip[] = needsIol
+    ? [...iolChips, ...stageChips.map((c) => ({ ...c, primary: false }))]
+    : [...stageChips, ...iolChips];
 
   const mood: AvatarMood = busy ? "thinking" : speakingId !== null ? "talking" : "idle";
 

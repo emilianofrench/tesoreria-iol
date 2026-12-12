@@ -127,6 +127,12 @@ export const api = {
   getIolStatus: (o?: CallOptions) =>
     call<IolStatus>(() => request("GET", "/api/iol/status", undefined, o ?? {}), async () => (await loadSamples()).getIolStatus(), o),
 
+  /** URL del botón "Conectar con IOL" (navegación completa: redirige al login de IOL y vuelve a `returnTo`). */
+  iolConnectUrl: (returnTo = "/") => `/api/iol/connect?returnTo=${encodeURIComponent(returnTo)}`,
+
+  disconnectIol: (o?: CallOptions) =>
+    call<{ ok: boolean }>(() => request("POST", "/api/iol/disconnect", undefined, o ?? {}), async () => ({ ok: true }), o),
+
   getMarket: (o?: CallOptions) =>
     call<MarketSnapshot>(() => request("GET", "/api/market", undefined, o ?? {}), async () => (await loadSamples()).getMarket(), o),
 

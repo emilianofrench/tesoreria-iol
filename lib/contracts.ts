@@ -182,6 +182,8 @@ export interface IolStatus {
   accessMode: "automatic" | "confirm" | "read_only" | "unknown"; // se normaliza lo que devuelva get_access_mode
   balance?: { t0: Ars; t1: Ars; t2: Ars; t3: Ars; availableForWithdrawal: Ars };
   error?: { code: ApiErrorCode; message: string };
+  /** De dónde sale el token: "oauth" = botón Conectar con IOL (cookie), "env" = IOL_MCP_TOKEN, "none" = sin token o mock. */
+  auth?: "oauth" | "env" | "none";
 }
 
 // ──────────────────────────── 5. Plan y sugerencias ────────────────────────────

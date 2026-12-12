@@ -18,6 +18,15 @@ Persistencia (back): `data/onboarding.json`, `data/calendar.json`, `data/flow.js
 Llama a `get_access_mode` y `get_balance`. No falla si IOL está caído: devuelve
 `connected: false` y `error`. La usa `/` (inicio) y el header de todas las páginas.
 
+`auth` dice de dónde sale el token: `"oauth"` (botón "Conectar con IOL"), `"env"` (`IOL_MCP_TOKEN`) o `"none"`.
+
+### Conectar con IOL (OAuth)
+- `GET /api/iol/connect?returnTo=/` → redirige al login de IOL. Registro dinámico de la app (`/register`) + PKCE S256.
+- `GET /api/iol/callback` → cambia el `code` por el token, lo guarda en la cookie httpOnly cifrada `iol_session`
+  (AES-256-GCM con `SESSION_SECRET`) y vuelve a `returnTo?iol=conectado` (o `?iol_error=...`). El token se renueva
+  solo con el `refresh_token`. Si no hay cookie, el cliente MCP usa `IOL_MCP_TOKEN`.
+- `POST /api/iol/disconnect` → borra la sesión de este navegador.
+
 ### `GET /api/market` → `MarketSnapshot`
 `get_caucion_rate` para los plazos 1, 7, 14, 30 y `policy.maxCaucionDays`, más
 `get_fci_funds` (`plazo_fijo_pesos` y `renta_fija_pesos`). Cache en memoria de 5 minutos.
