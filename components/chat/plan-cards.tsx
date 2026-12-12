@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Disclaimer } from "@/components/ui";
+import { Button, Disclaimer, Modal } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import type { Instrument, Onboarding, PlanComparison, PlanOption, PlanProfile, Sector, TreasuryPolicy } from "@/lib/contracts";
@@ -28,7 +28,7 @@ const FIXED: InstrumentInfo[] = [
     what: "Plata disponible en la cuenta para los pagos de los próximos días.",
     more: "No rinde nada, pero está siempre disponible.",
     risk: ["low", "Sin riesgo"],
-    liquidity: "Inmediata",
+    liquidity: "en el día",
   },
   {
     id: "caucion",
@@ -36,7 +36,7 @@ const FIXED: InstrumentInfo[] = [
     what: "Le prestás plata a otro inversor por 1 a 30 días, con garantía y a tasa fija.",
     more: "La garantiza el mercado (BYMA) con los títulos del que toma la plata. Sabés de entrada cuánto vas a cobrar y cuándo vuelve. IOL pide un mínimo de $100.000 por caución.",
     risk: ["low", "Riesgo bajo"],
-    liquidity: "Al vencimiento",
+    liquidity: "al vencimiento",
   },
 ];
 
@@ -44,36 +44,34 @@ const OPTIONAL: InstrumentInfo[] = [
   {
     id: "fci_mm",
     name: "FCI money market",
-    what: "Fondo que invierte en cuentas remuneradas y cauciones. Se rescata en el día.",
+    what: "Rinde y se rescata hoy",
     more: "Es la opción para el colchón: rinde algo menos que la caución, pero la plata está disponible el mismo día. La cuotaparte casi nunca baja.",
     risk: ["low", "Riesgo bajo"],
-    liquidity: "Inmediata",
+    liquidity: "en el día",
   },
   {
     id: "fci_rf",
     name: "FCI renta fija",
-    what: "Fondo de bonos y letras en pesos. Algunos días la cuotaparte puede bajar.",
+    what: "Rinde más, puede bajar algún día",
     more: "Suele rendir más que el money market a cambio de algo de volatilidad: hay días en que el valor baja. El rescate puede tardar 1 día hábil o más. Solo se usa para la plata que sobra.",
     risk: ["mid", "Riesgo medio"],
-    liquidity: "1–2 días hábiles",
+    liquidity: "en 1–2 días",
   },
   {
     id: "bono",
     name: "Bonos, letras y ON",
-    what: "Le prestás al Tesoro (LECAP) o a empresas (obligaciones negociables) hasta una fecha.",
+    what: "Le prestás al Tesoro o a empresas",
     more: "Si el bono vence antes del pago, sabés cuánto vas a cobrar. Si hubiera que venderlo antes, el precio puede variar. Las ON son deuda de empresas: suelen pagar más que el Tesoro, con el riesgo de esa empresa, y muchas están en dólares. Las tasas salen de las curvas de IOL.",
     risk: ["mid", "Riesgo medio"],
-    liquidity: "Al vencimiento",
-    note: "Solo simulación",
+    liquidity: "al vencimiento",
   },
   {
     id: "acciones",
     name: "Acciones y CEDEARs",
-    what: "Comprás una parte de una empresa (argentina o del exterior, con CEDEARs).",
+    what: "Parte de empresas, sube y baja",
     more: "Pueden subir o bajar mucho, incluso en pocos días: por eso solo usan la plata que sobra y solo en planes de un año o más. Como referencia se toma el promedio histórico del S&P 500 (10 % anual). Las compras se confirman en IOL con un link, como el resto.",
     risk: ["high", "Riesgo alto"],
-    liquidity: "En el día (precio variable)",
-    note: "Plan de 1 año o más",
+    liquidity: "en el día, precio variable",
   },
 ];
 
@@ -122,22 +120,26 @@ function InstrumentTile({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className={cn("rounded-xl border p-3 transition", on ? "border-brand/50 bg-lavender/60" : "border-line bg-white", disabled && "opacity-50")}>
-      <label className={cn("flex items-start gap-2", fixed || disabled ? "cursor-default" : "cursor-pointer")}>
-        <input type="checkbox" checked={on} disabled={fixed || disabled} onChange={onToggle} className="mt-0.5 accent-brand" />
-        <span className="flex-1">
-          <span className="flex flex-wrap items-center gap-1.5">
-            <span className="text-sm font-semibold text-ink">{info.name}</span>
-            {info.note && <Pill className="border-brand/30 bg-white text-brand">{info.note}</Pill>}
+    <div className={cn("rounded-xl border p-2.5 transition", on ? "border-brand/50 bg-lavender/60" : "border-line bg-white", disabled && "opacity-50")}>
+      <div className="flex items-start gap-2">
+        <label className={cn("flex flex-1 items-start gap-2", fixed || disabled ? "cursor-default" : "cursor-pointer")}>
+          <input type="checkbox" checked={on} disabled={fixed || disabled} onChange={onToggle} className="mt-0.5 accent-brand" />
+          <span className="flex-1">
+            <span className="block text-sm font-semibold text-ink">{info.name}</span>
+            <span className="block text-xs text-ink-muted">{info.what}</span>
+            <span className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
+              <Pill className={TONE[info.risk[0]]}>{info.risk[1]}</Pill>· {info.liquidity}
+            </span>
           </span>
-          <span className="mt-0.5 block text-xs text-ink-muted">{info.what}</span>
-        </span>
-      </label>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-6">
-        <Pill className={TONE[info.risk[0]]}>{info.risk[1]}</Pill>
-        <Pill>Liquidez: {info.liquidity}</Pill>
-        <button type="button" onClick={() => setOpen(!open)} className="ml-auto text-xs font-medium text-brand hover:underline">
-          {open ? "Cerrar" : "¿Qué significa?"}
+        </label>
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-label="¿Qué significa?"
+          title="¿Qué significa?"
+          className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold", open ? "border-brand bg-brand text-white" : "border-line text-ink-muted hover:border-silver")}
+        >
+          i
         </button>
       </div>
       {open && <p className="mt-2 pl-6 text-xs leading-relaxed text-ink">{info.more}</p>}
@@ -199,12 +201,9 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
   return (
     <ChatCard title="¿Dónde querés poner la plata que sobra?">
       <div className={cn("flex flex-col gap-3", done && "pointer-events-none opacity-60")}>
-        <p className="text-sm text-ink-muted">
-          Elegí con qué instrumentos te sentís cómodo. <strong className="text-ink">Tus pagos siempre quedan cubiertos</strong>: esto solo decide qué
-          hacer con lo que sobra.
-        </p>
+        <p className="text-sm text-ink-muted"><strong className="text-ink">Tus pagos siempre quedan cubiertos.</strong> ¿Qué hacemos con lo que sobra?</p>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-ink">¿Cuánto querés que dure el plan?</p>
+          <p className="mb-1.5 text-sm font-medium text-ink">¿Cuánto dura el plan?</p>
           <div className="flex flex-wrap gap-1.5">
             {HORIZONS.map((h) => (
               <button
@@ -220,14 +219,10 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
               </button>
             ))}
           </div>
-          <p className="mt-1 text-[11px] text-ink-muted">Con un año o más pueden entrar acciones y CEDEARs.</p>
         </div>
-        <div className="rounded-xl border border-dashed border-line bg-canvas p-2">
-          <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Siempre incluido: cubre tus pagos</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {FIXED.map((i) => <InstrumentTile key={i.id} info={i} on fixed />)}
-          </div>
-        </div>
+        <p className="rounded-lg bg-canvas px-3 py-2 text-xs text-ink-muted">
+          <span className="font-semibold text-emerald-700">✓</span> <strong className="text-ink">Efectivo y caución</strong> · siempre incluidos para cubrir tus pagos
+        </p>
         <div className="grid gap-2 sm:grid-cols-2">
           {OPTIONAL.map((i) => (
             <InstrumentTile
@@ -287,7 +282,7 @@ const fmtPct = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1).replac
 
 export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (profile: PlanProfile) => void }) {
   const [chosen, setChosen] = useState<PlanProfile | null>(null);
-  const [details, setDetails] = useState(false);
+  const [detail, setDetail] = useState<PlanOption | null>(null);
   const h = c.horizonMonths ?? 12;
   const hLabel = h === 24 ? "2 años" : h === 12 ? "1 año" : `${h} meses`;
   const at = (p: { projection: PlanComparison["options"][number]["projection"] }) => p.projection.find((x) => x.months === h) ?? p.projection[p.projection.length - 1];
@@ -315,7 +310,7 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
           <div><Pill>Punto de partida</Pill></div>
           <div className="h-2.5 rounded-full bg-silver-light" title="100 % en la cuenta" />
           <div className="flex h-8 items-center text-[11px]">Es lo que pasa si no hacés nada.</div>
-          <div>{details && <p className="border-t border-line pt-2 text-xs">Tu plata no rinde nada mientras espera los pagos.</p>}</div>
+          <div />
         </div>
 
         {c.options.map((o) => {
@@ -357,15 +352,32 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
               >
                 {chosen === o.profile ? "Elegido ✓" : o.selected ? "Plan actual · usar" : "Usar este plan"}
               </Button>
-              <div className="min-w-0">{details && (
-                <div className="space-y-2 border-t border-line pt-2 text-xs text-ink-muted">
+              <button type="button" onClick={() => setDetail(o)} className="-mt-1 text-xs font-medium text-ink-muted underline-offset-2 hover:text-ink hover:underline">
+                Ver detalle
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <Modal open={detail !== null} onClose={() => setDetail(null)} title={detail ? `${detail.label} · qué compra` : ""}>
+        {detail && <PlanDetail o={detail} c={c} />}
+      </Modal>
+    </ChatCard>
+  );
+}
+
+function PlanDetail({ o, c }: { o: PlanOption; c: PlanComparison }) {
+  const isStocks = o.lines.some((l) => l.instrument === "acciones");
+  return (
+                <div className="space-y-2 text-sm text-ink-muted">
                   <ul className="space-y-0.5">
                     {o.lines.map((l) => (
                       <li key={l.label} className="flex items-center gap-1.5">
                         <span className={cn("size-2 shrink-0 rounded-full", LINE_COLOR[l.instrument])} />
                         <span className="flex-1 truncate text-ink">{l.label}</span>
                         <span className="tabular-nums">{formatArsCompact(l.amount)}</span>
-                        <span className="w-12 text-right tabular-nums">{l.tna !== null ? formatTna(l.tna) : "—"}</span>
+                        <span className="w-16 whitespace-nowrap text-right tabular-nums">{l.tna !== null ? formatTna(l.tna) : "—"}</span>
                       </li>
                     ))}
                   </ul>
@@ -400,20 +412,6 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
                     </div>
                   )}
                 </div>
-              )}</div>
-            </div>
-          );
-        })}
-      </div>
-
-      <button type="button" onClick={() => setDetails(!details)} className="mt-3 text-xs font-medium text-ink underline-offset-2 hover:underline">
-        {details ? "Ocultar detalle" : "Ver qué compra cada plan"}
-      </button>
-      <ul className="mt-2 space-y-0.5 text-[11px] text-ink-muted">
-        {c.notes.map((n) => <li key={n}>{n}</li>)}
-        <li>Estimación, no garantía. Las acciones usan el promedio histórico del S&amp;P 500 (no sale de IOL).</li>
-      </ul>
-      <Disclaimer kind="advice" className="mt-2" />
-    </ChatCard>
+              
   );
 }

@@ -310,7 +310,7 @@ export function ChatApp() {
   /** "Armar el plan": primero las preferencias (qué instrumentos y sectores), después la comparación de los 2 planes. */
   const askPreferences = (label = "Armar el plan") => {
     userSays(label);
-    say("Antes de armarlo, contame con qué te sentís cómodo. Tocá **¿Qué significa?** en cada uno si tenés dudas.", { kind: "preferences" });
+    say("Antes de armarlo, contame con qué te sentís cómodo. Tocá la **i** de cada uno si tenés dudas.", { kind: "preferences" });
   };
 
   const compare = (label?: string) =>
