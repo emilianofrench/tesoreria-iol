@@ -95,17 +95,30 @@ export function buildPlan(input: PlanInput): Plan {
   // 2-3. Escalera: una caución por grupo de egresos, que vence ≥ 1 día hábil antes.
   let belowMin = 0;
   if (allowCaucion) {
+    // Pagos más allá del plazo máximo: una sola caución al plazo máximo que se renueva.
+    const far: CashEvent[][] = [];
     for (const g of groupPayments(analysis.events, holidays)) {
       const pay = g[0].businessDate;
       const { end, days, renew } = capDays(prevBusinessDay(pay, holidays));
       if (days < 1 || end <= start) continue; // demasiado cerca: queda líquido
+      if (renew) { far.push(g); continue; }
       const need = g.reduce((a, e) => a + e.amount, 0);
       const amount = Math.min(need, lockable(end));
       if (amount <= 0) continue;
       if (amount < rate(days).min) { belowMin += amount; continue; }
       const concepts = [...new Set(g.map((e) => e.concept))].join(", ");
       addCaucion("reserva", amount, end, days, g.map((e) => e.id),
-        `Caución a ${days} días que vence el ${fecha(end)}, antes de ${concepts} (${fecha(pay)})${renew ? `; al vencer, renovar hasta el ${fecha(prevBusinessDay(pay, holidays))}` : ""}`);
+        `Caución a ${days} días que vence el ${fecha(end)}, antes de ${concepts} (${fecha(pay)})`);
+    }
+    if (far.length) {
+      const { end, days } = capDays(addDays(start, policy.maxCaucionDays));
+      const events = far.flat();
+      const need = events.reduce((a, e) => a + e.amount, 0);
+      const amount = Math.min(need, lockable(end));
+      if (amount >= rate(days).min) {
+        addCaucion("reserva", amount, end, days, events.map((e) => e.id),
+          `Caución a ${days} días (vence el ${fecha(end)}) para los ${events.length} pagos posteriores, del ${fecha(events[0].businessDate)} al ${fecha(events[events.length - 1].businessDate)}; al vencer se renueva por tramos que venzan antes de cada pago`);
+      } else if (amount > 0) belowMin += amount;
     }
   } else {
     warnings.push("La política no permite caución: la reserva queda líquida.");
@@ -166,8 +179,12 @@ export function buildPlan(input: PlanInput): Plan {
   const now = input.now ?? new Date().toISOString();
   const operations: ProposedOperation[] = [];
   let capBelowMin = false;
-  for (const s of suggestions) {
-    if (s.startDate !== start || (s.instrument !== "caucion" && s.instrument !== "fci_mm")) continue;
+  // Para operar hoy se proponen como máximo: el colchón en FCI, la primera caución de la escalera y el excedente.
+  const firstReserve = suggestions.find((x) => x.instrument === "caucion" && x.layer === "reserva");
+  const executable = suggestions.filter(
+    (x) => x.startDate === start && ((x.instrument === "fci_mm" && x.layer !== "reserva") || x === firstReserve || (x.instrument === "caucion" && x.layer === "excedente")),
+  );
+  for (const s of executable) {
     // Se propone UN tramo ejecutable por sugerencia, con el tope del servidor; el resto se ejecuta después.
     const amount = Math.min(s.amount, opCap);
     if (s.instrument === "caucion") {

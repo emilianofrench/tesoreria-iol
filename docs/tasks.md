@@ -8,12 +8,12 @@ Formato: `[ ]` pendiente, `[~]` en curso, `[x]` hecho. Cada tarea tiene un crite
 
 ## Hito 0 · Arranque (12:40–13:15), los dos
 
-- [ ] **F-0 · Scaffold** (el primero en hacerlo hace push y el otro hace pull):
+- [x] **F-0 · Scaffold** (el primero en hacerlo hace push y el otro hace pull):
       `create-next-app` (TS, App Router, Tailwind, ESLint), más `recharts`, `xlsx`,
       `@modelcontextprotocol/sdk`, `@anthropic-ai/sdk`, `zod`, `vitest`, y los scripts
       `npm run dev/test/typecheck`. Agregar `.env.local` y `data/*.json` a `.gitignore`.
       *Hecho:* `npm run dev` levanta y `npm run test` corre vacío.
-- [ ] **B-0 · Contratos en el código:** copiar `docs/contracts/types.ts` a
+- [x] **B-0 · Contratos en el código:** copiar `docs/contracts/types.ts` a
       `lib/contracts.ts`. Crear `data/samples/api/*.json` con una respuesta de ejemplo
       por endpoint (`iol-status`, `market`, `onboarding`, `analysis`, `plan`,
       `operations`, `guardian`), coherentes con la Distribuidora del Sur.
@@ -27,14 +27,14 @@ Formato: `[ ]` pendiente, `[~]` en curso, `[x]` hecho. Cada tarea tiene un crite
 ## Back / MCP (B)
 
 ### P0 (hasta las 16:00)
-- [ ] **B-1 · Descubrimiento MCP** → F-0. `lib/iol/client.ts` y `scripts/list-tools.ts`
+- [~] **B-1 · Descubrimiento MCP** (código listo; falta correrlo con `IOL_MCP_TOKEN`) → F-0. `lib/iol/client.ts` y `scripts/list-tools.ts`
       que guarda `listTools()` en `docs/iol-tools.generated.md`. Completar los
       **pendientes** de `docs/iol-tools.md`: la forma de `positions[]`, `get_activities`, el
       valor de modo "confirm" y la unidad de `rate`. Guardar las respuestas reales en
       `docs/fixtures-iol/*.json` (sin datos de la cuenta).
       *Hecho:* `npx tsx scripts/list-tools.ts` imprime la lista y `get_balance` funciona desde Node.
       **13:15: si no funciona → plan B (`IOL_MOCK=true`).**
-- [ ] **B-2 · Adaptador + mock** → B-1. `lib/iol/adapter.ts` con la interfaz `IolAdapter`:
+- [x] **B-2 · Adaptador + mock** → B-1. `lib/iol/adapter.ts` con la interfaz `IolAdapter`:
       `getStatus`, `getBalance`, `getPortfolio`, `getCaucionQuote(days)`, `getFciFunds(type)`,
       `validateCaucion`, `validateFciSubscription`, `validateFciRedemption`,
       `placeCaucion`, `subscribeFci`, `redeemFci` y `getActivities`. Normaliza las
@@ -42,30 +42,30 @@ Formato: `[ ]` pendiente, `[~]` en curso, `[x]` hecho. Cada tarea tiene un crite
       `docs/fixtures-iol/` (copiadas a `data/fixtures/`). Tope duro `MAX_OPERATION_ARS` y
       mínimo de IOL **dentro del adaptador**. El audit log va en `lib/audit.ts`. Nunca se loguea el token.
       *Hecho:* tests del adaptador con el mock y `OVER_LIMIT` probado.
-- [ ] **B-3 · `GET /api/iol/status` y `GET /api/market`** → B-2. Con cache de 5 minutos y fallback de TNA.
-- [ ] **B-4 · Motor: días hábiles y calendario** (`businessDays.ts`, `calendar.ts`).
+- [x] **B-3 · `GET /api/iol/status` y `GET /api/market`** → B-2. Con cache de 5 minutos y fallback de TNA.
+- [x] **B-4 · Motor: días hábiles y calendario** (`businessDays.ts`, `calendar.ts`).
       Feriados de argentinadatos con fallback a `data/feriados.json` (2026 y 2027). Parseo
       de xlsx/csv con errores por fila y expansión de recurrencias. Tests 7 de `engine.md`.
       Puede arrancar en paralelo a B-1.
-- [ ] **B-5 · Onboarding y uploads**: `GET/PUT /api/onboarding`, `/defaults`,
+- [x] **B-5 · Onboarding y uploads**: `GET/PUT /api/onboarding`, `/defaults`,
       `POST /api/upload/calendar` y `GET /api/samples/:name`. Crear
       `data/samples/calendario.xlsx/.csv` y `flujo.xlsx` (Distribuidora del Sur: gasto de
       unos $23 M por mes y caja de $120 M).
-- [ ] **B-6 · Motor: `analyze` y `GET /api/analysis`** → B-4.
-- [ ] **B-7 · Motor: `buildPlan` y `POST/GET /api/plan`** → B-6. Tests 1 a 6 de `engine.md`.
-- [ ] **B-8 · Operaciones**: `GET /api/operations`, `/prepare`, `/send` y `/check`, con la máquina de
+- [x] **B-6 · Motor: `analyze` y `GET /api/analysis`** → B-4.
+- [x] **B-7 · Motor: `buildPlan` y `POST/GET /api/plan`** → B-6. Tests 1 a 6 de `engine.md`.
+- [x] **B-8 · Operaciones**: `GET /api/operations`, `/prepare`, `/send` y `/check`, con la máquina de
       estados del contrato. Persistencia en `data/operations.json`. `REQUIRES_DDJJ` frena.
       *Hecho:* una caución (o FCI) real validada que devuelve el `confirmation_url`.
 
 ### P1 (hasta las 17:45)
-- [ ] **B-9 · Guardián**: `guardian.ts` (test 8) y `POST /api/guardian`, que crea la operación de rescate.
+- [x] **B-9 · Guardián**: `guardian.ts` (test 8) y `POST /api/guardian`, que crea la operación de rescate.
       Convierte pesos a cuotapartes con `get_portfolio`.
-- [ ] **B-10 · Flujo de caja**: `POST /api/upload/flow` y `/mapping`. Mapeo con Claude
+- [x] **B-10 · Flujo de caja**: `POST /api/upload/flow` y `/mapping`. Mapeo con Claude
       usando tool use (salida estructurada `ColumnMappingProposal`). Calcula `categorySummary` y `dailyAverageSpend`.
-- [ ] **B-11 · Proyección**: `projection.ts`, integrada en `Plan.projection`.
-- [ ] **B-12 · Explicación**: `POST /api/plan/explain` con `claude-sonnet-5-5`, un prompt que
+- [x] **B-11 · Proyección**: `projection.ts`, integrada en `Plan.projection`.
+- [x] **B-12 · Explicación**: `POST /api/plan/explain` con `claude-sonnet-5-5`, un prompt que
       prohíbe inventar números y un fallback por plantilla.
-- [ ] **B-13 · `GET /api/audit`.**
+- [x] **B-13 · `GET /api/audit`.**
 
 ### P2
 - [ ] B-14 · Sugerencia de bonos/letras con `simulate_fixed_income_by_amount` (instrumento `bono`).

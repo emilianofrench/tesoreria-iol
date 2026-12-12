@@ -73,7 +73,9 @@ el onboarding, porque la cuenta real tiene unos pocos pesos.
 
 ### `POST /api/plan` → `Plan`
 Recalcula con los datos actuales, el mercado y la política. Guarda `data/plan.json` y
-reemplaza las operaciones `proposed` (no toca las que ya avanzaron).
+reemplaza las operaciones `proposed` (no toca las que ya avanzaron). `plan.operations` trae como
+máximo 3: el colchón en FCI, la primera caución de la escalera y el excedente, cada una por
+`min(monto, tope)`.
 
 ### `GET /api/plan` → `Plan | null` (el último calculado)
 
@@ -114,7 +116,7 @@ Busca la operación en `get_activities` (del día) por monto o instrumento y, si
 
 ### `POST /api/guardian`
 Body: `GuardianRequest` → `GuardianResult`. Si hace falta un rescate, crea una
-`ProposedOperation` con `source: "guardian"` y la referencia en `actions[].operationId`;
+`ProposedOperation` con `source: "guardian"` (por `min(rescate, tope)`) y la referencia en `actions[].operationId`;
 el front la ejecuta con los endpoints de operaciones.
 
 ---
