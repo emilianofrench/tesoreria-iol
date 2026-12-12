@@ -11,9 +11,12 @@
  */
 import type {
   AuditEntry,
+  BondsResponse,
   CalendarRow,
   CalendarUploadResult,
   CanonicalColumn,
+  ChatMessage,
+  ChatResponse,
   CompanyProfile,
   ExplainResponse,
   FlowUploadResult,
@@ -227,6 +230,14 @@ export const api = {
   // 7. Guardián
   runGuardian: (req: GuardianRequest, o?: CallOptions) =>
     call<GuardianResult>(() => request("POST", "/api/guardian", req, o ?? {}), async () => (await loadSamples()).runGuardian(), o),
+
+  // P2 · Bonos y letras (solo simulación)
+  getBonds: (o?: CallOptions) =>
+    call<BondsResponse>(() => request("GET", "/api/bonds", undefined, o ?? {}), async () => (await loadSamples()).getBonds(), o),
+
+  // P2 · Chat "preguntale a tu tesorero" (manda el historial completo; el último mensaje es del usuario)
+  chat: (messages: ChatMessage[], o?: CallOptions) =>
+    call<ChatResponse>(() => request("POST", "/api/chat", { messages }, o ?? {}), async () => (await loadSamples()).chat(), o),
 
   // Audit
   getAudit: (limit = 50, o?: CallOptions) =>

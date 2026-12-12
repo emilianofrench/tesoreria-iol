@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/api-errors";
 import type { ExplainResponse, Instrument, Layer, Plan, Suggestion } from "@/lib/contracts";
 import { formatArs, formatArsCompact, formatDate } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+import { BondsSection } from "./BondsSection";
 import { LadderGantt } from "./LadderGantt";
 
 const LAYERS: { id: Layer; label: string; hint: string; color: string }[] = [
@@ -114,6 +115,8 @@ export default function PlanPage() {
         <ProjectionCard plan={p} />
         <ExplanationCard planId={p.id} />
       </div>
+
+      <BondsSection planId={p.id} />
 
       <div className="flex justify-end">
         <LinkButton href="/operar" size="lg">

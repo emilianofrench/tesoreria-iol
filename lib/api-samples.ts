@@ -9,8 +9,10 @@
  */
 import type {
   AuditEntry,
+  BondsResponse,
   CalendarRow,
   CalendarUploadResult,
+  ChatResponse,
   CompanyProfile,
   ExplainResponse,
   FlowUploadResult,
@@ -185,6 +187,16 @@ export const samples = {
   async runGuardian(): Promise<GuardianResult> {
     await delay(500);
     return as((await import("@/data/samples/api/guardian.json")).default);
+  },
+
+  async getBonds(): Promise<BondsResponse> {
+    await delay();
+    return as((await import("@/data/samples/api/bonds.json")).default);
+  },
+
+  async chat(): Promise<ChatResponse> {
+    await delay(900);
+    return as((await import("@/data/samples/api/chat.json")).default);
   },
 
   async getAudit(limit: number): Promise<AuditEntry[]> {

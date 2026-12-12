@@ -81,6 +81,16 @@ describe("api-client · API real", () => {
     await api.checkOperation("a/b");
     expect(fetchMock.mock.calls[0][0]).toBe("/api/operations/a%2Fb/check");
   });
+
+  it("getBonds y chat usan GET /api/bonds y POST /api/chat con el historial", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({}));
+    await api.getBonds();
+    await api.chat([{ role: "user", content: "¿Cuántos días tengo cubiertos?" }]);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/bonds");
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe("/api/chat");
+    expect(JSON.parse(String(init?.body))).toEqual({ messages: [{ role: "user", content: "¿Cuántos días tengo cubiertos?" }] });
+  });
 });
 
 describe("api-client · samples", () => {
@@ -103,6 +113,13 @@ describe("api-client · samples", () => {
     const [status, plan] = await Promise.all([api.getIolStatus(), api.getPlan()]);
     expect(status.connected).toBe(true);
     expect(plan?.projectionDisclaimer).toBe("estimación, no garantía");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("bonos y chat responden con sus samples", async () => {
+    const [bonds, chat] = await Promise.all([api.getBonds(), api.chat([{ role: "user", content: "hola" }])]);
+    expect(bonds.disclaimer).toBe("estimación, no garantía");
+    expect(chat.reply.length).toBeGreaterThan(0);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
