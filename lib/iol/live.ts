@@ -4,7 +4,7 @@ import type { Activity, IolAdapter } from "./adapter";
 import { toIolError } from "./errors";
 import {
   extractOrderId, normalizeAccessMode, normalizeBalance, normalizeCaucionQuote, normalizeCaucionQuotes,
-  normalizeBondSimulation, normalizeFciFunds, normalizePortfolio, normalizeValidation, normalizeYieldCurve,
+  normalizeBondSimulation, normalizeFciFunds, normalizePortfolio, normalizePriceHistory, normalizeValidation, normalizeYieldCurve,
 } from "./normalize";
 
 const R = (r?: string) => (r && r.trim() ? r.trim().slice(0, 140) : "unspecified");
@@ -41,6 +41,8 @@ export const liveAdapter: IolAdapter = {
     normalizeCaucionQuote(await callIolTool("get_caucion_rate", { days, caucion_type: "colocadora", currency: "ARS" })),
   getCaucionQuotesNext3: async () =>
     normalizeCaucionQuotes(await callIolTool("get_caucion_rates", { caucion_type: "colocadora", currency: "ARS" })),
+  getPriceHistory: async (symbol, from, to) =>
+    normalizePriceHistory(await callIolTool("get_price_history", { symbol, market: "BCBA", from_date: from, to_date: to })),
   getFciFunds: async (type) => normalizeFciFunds(await callIolTool("get_fci_funds", type ? { fci_type: type } : {})),
   getActivities: async (from, to) =>
     toActivities(await callIolTool("get_activities", { start_date: from ?? null, end_date: to ?? null })),

@@ -10,6 +10,7 @@
 import type {
   AuditEntry,
   BondsResponse,
+  PlanComparison,
   CalendarRow,
   CalendarUploadResult,
   ChatResponse,
@@ -187,6 +188,11 @@ export const samples = {
   async runGuardian(): Promise<GuardianResult> {
     await delay(500);
     return as((await import("@/data/samples/api/guardian.json")).default);
+  },
+
+  async getComparison(): Promise<PlanComparison> {
+    await delay();
+    return as((await import("@/data/samples/api/compare.json")).default);
   },
 
   async getBonds(): Promise<BondsResponse> {

@@ -155,3 +155,14 @@ usó, para mostrarlas como chips en la UI. Sin `ANTHROPIC_API_KEY` devuelve 422 
 ## Audit
 
 ### `GET /api/audit?limit=50` → `AuditEntry[]` (las más recientes primero)
+
+
+### `GET /api/plan/compare` → `PlanComparison`
+Dos planes sobre la misma caja, sin guardar nada: **Prudente** (colchón en FCI money market + escalera de cauciones +
+excedente en caución) y **Más rendimiento** (mismo colchón; pagos lejanos en LECAP si conviene contra la caución y
+excedente en el FCI de renta fija con mayor TNA que no cayó más de 1 %). Siempre contra **plazo fijo** (mediana de la TNA a
+30 días de los bancos, BCRA vía argentinadatos.com, con foto local de respaldo) y **dejarla quieta**.
+- TNA de los FCI: cuotaparte de los últimos 90 días con `get_price_history` (IOL). Ya no se usa `fciEstimatedTna` si hay datos.
+- Si la política incluye `"acciones"`, `stockIdeas` trae ideas por `policy.sectors` (variación de 90 días según IOL). No se operan.
+- Para elegir: `PUT /api/onboarding` con `policy.profile` (`"conservador"` | `"rendimiento"`) y después `POST /api/plan`.
+  En "rendimiento" el excedente se suscribe al FCI de renta fija (las LECAP se compran desde IOL).

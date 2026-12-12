@@ -12,6 +12,7 @@
 import type {
   AuditEntry,
   BondsResponse,
+  PlanComparison,
   CalendarRow,
   CalendarUploadResult,
   CanonicalColumn,
@@ -236,6 +237,10 @@ export const api = {
   // 7. Guardián
   runGuardian: (req: GuardianRequest, o?: CallOptions) =>
     call<GuardianResult>(() => request("POST", "/api/guardian", req, o ?? {}), async () => (await loadSamples()).runGuardian(), o),
+
+  /** Dos planes (Prudente / Más rendimiento) contra plazo fijo y "dejarla quieta". */
+  getComparison: (o?: CallOptions) =>
+    call<PlanComparison>(() => request("GET", "/api/plan/compare", undefined, o ?? {}), async () => (await loadSamples()).getComparison(), o),
 
   // P2 · Bonos y letras (solo simulación)
   getBonds: (o?: CallOptions) =>

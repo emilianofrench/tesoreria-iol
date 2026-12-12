@@ -1,8 +1,10 @@
 import "server-only";
 import { z } from "zod";
 import type {
-  Analysis, CalendarRow, MarketSnapshot, MonthlyFlowRow, Onboarding, Plan, TreasuryPolicy,
+  Analysis, CalendarRow, MarketSnapshot, MonthlyFlowRow, Onboarding, Plan, PlanProfile, TreasuryPolicy,
 } from "@/lib/contracts";
+import { pickSurplusFund } from "@/lib/engine/funds";
+import { getFundStats } from "./funds";
 import { config } from "@/lib/config";
 import { getIol } from "@/lib/iol";
 import { getHolidays, todayBA, yearsFor } from "@/lib/holidays";
@@ -26,12 +28,14 @@ export const DEFAULT_POLICY: TreasuryPolicy = {
 
 export const policySchema = z.object({
   cushionDays: z.number().int().min(0).max(180),
-  allowedInstruments: z.array(z.enum(["efectivo", "caucion", "fci_mm", "fci_rf", "bono"])),
+  allowedInstruments: z.array(z.enum(["efectivo", "caucion", "fci_mm", "fci_rf", "bono", "acciones"])),
   maxCaucionDays: z.number().int().min(1).max(120),
   maxPerOperation: z.number().int().positive(),
   fciMoneyMarketAsset: z.string().min(1).optional(),
   fciEstimatedTna: z.number().min(0).max(5),
   scenarioMargin: z.number().min(0).max(1),
+  profile: z.enum(["conservador", "rendimiento"]).optional(),
+  sectors: z.array(z.enum(["energia", "bancos", "utilities", "materiales", "tecnologia", "consumo"])).optional(),
 });
 
 export const onboardingSchema = z.object({
@@ -96,13 +100,29 @@ export async function computeAnalysis(): Promise<{ analysis: Analysis; onboardin
   return { analysis, onboarding, t0, holidays };
 }
 
-export async function computePlan(): Promise<{ plan: Plan; analysis: Analysis; onboarding: Onboarding }> {
+/** Todo lo necesario para armar un plan con cualquiera de los dos perfiles (sin guardar nada). */
+export async function planContext() {
   const { analysis, onboarding, t0, holidays } = await computeAnalysis();
-  const market = await getMarket(onboarding.policy.maxCaucionDays);
-  const plan = buildPlan({
-    analysis, policy: onboarding.policy, market, maxOperationArs: config.maxOperationArs, holidays,
-    // En modo simulado no se avisa por saldo real insuficiente: no se mueve plata.
-    iolAvailableT0: config.iolMock ? undefined : t0,
-  });
-  return { plan, analysis, onboarding };
+  const policy = onboarding.policy;
+  const market = await getMarket(policy.maxCaucionDays);
+  const funds = await getFundStats(market).catch(() => []);
+  const mm = funds.find((f) => f.asset === policy.fciMoneyMarketAsset);
+  const surplus = pickSurplusFund(funds);
+  const canRendimiento = !!surplus && policy.allowedInstruments.includes("fci_rf");
+  const build = (profile: PlanProfile): Plan =>
+    buildPlan({
+      analysis, market, holidays, maxOperationArs: config.maxOperationArs,
+      // En modo simulado no se avisa por saldo real insuficiente: no se mueve plata.
+      iolAvailableT0: config.iolMock ? undefined : t0,
+      policy,
+      fciTna: mm?.tna,
+      surplusFund: profile === "rendimiento" && canRendimiento ? { asset: surplus!.asset, name: surplus!.description, tna: surplus!.tna } : undefined,
+    });
+  return { analysis, onboarding, holidays, funds, mm, surplus, canRendimiento, build };
+}
+
+export async function computePlan(): Promise<{ plan: Plan; analysis: Analysis; onboarding: Onboarding }> {
+  const ctx = await planContext();
+  const profile = ctx.onboarding.policy.profile === "rendimiento" && ctx.canRendimiento ? "rendimiento" : "conservador";
+  return { plan: ctx.build(profile), analysis: ctx.analysis, onboarding: ctx.onboarding };
 }

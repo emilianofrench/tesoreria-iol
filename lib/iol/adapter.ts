@@ -70,6 +70,8 @@ export interface IolAdapter {
   /** Bonos (P2), solo lectura: curva de rendimientos y simulación por monto (no opera). */
   getYieldCurve(curveId: string): Promise<YieldCurve>;
   simulateFixedIncome(ticker: string, amount: Ars): Promise<BondSimulation>;
+  /** Cuotaparte/precio de cierre diario (get_price_history, BCBA). Lectura. */
+  getPriceHistory(symbol: string, from: string, to: string): Promise<{ date: string; close: number }[]>;
 
   validateCaucion(args: CaucionArgs): Promise<ValidationResult>;
   validateFciSubscription(args: FciSubscriptionArgs): Promise<ValidationResult>;

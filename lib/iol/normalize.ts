@@ -176,3 +176,16 @@ export function normalizeBondSimulation(data: unknown): BondSimulation {
     cashFlows: (s.cash_flows ?? []).map((f) => ({ date: toIsoDate(f.date), amount: round(f.cash_flow) })),
   };
 }
+
+/** get_price_history → [{date, close}] (la fecha ISO; si solo viene `time`, se convierte). */
+export function normalizePriceHistory(data: unknown): { date: string; close: number }[] {
+  const obj = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const list = Array.isArray(data) ? data : Array.isArray(obj.bars) ? obj.bars : [];
+  return list.flatMap((x: unknown) => {
+    if (!x || typeof x !== "object") return [];
+    const r = x as Record<string, unknown>;
+    const close = Number(r.close);
+    const date = typeof r.date === "string" ? r.date.slice(0, 10) : typeof r.time === "number" ? new Date(r.time * 1000).toISOString().slice(0, 10) : "";
+    return date && Number.isFinite(close) && close > 0 ? [{ date, close }] : [];
+  });
+}

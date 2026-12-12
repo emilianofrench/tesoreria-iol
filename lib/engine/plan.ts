@@ -15,6 +15,10 @@ export interface PlanInput {
   holidays: Holidays;
   /** Saldo T0 real en IOL: si las operaciones de hoy lo superan, se avisa. */
   iolAvailableT0?: Ars;
+  /** TNA real del FCI money market (cuotaparte de IOL); si no hay, policy.fciEstimatedTna. */
+  fciTna?: number;
+  /** Plan "Más rendimiento": el excedente va a este FCI de renta fija en vez de caución o money market. */
+  surplusFund?: { asset: string; name: string; tna: number };
   now?: string;
 }
 
@@ -50,6 +54,9 @@ export function buildPlan(input: PlanInput): Plan {
   const fciAsset = policy.allowedInstruments.includes("fci_mm") ? policy.fciMoneyMarketAsset : undefined;
   const fciName = market.fci.find((f) => f.asset === fciAsset)?.description ?? fciAsset ?? "";
   const opCap = Math.min(policy.maxPerOperation, input.maxOperationArs);
+  const mmTna = input.fciTna ?? policy.fciEstimatedTna;
+  const mmSrc: Suggestion["tnaSource"] = input.fciTna !== undefined ? "iol" : "estimada";
+  const rf = input.surplusFund;
   const minCaucion = Math.max(0, ...market.caucion.map((q) => q.minAmount));
   const warnings: string[] = [];
   const suggestions: Suggestion[] = [];
@@ -130,7 +137,14 @@ export function buildPlan(input: PlanInput): Plan {
   let surplusFci = 0;
   if (surplus > 0) {
     const { end, days } = capDays(addDays(start, policy.maxCaucionDays));
-    if (allowCaucion && surplus >= rate(days).min) {
+    if (rf) {
+      surplusFci = surplus;
+      suggestions.push({
+        id: `s${++seq}`, layer: "excedente", instrument: "fci_rf", amount: surplus, startDate: start,
+        tna: rf.tna, tnaSource: "iol", estimatedInterest: interest(surplus, rf.tna, 30), covers: [], reason: "SURPLUS",
+        reasonText: `Excedente de ${ars(surplus)} en ${rf.name} (renta fija, ${pct(rf.tna)} TNA en los últimos 90 días según IOL): rinde más, pero la cuotaparte puede bajar algunos días y el rescate puede tardar.`,
+      });
+    } else if (allowCaucion && surplus >= rate(days).min) {
       // Para el excedente, bloquear todo el horizonte (es plata que no se necesita en 90 días).
       addCaucion("excedente", surplus, horizonEnd, days, [],
         `Excedente que no se necesita en ${n} días: caución a ${days} días (vence el ${fecha(end)}, se renueva)`);
@@ -139,7 +153,7 @@ export function buildPlan(input: PlanInput): Plan {
       surplusFci = surplus;
       suggestions.push({
         id: `s${++seq}`, layer: "excedente", instrument: "fci_mm", amount: surplus, startDate: start,
-        tna: policy.fciEstimatedTna, tnaSource: "estimada", estimatedInterest: interest(surplus, policy.fciEstimatedTna, 30),
+        tna: mmTna, tnaSource: mmSrc, estimatedInterest: interest(surplus, mmTna, 30),
         covers: [], reason: allowCaucion ? "BELOW_IOL_MINIMUM" : "INSTRUMENT_NOT_ALLOWED",
         reasonText: `Excedente de ${ars(surplus)} en ${fciName} (rescate inmediato).`,
       });
@@ -152,8 +166,8 @@ export function buildPlan(input: PlanInput): Plan {
   if (cushionAmt > 0) {
     suggestions.unshift({
       id: `s${++seq}`, layer: "liquidez", instrument: fciAsset ? "fci_mm" : "efectivo", amount: cushionAmt, startDate: start,
-      tna: fciAsset ? policy.fciEstimatedTna : null, tnaSource: "estimada",
-      estimatedInterest: fciAsset ? interest(cushionAmt, policy.fciEstimatedTna, 30) : 0, covers: [], reason: "CUSHION",
+      tna: fciAsset ? mmTna : null, tnaSource: fciAsset ? mmSrc : "estimada",
+      estimatedInterest: fciAsset ? interest(cushionAmt, mmTna, 30) : 0, covers: [], reason: "CUSHION",
       reasonText: `Colchón de ${policy.cushionDays} días de gasto (${ars(cushion)})${fciAsset ? ` en ${fciName}, con rescate inmediato` : " en efectivo"}.`,
     });
   }
@@ -182,7 +196,7 @@ export function buildPlan(input: PlanInput): Plan {
   // Para operar hoy se proponen como máximo: el colchón en FCI, la primera caución de la escalera y el excedente.
   const firstReserve = suggestions.find((x) => x.instrument === "caucion" && x.layer === "reserva");
   const executable = suggestions.filter(
-    (x) => x.startDate === start && ((x.instrument === "fci_mm" && x.layer !== "reserva") || x === firstReserve || (x.instrument === "caucion" && x.layer === "excedente")),
+    (x) => x.startDate === start && (((x.instrument === "fci_mm" || x.instrument === "fci_rf") && x.layer !== "reserva") || x === firstReserve || (x.instrument === "caucion" && x.layer === "excedente")),
   );
   for (const s of executable) {
     // Se propone UN tramo ejecutable por sugerencia, con el tope del servidor; el resto se ejecuta después.
@@ -191,7 +205,7 @@ export function buildPlan(input: PlanInput): Plan {
       if (amount < rate(s.days ?? 1).min) { capBelowMin = true; continue; }
       operations.push(newOp(s, { kind: "caucion", amount, days: s.days }, now));
     } else {
-      operations.push(newOp(s, { kind: "fci_subscription", amount, asset: fciAsset }, now));
+      operations.push(newOp(s, { kind: "fci_subscription", amount, asset: s.instrument === "fci_rf" && rf ? rf.asset : fciAsset }, now));
     }
     s.operationId = operations[operations.length - 1].id;
     if (amount < s.amount) {

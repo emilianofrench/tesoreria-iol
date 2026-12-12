@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { CaucionQuote, ValidationResult } from "@/lib/contracts";
 import type { IolAdapter } from "./adapter";
-import { normalizeAccessMode, normalizeBalance, normalizeCaucionQuote, normalizeFciFunds, normalizeYieldCurve } from "./normalize";
+import { normalizeAccessMode, normalizeBalance, normalizeCaucionQuote, normalizeFciFunds, normalizePriceHistory, normalizeYieldCurve } from "./normalize";
 import { IolError } from "./errors";
 
 /**
@@ -64,8 +64,17 @@ export const mockAdapter: IolAdapter = {
   getCaucionQuote: async (days) => mockQuote(days),
   getCaucionQuotesNext3: async () => [1, 2, 3].map(mockQuote),
   getFciFunds: async (type) => {
-    const funds = normalizeFciFunds(fixture("get_fci_funds_plazo_fijo_pesos"));
-    return type && type !== "plazo_fijo_pesos" ? [] : funds;
+    const mm = normalizeFciFunds(fixture("get_fci_funds_plazo_fijo_pesos"));
+    const rf = normalizeFciFunds(fixture("get_fci_funds_renta_fija_pesos"));
+    return !type ? [...mm, ...rf] : type === "plazo_fijo_pesos" ? mm : type === "renta_fija_pesos" ? rf : [];
+  },
+  // Cuotapartes reales grabadas de IOL (11/09–11/12/2026); sin fixture → sin datos.
+  getPriceHistory: async (symbol) => {
+    try {
+      return normalizePriceHistory(fixture(`get_price_history_${symbol}`));
+    } catch {
+      return [];
+    }
   },
   getActivities: async () => [],
   getOrderStatus: async (orderId) => ({ mock: true, order_id: orderId, status: "executed" }),

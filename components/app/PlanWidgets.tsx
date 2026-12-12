@@ -14,6 +14,7 @@ export const INSTRUMENT_LABEL: Record<Instrument, string> = {
   fci_mm: "FCI money market",
   fci_rf: "FCI renta fija",
   bono: "Bono / letra",
+  acciones: "Acciones / CEDEARs",
 };
 
 export function LayersBar({ plan }: { plan: Plan }) {

@@ -18,14 +18,17 @@ import type {
   ChatResponse,
   FlowUploadResult,
   IolStatus,
+  PlanComparison,
+  PlanProfile,
   GuardianResult,
   Onboarding,
   Plan,
   ProposedOperation,
   RowError,
 } from "@/lib/contracts";
-import { formatArs, formatArsCompact, formatDate, formatDateShort } from "@/lib/format";
+import { formatArs, formatArsCompact, formatDate, formatDateShort, formatTna } from "@/lib/format";
 import { AnalysisCard, CalendarCard, ChatCard, CompanyFormCard, GuardianCard, GuardianFormCard, LadderCard, ProjectionChatCard, SummaryCard } from "./cards";
+import { CompareCard, PreferencesCard } from "./plan-cards";
 import { detectIntent, nextWeekday, todayBA, type Intent } from "./intents";
 import { TreasurerAvatar, type AvatarMood } from "./TreasurerAvatar";
 
@@ -42,7 +45,9 @@ type CardSpec =
   | { kind: "bonds"; planId: string }
   | { kind: "operations"; focusId?: string }
   | { kind: "guardianForm"; amount?: number; date: string }
-  | { kind: "guardian"; result: GuardianResult };
+  | { kind: "guardian"; result: GuardianResult }
+  | { kind: "preferences" }
+  | { kind: "compare"; comparison: PlanComparison };
 
 interface Msg {
   id: number;
@@ -301,6 +306,39 @@ export function ChatApp() {
     );
   };
 
+  /** "Armar el plan": primero las preferencias (qué instrumentos y sectores), después la comparación de los 2 planes. */
+  const askPreferences = (label = "Armar el plan") => {
+    userSays(label);
+    say("Antes de armarlo, contame con qué te sentís cómodo. Tocá **¿Qué significa?** en cada uno si tenés dudas.", { kind: "preferences" });
+  };
+
+  const compare = (label?: string) =>
+    work(async () => {
+      if (label) userSays(label);
+      const c = await api.getComparison({ silent: true });
+      const pf = c.benchmarks.find((b) => b.id === "plazo_fijo");
+      const lines = c.options.map((o) => {
+        const p12 = o.projection.find((x) => x.months === 12)!;
+        return `- **${o.label}** (riesgo ${o.risk}): entre ${formatArsCompact(p12.pessimistic)} y ${formatArsCompact(p12.optimistic)} en 12 meses.`;
+      });
+      const pfLine = pf ? `\n- **Plazo fijo** (${formatTna(pf.tna)} TNA, mediana de los bancos): ${formatArsCompact(pf.projection[2].base)}.` : "";
+      say(
+        `Con tus ${formatArsCompact(c.principal)} te armé ${c.options.length === 1 ? "este plan" : "dos planes"}, siempre con los pagos cubiertos:\n\n${lines.join("\n")}${pfLine}\n\nLos números salen de IOL; vos elegís.`,
+        { kind: "compare", comparison: c },
+      );
+    });
+
+  const choosePlan = (profile: PlanProfile, label: string) =>
+    work(async () => {
+      userSays(`Usar el plan ${label}`);
+      const ob = onboarding.current ?? (await api.getOnboarding({ silent: true }));
+      if (ob) {
+        const saved = await api.saveOnboarding({ company: ob.company, policy: { ...ob.policy, profile } }, { silent: true });
+        onboarding.current = { company: saved.company, policy: saved.policy, completedAt: new Date().toISOString() };
+      }
+      announcePlan(await api.createPlan({ silent: true }), `Listo, armé el plan **${label}**:`);
+    });
+
   const buildPlan = (label = "Armar el plan") =>
     work(async () => {
       userSays(label);
@@ -480,7 +518,7 @@ export function ChatApp() {
           ]
         : stage === "plan"
           ? [
-              { label: "Armar el plan", run: () => buildPlan(), primary: true },
+              { label: "Armar el plan", run: () => askPreferences(), primary: true },
               { label: "Ver el análisis", run: () => showAnalysis() },
               { label: "Subir flujo de caja", run: () => flowInput.current?.click() },
               { label: "Probar columnas con otros nombres", run: weirdColumns },
@@ -491,10 +529,12 @@ export function ChatApp() {
                 { label: "Operaciones de hoy", run: () => operations(), primary: true },
                 { label: "Tengo un pago imprevisto", run: () => guardianAsk() },
                 { label: "Escalera de cauciones", run: () => ladder() },
+                { label: "Comparar planes", run: () => compare("Comparar planes") },
                 { label: "¿Cuánto voy a ganar?", run: () => projection() },
                 { label: "Letras vs. caución", run: () => bonds() },
                 { label: "Explicame el plan", run: () => explain() },
                 { label: "Ver el análisis", run: () => showAnalysis() },
+                { label: "Cambiar mis preferencias", run: () => askPreferences("Cambiar mis preferencias") },
                 { label: "Cambiar mi política", run: () => configure("Cambiar mi política") },
                 { label: "Recalcular plan", run: () => buildPlan("Recalcular plan") },
               ]
@@ -508,6 +548,10 @@ export function ChatApp() {
 
   const renderCard = (card: CardSpec): ReactNode => {
     switch (card.kind) {
+      case "preferences":
+        return <PreferencesCard onDone={() => compare()} />;
+      case "compare":
+        return <CompareCard c={card.comparison} onChoose={(p) => choosePlan(p, card.comparison.options.find((o) => o.profile === p)?.label ?? p)} />;
       case "companyForm":
         return (
           <CompanyFormCard

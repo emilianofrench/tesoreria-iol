@@ -32,7 +32,10 @@ export interface ApiError {
 
 // ──────────────────────────── 1. Onboarding ────────────────────────────
 
-export type Instrument = "efectivo" | "caucion" | "fci_mm" | "fci_rf" | "bono";
+export type Instrument = "efectivo" | "caucion" | "fci_mm" | "fci_rf" | "bono" | "acciones";
+
+/** Sectores para las ideas de acciones/CEDEARs (la app no las opera). */
+export type Sector = "energia" | "bancos" | "utilities" | "materiales" | "tecnologia" | "consumo";
 
 export interface CompanyProfile {
   name: string;               // "Distribuidora del Sur SRL"
@@ -49,7 +52,13 @@ export interface TreasuryPolicy {
   fciMoneyMarketAsset?: string;     // ej. "PRCPPEB"; elegido de GET /api/market
   fciEstimatedTna: number;          // TNA estimada para proyectar el FCI (ej. 0.28)
   scenarioMargin: number;           // ± para los escenarios (ej. 0.05 = ±5 pp)
+  /** Plan elegido: "conservador" (default) o "rendimiento" (el excedente va a un FCI de renta fija). */
+  profile?: PlanProfile;
+  /** Si eligió acciones: sectores preferidos (vacío = sin preferencia). */
+  sectors?: Sector[];
 }
+
+export type PlanProfile = "conservador" | "rendimiento";
 
 export interface Onboarding {
   company: CompanyProfile;
@@ -169,6 +178,21 @@ export interface FciFund {
   operable: boolean;
 }
 
+/** Rendimiento y riesgo de un FCI calculados con su cuotaparte diaria (get_price_history de IOL). */
+export interface FundStats {
+  asset: string;
+  description: string;
+  fciType: FciFund["fciType"];
+  from: IsoDate;
+  to: IsoDate;
+  days: number;
+  tna: number;                // rendimiento del período anualizado (simple)
+  volatility: number;         // anualizada
+  maxDrawdown: number;        // peor caída desde un máximo (0.003 = −0,3 %)
+  downDays: number;           // ruedas en que bajó la cuotaparte
+  source: "iol";
+}
+
 export interface MarketSnapshot {
   fetchedAt: IsoDateTime;
   caucion: CaucionQuote[];    // plazos consultados: 1, 7, 14, 30 y maxCaucionDays
@@ -235,6 +259,61 @@ export interface Plan {
   projectionDisclaimer: "estimación, no garantía";
   warnings: string[];               // ej. "Tasas de referencia: el mercado está cerrado"
   operations: ProposedOperation[];  // lo ejecutable hoy (va a /operar)
+}
+
+// ──────────────────────────── 5b. Comparación de planes (GET /api/plan/compare) ────────────────────────────
+
+export interface PlanOptionLine {
+  label: string;                    // "Caución", "FCI Premier Renta Fija Ahorro"…
+  instrument: Instrument;
+  amount: Ars;
+  tna: number | null;
+  tnaSource: Suggestion["tnaSource"];
+}
+
+export interface PlanOption {
+  profile: PlanProfile;
+  label: string;                    // "Prudente" | "Más rendimiento"
+  summary: string;                  // texto determinístico (no LLM)
+  risk: "bajo" | "medio";
+  riskText: string;
+  liquidity: string;
+  layers: Record<Layer, Ars>;
+  lines: PlanOptionLine[];
+  tna: number;                      // TNA ponderada sobre toda la caja (el efectivo cuenta 0)
+  projection: ProjectionPoint[];    // sobre `principal`
+  worstDrawdown: number;            // peor caída histórica de lo invertido en FCI (ponderada)
+  operationsToday: number;
+  selected: boolean;
+  extras: string[];                 // ej. LECAP para pagos lejanos (solo simulación)
+}
+
+export interface Benchmark {
+  id: "plazo_fijo" | "quieta";
+  label: string;
+  tna: number;
+  source: string;                   // de dónde sale la tasa
+  detail: string;
+  projection: ProjectionPoint[];    // sobre `principal`
+}
+
+export interface StockIdea {
+  symbol: string;
+  name: string;
+  sector: Sector;
+  return90d: number | null;         // variación del precio en 90 días (get_price_history de IOL)
+  maxDrawdown: number | null;
+}
+
+export interface PlanComparison {
+  asOf: IsoDate;
+  principal: Ars;                   // la caja que reparte el plan
+  options: PlanOption[];            // [conservador, rendimiento]
+  benchmarks: Benchmark[];          // plazo fijo y "dejarla quieta"
+  funds: FundStats[];               // los FCI analizados (datos de IOL)
+  stockIdeas: StockIdea[];          // solo si la política incluye "acciones": ideas para mirar, no se operan
+  notes: string[];
+  disclaimer: "estimación, no garantía";
 }
 
 // ──────────────────────────── 6. Operaciones ────────────────────────────
