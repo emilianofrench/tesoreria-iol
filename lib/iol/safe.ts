@@ -64,6 +64,13 @@ export function withSafety(inner: IolAdapter, opts: { maxOperationArs: Ars }): I
         return inner.validateFciRedemption(a);
       }),
 
+    validateStockBuy: (a) =>
+      audited("validate", "validate_order", a, async () => {
+        checkLimit(a.amount, "compra de acciones");
+        if (!/^[A-Z0-9.]{1,10}$/.test(a.asset)) throw new IolError("VALIDATION", `Especie inválida: ${a.asset}`);
+        return inner.validateStockBuy(a);
+      }),
+
     placeCaucion: (a) =>
       audited("send", "place_caucion", a, async () => {
         checkLimit(a.amount, "caución");

@@ -55,7 +55,7 @@ export function pickSurplusFund(funds: FundStats[], maxDrawdown = 0.01): FundSta
 /** Ganancia de `principal` a 3/6/12 meses reinvirtiendo mensualmente; escenarios con tasas explícitas. */
 export function projectPrincipal(principal: Ars, rates: { pessimistic: number; base: number; optimistic: number }): ProjectionPoint[] {
   const gain = (rate: number, months: number) => Math.round(principal * (Math.pow(1 + Math.max(0, rate) / 12, months) - 1));
-  return ([3, 6, 12] as const).map((months) => ({
+  return ([3, 6, 12, 24] as const).map((months) => ({
     months,
     pessimistic: gain(rates.pessimistic, months),
     base: gain(rates.base, months),
@@ -72,3 +72,20 @@ export function median(xs: number[]): number {
 }
 
 const round4 = (x: number) => Math.round(x * 10_000) / 10_000;
+
+/**
+ * Acciones: rendimiento esperado = promedio histórico del S&P 500 (~10 % anual, en dólares, sin tipo de cambio).
+ * Escenarios explícitos: un mal año (−20 %, como 2022) y uno bueno (+25 %). No sale de IOL: se aclara en la UI.
+ */
+export const STOCK_RETURNS = { pessimistic: -0.2, base: 0.1, optimistic: 0.25 } as const;
+
+/** Ganancia (o pérdida) de `amount` en acciones a 3/6/12 meses, con rendimiento anual compuesto. */
+export function projectStocks(amount: Ars, r = STOCK_RETURNS): ProjectionPoint[] {
+  const g = (rate: number, months: number) => Math.round(amount * (Math.pow(1 + rate, months / 12) - 1));
+  return ([3, 6, 12, 24] as const).map((months) => ({
+    months,
+    pessimistic: g(r.pessimistic, months),
+    base: g(r.base, months),
+    optimistic: g(r.optimistic, months),
+  }));
+}

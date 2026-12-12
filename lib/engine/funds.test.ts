@@ -42,11 +42,19 @@ describe("pickSurplusFund", () => {
 describe("projectPrincipal y median", () => {
   it("proyecta 3/6/12 meses con los escenarios ordenados", () => {
     const p = projectPrincipal(1_000_000, { pessimistic: 0.15, base: 0.2, optimistic: 0.25 });
-    expect(p.map((x) => x.months)).toEqual([3, 6, 12]);
+    expect(p.map((x) => x.months)).toEqual([3, 6, 12, 24]);
     expect(p[2].base).toBe(Math.round(1_000_000 * ((1 + 0.2 / 12) ** 12 - 1)));
     for (const x of p) expect(x.pessimistic <= x.base && x.base <= x.optimistic).toBe(true);
   });
   it("mediana ignora ceros", () => {
     expect(median([0.2, 0, 0.18, 0.24])).toBe(0.2);
+  });
+});
+
+describe("projectStocks (promedio histórico del S&P 500)", () => {
+  it("12 meses: base +10 %, pesimista −20 %, optimista +25 %", async () => {
+    const { projectStocks } = await import("./funds");
+    const p12 = projectStocks(1_000_000).find((x) => x.months === 12)!;
+    expect(p12).toEqual({ months: 12, pessimistic: -200_000, base: 100_000, optimistic: 250_000 });
   });
 });

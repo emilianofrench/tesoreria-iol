@@ -32,7 +32,7 @@ export interface ApiError {
 
 // ──────────────────────────── 1. Onboarding ────────────────────────────
 
-export type Instrument = "efectivo" | "caucion" | "fci_mm" | "fci_rf" | "bono" | "acciones";
+export type Instrument = "efectivo" | "caucion" | "fci_mm" | "fci_rf" | "bono" | "acciones"; // "bono" incluye LECAP y obligaciones negociables
 
 /** Sectores para las ideas de acciones/CEDEARs (la app no las opera). */
 export type Sector = "energia" | "bancos" | "utilities" | "materiales" | "tecnologia" | "consumo";
@@ -56,9 +56,11 @@ export interface TreasuryPolicy {
   profile?: PlanProfile;
   /** Si eligió acciones: sectores preferidos (vacío = sin preferencia). */
   sectors?: Sector[];
+  /** Cuánto dura el plan, en meses (3, 6, 12 o 24 = "más de un año"). Las acciones entran desde 12. */
+  horizonMonths?: 3 | 6 | 12 | 24;
 }
 
-export type PlanProfile = "conservador" | "rendimiento";
+export type PlanProfile = "conservador" | "rendimiento" | "acciones";
 
 export interface Onboarding {
   company: CompanyProfile;
@@ -240,7 +242,7 @@ export interface Suggestion {
 }
 
 export interface ProjectionPoint {
-  months: 3 | 6 | 12;
+  months: 3 | 6 | 12 | 24;
   pessimistic: Ars;
   base: Ars;
   optimistic: Ars;
@@ -273,9 +275,9 @@ export interface PlanOptionLine {
 
 export interface PlanOption {
   profile: PlanProfile;
-  label: string;                    // "Prudente" | "Más rendimiento"
+  label: string;                    // "Prudente" | "Más rendimiento" | "Con acciones"
   summary: string;                  // texto determinístico (no LLM)
-  risk: "bajo" | "medio";
+  risk: "bajo" | "medio" | "alto";
   riskText: string;
   liquidity: string;
   layers: Record<Layer, Ars>;
@@ -305,20 +307,30 @@ export interface StockIdea {
   maxDrawdown: number | null;
 }
 
+/** Obligación negociable (deuda de empresa) de la curva de IOL. Va al nivel de bonos: plan "Más rendimiento". */
+export interface OnIdea {
+  symbol: string;
+  maturityDate: IsoDate;
+  tir: number;                      // decimal, de la curva de IOL
+  curveLabel: string;               // cómo la llama IOL (ej. moneda y ley)
+}
+
 export interface PlanComparison {
   asOf: IsoDate;
+  horizonMonths: 3 | 6 | 12 | 24;   // la ganancia grande se muestra a este plazo
   principal: Ars;                   // la caja que reparte el plan
-  options: PlanOption[];            // [conservador, rendimiento]
+  options: PlanOption[];            // sin acciones (Prudente y, si hay datos, Más rendimiento) y "Con acciones"
   benchmarks: Benchmark[];          // plazo fijo y "dejarla quieta"
   funds: FundStats[];               // los FCI analizados (datos de IOL)
-  stockIdeas: StockIdea[];          // solo si la política incluye "acciones": ideas para mirar, no se operan
+  stockIdeas: StockIdea[];
+  onIdeas: OnIdea[];                // si la política incluye "bono": ON de mayor TIR de la curva de IOL
   notes: string[];
   disclaimer: "estimación, no garantía";
 }
 
 // ──────────────────────────── 6. Operaciones ────────────────────────────
 
-export type OperationKind = "caucion" | "fci_subscription" | "fci_redemption";
+export type OperationKind = "caucion" | "fci_subscription" | "fci_redemption" | "stock_buy"; // stock_buy: acción/CEDEAR a mercado, por monto, solo con link de confirmación
 
 export type OperationStatus =
   | "proposed"     // salió del plan / guardián

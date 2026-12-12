@@ -8,6 +8,7 @@ const LABEL: Record<string, string> = {
   caucion: "Caución colocadora",
   "fci-suscripcion": "Suscripción a FCI",
   "fci-rescate": "Rescate de FCI",
+  accion: "Compra de acción / CEDEAR",
 };
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/mock/confirmar/[kind]/[id]">) {

@@ -29,6 +29,8 @@ function title(op: ProposedOperation): string {
       return `Suscripción al FCI ${op.asset ?? ""}`;
     case "fci_redemption":
       return `Rescate del FCI ${op.asset ?? ""}${op.isTotal ? " (total)" : ""}`;
+    case "stock_buy":
+      return `Compra de ${op.asset ?? ""} (acción / CEDEAR, a mercado)`;
   }
 }
 

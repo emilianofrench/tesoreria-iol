@@ -1,5 +1,5 @@
 import "server-only";
-import type { FundStats, MarketSnapshot, Sector, StockIdea } from "@/lib/contracts";
+import type { FundStats, MarketSnapshot, OnIdea, Sector, StockIdea } from "@/lib/contracts";
 import { getIol } from "@/lib/iol";
 import { addDays } from "@/lib/engine/businessDays";
 import { fundStatsFromBars, median } from "@/lib/engine/funds";
@@ -95,4 +95,22 @@ export async function getStockIdeas(sectors: Sector[]): Promise<StockIdea[]> {
       return { ...t, return90d: first && last ? Math.round((last / first - 1) * 10_000) / 10_000 : null, maxDrawdown: s?.maxDrawdown ?? null };
     }),
   );
+}
+
+/**
+ * Obligaciones negociables: busca en get_yield_curves la curva de deuda corporativa y devuelve las de mayor TIR
+ * (puntos "fitted", con al menos `minDays` al vencimiento). Sin curva → [] y la UI lo avisa.
+ */
+export async function getOnIdeas(minDays = 90, n = 3): Promise<OnIdea[]> {
+  const iol = getIol();
+  const curves = await iol.getYieldCurves().catch(() => []);
+  const on = curves.find((c) => /obligaci|corporat|\bON\b|empresa/i.test(`${c.label} ${c.id}`));
+  if (!on) return [];
+  const curve = await iol.getYieldCurve(on.id).catch(() => null);
+  if (!curve) return [];
+  return curve.points
+    .filter((p) => p.state === "fitted" && p.days >= minDays && p.tir > 0 && p.tir < 0.5)
+    .sort((a, b) => b.tir - a.tir)
+    .slice(0, n)
+    .map((p) => ({ symbol: p.ticker, maturityDate: p.maturityDate, tir: p.tir, curveLabel: curve.label }));
 }

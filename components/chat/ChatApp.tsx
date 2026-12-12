@@ -317,14 +317,14 @@ export function ChatApp() {
     work(async () => {
       if (label) userSays(label);
       const c = await api.getComparison({ silent: true });
-      const pf = c.benchmarks.find((b) => b.id === "plazo_fijo");
+      const h = c.horizonMonths ?? 12;
+      const hLabel = h === 24 ? "2 años" : h === 12 ? "1 año" : `${h} meses`;
       const lines = c.options.map((o) => {
-        const p12 = o.projection.find((x) => x.months === 12)!;
-        return `- **${o.label}** (riesgo ${o.risk}): entre ${formatArsCompact(p12.pessimistic)} y ${formatArsCompact(p12.optimistic)} en 12 meses.`;
+        const p12 = o.projection.find((x) => x.months === h) ?? o.projection[o.projection.length - 1];
+        return `- **${o.label}** (riesgo ${o.risk}): ${formatArsCompact(p12.base)} en ${hLabel} (entre ${formatArsCompact(p12.pessimistic)} y ${formatArsCompact(p12.optimistic)}).`;
       });
-      const pfLine = pf ? `\n- **Plazo fijo** (${formatTna(pf.tna)} TNA, mediana de los bancos): ${formatArsCompact(pf.projection[2].base)}.` : "";
       say(
-        `Con tus ${formatArsCompact(c.principal)} te armé ${c.options.length === 1 ? "este plan" : "dos planes"}, siempre con los pagos cubiertos:\n\n${lines.join("\n")}${pfLine}\n\nLos números salen de IOL; vos elegís.`,
+        `Con tus ${formatArsCompact(c.principal)} te armé ${c.options.length === 1 ? "este plan" : `${c.options.length} planes`}, siempre con los pagos cubiertos:\n\n${lines.join("\n")}\n\nSi la dejás quieta en la cuenta, no rinde nada. Vos elegís.`,
         { kind: "compare", comparison: c },
       );
     });
@@ -378,7 +378,7 @@ export function ChatApp() {
   };
 
   const onOperationChange = (op: ProposedOperation) => {
-    const what = op.kind === "caucion" ? `la caución a ${op.days} días` : op.kind === "fci_subscription" ? "la suscripción al FCI" : "el rescate del FCI";
+    const what = op.kind === "caucion" ? `la caución a ${op.days} días` : op.kind === "fci_subscription" ? "la suscripción al FCI" : op.kind === "stock_buy" ? `la compra de ${op.asset}` : "el rescate del FCI";
     if (op.status === "awaiting_confirmation") say(`IOL validó ${what} y generó un link de un solo uso. Tocá **Confirmar en IOL** y después **Verificar estado**.`);
     else if (op.status === "executed") say(`¡Listo! IOL confirmó ${what}${op.amount ? ` por ${formatArs(op.amount)}` : ""}: **ejecutada**.`);
     else if (op.status === "rejected") say(`IOL rechazó ${what}. Revisá el detalle en la tarjeta.`);

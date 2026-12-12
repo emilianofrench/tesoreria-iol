@@ -49,6 +49,13 @@ export interface FciRedemptionArgs {
   rationale?: string;
 }
 
+/** Compra de acción/CEDEAR en BCBA, a mercado y por monto en pesos. Solo se valida: se confirma con el link de IOL. */
+export interface StockBuyArgs {
+  asset: string;
+  amount: Ars;
+  rationale?: string;
+}
+
 export interface ExecutionResult {
   orderId?: number;
   raw: unknown;
@@ -69,6 +76,8 @@ export interface IolAdapter {
   getOrderStatus(orderId: number): Promise<unknown>;
   /** Bonos (P2), solo lectura: curva de rendimientos y simulación por monto (no opera). */
   getYieldCurve(curveId: string): Promise<YieldCurve>;
+  /** get_yield_curves: las curvas que ajusta IOL ({id, label}). */
+  getYieldCurves(): Promise<{ id: string; label: string }[]>;
   simulateFixedIncome(ticker: string, amount: Ars): Promise<BondSimulation>;
   /** Cuotaparte/precio de cierre diario (get_price_history, BCBA). Lectura. */
   getPriceHistory(symbol: string, from: string, to: string): Promise<{ date: string; close: number }[]>;
@@ -76,6 +85,8 @@ export interface IolAdapter {
   validateCaucion(args: CaucionArgs): Promise<ValidationResult>;
   validateFciSubscription(args: FciSubscriptionArgs): Promise<ValidationResult>;
   validateFciRedemption(args: FciRedemptionArgs): Promise<ValidationResult>;
+  /** validate_order (compra). Nunca se llama a place_order: en modo Confirmar devuelve el link. */
+  validateStockBuy(args: StockBuyArgs): Promise<ValidationResult>;
 
   /** Solo modo automático (flujo estándar con validationId). */
   placeCaucion(args: CaucionArgs & { validationId: string }): Promise<ExecutionResult>;

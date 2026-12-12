@@ -56,21 +56,55 @@ export function resetIolClient(): void {
  * Llama una herramienta y devuelve el payload JSON (structuredContent o el primer
  * bloque de texto parseado). Lanza IolError si la herramienta devuelve isError.
  */
-export async function callIolTool(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
+// Máximo de llamadas simultáneas al MCP: muchas en paralelo hacen fallar el transporte Streamable HTTP.
+const MAX_IN_FLIGHT = 3;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+async function slot<T>(fn: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_IN_FLIGHT) await new Promise<void>((r) => waiting.push(r));
+  inFlight++;
   try {
-    const client = await getClient();
-    const res = await client.callTool({ name, arguments: args });
-    const payload = extractPayload(res);
-    if (res.isError) {
-      const msg = typeof payload === "string" ? payload : JSON.stringify(payload);
-      throw new IolError("IOL_REJECTED", msg || `IOL rechazó ${name}`, payload);
-    }
-    return payload;
-  } catch (err) {
-    const e = toIolError(err);
-    if (e.code === "IOL_UNAUTHORIZED" || e.code === "IOL_UNAVAILABLE") resetIolClient();
-    throw e;
+    return await fn();
+  } finally {
+    inFlight--;
+    waiting.shift()?.();
   }
+}
+
+async function callOnce(name: string, args: Record<string, unknown>): Promise<unknown> {
+  const client = await getClient();
+  const res = await client.callTool({ name, arguments: args });
+  const payload = extractPayload(res);
+  if (res.isError) {
+    const msg = typeof payload === "string" ? payload : JSON.stringify(payload);
+    throw new IolError("IOL_REJECTED", msg || `IOL rechazó ${name}`, payload);
+  }
+  return payload;
+}
+
+export async function callIolTool(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
+  return slot(async () => {
+    try {
+      return await callOnce(name, args);
+    } catch (err) {
+      const e = toIolError(err);
+      if (e.code === "IOL_UNAUTHORIZED") {
+        resetIolClient();
+        throw e;
+      }
+      if (e.code !== "IOL_UNAVAILABLE") throw e;
+      // Falla de transporte: un reintento con una conexión nueva.
+      console.warn(`[iol] ${name}: ${String(e.details ?? e.message).slice(0, 200)} → reintento`);
+      resetIolClient();
+      try {
+        return await callOnce(name, args);
+      } catch (err2) {
+        const e2 = toIolError(err2);
+        if (e2.code === "IOL_UNAUTHORIZED" || e2.code === "IOL_UNAVAILABLE") resetIolClient();
+        throw e2;
+      }
+    }
+  });
 }
 
 export function extractPayload(res: Record<string, unknown>): unknown {

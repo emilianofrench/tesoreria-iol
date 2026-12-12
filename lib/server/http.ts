@@ -23,7 +23,10 @@ export const fail = (code: ApiErrorCode, message: string, details?: unknown): ne
 
 export function errorResponse(err: unknown): Response {
   let body: ApiError;
-  if (err instanceof IolError) body = { error: { code: err.code, message: err.message, details: err.details } };
+  if (err instanceof IolError) {
+    body = { error: { code: err.code, message: err.message, details: err.details } };
+    if (STATUS[err.code] >= 500) console.error(`[api] ${err.code}: ${err.message} ${String(JSON.stringify(err.details ?? "")).slice(0, 300)}`);
+  }
   else if (err instanceof ZodError) {
     body = { error: { code: "VALIDATION", message: "Datos inválidos", details: err.issues.map((i) => `${i.path.join(".")}: ${i.message}`) } };
   } else {

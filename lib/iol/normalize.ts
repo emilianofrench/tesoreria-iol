@@ -189,3 +189,15 @@ export function normalizePriceHistory(data: unknown): { date: string; close: num
     return date && Number.isFinite(close) && close > 0 ? [{ date, close }] : [];
   });
 }
+
+/** get_yield_curves → [{id, label}] (formato tolerante: lista directa o dentro de un objeto). */
+export function normalizeYieldCurves(data: unknown): { id: string; label: string }[] {
+  const obj = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const list = Array.isArray(data) ? data : (Object.values(obj).find(Array.isArray) as unknown[] | undefined) ?? [];
+  return list.flatMap((x: unknown) => {
+    const r = (x ?? {}) as Record<string, unknown>;
+    const id = r.curve_id ?? r.id;
+    return typeof id === "string" ? [{ id, label: typeof r.label === "string" ? r.label : id }] : [];
+  });
+}
+

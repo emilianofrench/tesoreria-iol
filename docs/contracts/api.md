@@ -158,11 +158,16 @@ usó, para mostrarlas como chips en la UI. Sin `ANTHROPIC_API_KEY` devuelve 422 
 
 
 ### `GET /api/plan/compare` → `PlanComparison`
-Dos planes sobre la misma caja, sin guardar nada: **Prudente** (colchón en FCI money market + escalera de cauciones +
-excedente en caución) y **Más rendimiento** (mismo colchón; pagos lejanos en LECAP si conviene contra la caución y
-excedente en el FCI de renta fija con mayor TNA que no cayó más de 1 %). Siempre contra **plazo fijo** (mediana de la TNA a
-30 días de los bancos, BCRA vía argentinadatos.com, con foto local de respaldo) y **dejarla quieta**.
-- TNA de los FCI: cuotaparte de los últimos 90 días con `get_price_history` (IOL). Ya no se usa `fciEstimatedTna` si hay datos.
-- Si la política incluye `"acciones"`, `stockIdeas` trae ideas por `policy.sectors` (variación de 90 días según IOL). No se operan.
-- Para elegir: `PUT /api/onboarding` con `policy.profile` (`"conservador"` | `"rendimiento"`) y después `POST /api/plan`.
-  En "rendimiento" el excedente se suscribe al FCI de renta fija (las LECAP se compran desde IOL).
+Sobre la misma caja y sin guardar nada: **Prudente** (colchón en FCI money market + escalera de cauciones) y
+**Más rendimiento** (mismo colchón; LECAP para pagos lejanos si rinden más que la caución; FCI de renta fija para el
+excedente; y, si eligió acciones y el plan dura 1 año o más, el excedente va a acciones/CEDEARs con el promedio
+histórico del S&P 500: 10 % anual, escenarios −20 % / +25 %). Referencia: **"Si la dejás quieta"** ($0).
+- `horizonMonths` (policy, 3/6/12/24): la ganancia grande se muestra a ese plazo.
+- TNA de los FCI: cuotaparte de 90 días (`get_price_history`). ON: curva de deuda corporativa de `get_yield_curves`.
+- Elegir: `PUT /api/onboarding` con `policy.profile` y `POST /api/plan`. En "Más rendimiento" con acciones se proponen
+  operaciones `stock_buy` (una por especie, a mercado y por monto, tope por operación).
+
+### Operación `stock_buy`
+`validate_order` (`side: buy`, `type: market`, `settlement_term: t1`, `amount`). **Solo flujo de confirmación**: si IOL
+devuelve `validation_id` (modo automático) la app la rechaza y pide pasar a "Confirmar operaciones". `place_order`
+no se llama nunca.

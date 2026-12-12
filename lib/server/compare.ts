@@ -1,31 +1,44 @@
 import "server-only";
 import type { Benchmark, Plan, PlanComparison, PlanOption, PlanOptionLine, PlanProfile } from "@/lib/contracts";
-import { projectPrincipal } from "@/lib/engine/funds";
+import { projectPrincipal, projectStocks, STOCK_RETURNS } from "@/lib/engine/funds";
 import { ars, pct } from "@/lib/engine/format";
 import { bondCandidates, type BondCandidate } from "@/lib/engine/bonds";
 import { getIol } from "@/lib/iol";
 import { BOND_CURVE } from "./bonds";
 import { planContext } from "./domain";
-import { getPlazoFijo, getStockIdeas } from "./funds";
+import { getOnIdeas, getStockIdeas } from "./funds";
 
-/** Dos planes (Prudente / Más rendimiento) contra plazo fijo y "dejarla quieta". Todo calculado, nada de LLM. */
+/** Planes sin acciones (Prudente / Más rendimiento) y con acciones, contra plazo fijo y "dejarla quieta". Todo calculado, nada de LLM. */
 export async function computeComparison(): Promise<PlanComparison> {
   const ctx = await planContext();
   const policy = ctx.onboarding.policy;
   const margin = policy.scenarioMargin;
-  const selected: PlanProfile = policy.profile === "rendimiento" && ctx.canRendimiento ? "rendimiento" : "conservador";
-  const [pf, stockIdeas] = await Promise.all([
-    getPlazoFijo(),
-    policy.allowedInstruments.includes("acciones") ? getStockIdeas(policy.sectors ?? []) : Promise.resolve([]),
+  const horizonMonths = policy.horizonMonths ?? 12;
+  // Acciones solo si el plan dura un año o más.
+  const wantsStocks = policy.allowedInstruments.includes("acciones") && horizonMonths >= 12;
+  const useRf = !!ctx.surplus && policy.allowedInstruments.includes("fci_rf");
+  const selected: PlanProfile =
+    (policy.profile === "rendimiento" || policy.profile === "acciones") && (ctx.canRendimiento || wantsStocks) ? "rendimiento" : "conservador";
+  const [stockIdeas, onIdeas] = await Promise.all([
+    wantsStocks ? getStockIdeas(policy.sectors ?? []) : Promise.resolve([]),
+    policy.allowedInstruments.includes("bono") ? getOnIdeas() : Promise.resolve([]),
   ]);
 
   const cons = ctx.build("conservador");
   const principal = cons.suggestions.reduce((a, s) => a + s.amount, 0);
   const fundName = (asset?: string) => ctx.funds.find((f) => f.asset === asset)?.description;
 
+  const STOCKS = "Acciones y CEDEARs";
   const option = (profile: PlanProfile, plan: Plan, bonds: BondCandidate[] = []): PlanOption => {
     const lines = new Map<string, PlanOptionLine>();
+    const stocks = profile === "rendimiento" && wantsStocks;
     for (const s of plan.suggestions) {
+      if (stocks && s.layer === "excedente") {
+        const l = lines.get(STOCKS);
+        if (l) l.amount += s.amount;
+        else lines.set(STOCKS, { label: STOCKS, instrument: "acciones", amount: s.amount, tna: STOCK_RETURNS.base, tnaSource: "estimada" });
+        continue;
+      }
       const label =
         s.instrument === "caucion" ? "Caución" :
         s.instrument === "fci_mm" ? `FCI ${fundName(policy.fciMoneyMarketAsset) ?? "money market"}` :
@@ -52,15 +65,53 @@ export async function computeComparison(): Promise<PlanComparison> {
     const vol = rfShare * (ctx.surplus?.volatility ?? 0);
     const worstDrawdown = rfShare * (ctx.surplus?.maxDrawdown ?? 0);
     const rend = profile === "rendimiento";
+    const stockAmt = lines.get(STOCKS)?.amount ?? 0;
+    const fixedTna = principal - stockAmt > 0
+      ? [...lines.values()].filter((l) => l.instrument !== "acciones").reduce((a, l) => a + l.amount * (l.tna ?? 0), 0) / (principal - stockAmt)
+      : 0;
+    if (stocks) {
+      const fixed = projectPrincipal(principal - stockAmt, { pessimistic: fixedTna - margin - vol, base: fixedTna, optimistic: fixedTna + margin });
+      const eq = projectStocks(stockAmt);
+      const sectorsTxt = (policy.sectors ?? []).length ? `sectores elegidos` : "varios sectores";
+      return {
+        profile,
+        label: "Más rendimiento",
+        summary: `Mismo colchón y misma escalera de cauciones${bonds.length ? `; los pagos lejanos en LECAP (${bonds.length} tramos)` : ""}; el excedente (${ars(stockAmt)}, la plata que no hace falta en 90 días) va a acciones y CEDEARs de ${sectorsTxt}.`,
+        risk: "alto",
+        riskText: `Para las acciones se toma el promedio histórico del S&P 500 (${pct(STOCK_RETURNS.base)} anual, en dólares, sin contar el tipo de cambio). Un mal año pueden caer ${pct(-STOCK_RETURNS.pessimistic)} o más: así se arma el escenario pesimista.`,
+        liquidity: "Colchón con rescate inmediato; las acciones se venden en el día, pero al precio que haya.",
+        layers: plan.layers,
+        lines: [...lines.values()].sort((a, b) => b.amount - a.amount),
+        tna,
+        projection: fixed.map((f, i) => ({
+          months: f.months,
+          pessimistic: f.pessimistic + eq[i].pessimistic,
+          base: f.base + eq[i].base,
+          optimistic: f.optimistic + eq[i].optimistic,
+        })),
+        worstDrawdown: principal > 0 ? (stockAmt / principal) * -STOCK_RETURNS.pessimistic : 0,
+        operationsToday: plan.operations.length,
+        selected: selected === profile,
+        extras: [
+          stockAmt > 0
+            ? "Las compras de acciones se preparan en Operaciones y se confirman con el link de IOL, como el resto."
+            : "Hoy no hay excedente (todo hace falta para pagos en 90 días): no queda plata para acciones.",
+          ...(onIdeas.length ? [`Obligaciones negociables (deuda de empresas) de ${onIdeas[0].curveLabel}: TIR según IOL.`] : []),
+        ],
+      };
+    }
     return {
       profile,
       label: rend ? "Más rendimiento" : "Prudente",
       summary: rend
-        ? `Mismo colchón; ${bonds.length ? `los pagos lejanos se cubren con LECAP que vencen antes de cada pago (${bonds.length} tramos) y ` : ""}el excedente va a ${ctx.surplus?.description ?? "un FCI de renta fija"} (${pct(ctx.surplus?.tna ?? 0)} TNA en 90 días según IOL).`
+        ? `Mismo colchón; ${[
+            bonds.length ? `los pagos lejanos se cubren con LECAP que vencen antes de cada pago (${bonds.length} tramos)` : "",
+            useRf ? `el excedente va a ${ctx.surplus!.description} (${pct(ctx.surplus!.tna)} TNA en 90 días según IOL)` : "",
+          ].filter(Boolean).join(" y ") || "con bonos cuando rinden más que la caución"}.`
         : `Colchón en ${fundName(policy.fciMoneyMarketAsset) ?? "efectivo"}${ctx.mm ? ` (${pct(ctx.mm.tna)} TNA en 90 días según IOL)` : ""} y cauciones que vencen antes de cada pago.`,
       risk: rend ? "medio" : "bajo",
       riskText: rend
-        ? `${bonds.length ? "Si hubiera que vender una LECAP antes de que venza, el precio puede variar. " : ""}La cuotaparte del FCI de renta fija bajó ${ctx.surplus?.downDays ?? 0} días en los últimos 90; peor caída ${pct(-(ctx.surplus?.maxDrawdown ?? 0))}.`
+        ? `Si hubiera que vender un bono o una ON antes de que venza, el precio puede variar.${useRf ? ` La cuotaparte del FCI de renta fija bajó ${ctx.surplus!.downDays} días en los últimos 90; peor caída ${pct(-ctx.surplus!.maxDrawdown)}.` : ""}`
         : `${ctx.mm ? (ctx.mm.downDays ? `La cuotaparte del money market bajó ${ctx.mm.downDays} días en los últimos 90` : "La cuotaparte del money market no bajó ningún día en los últimos 90") : "Sin FCI de renta fija"}; la caución es a tasa fija.`,
       liquidity: rend
         ? "Colchón con rescate inmediato; el excedente en renta fija puede tardar 1 día hábil o más en acreditarse."
@@ -72,14 +123,15 @@ export async function computeComparison(): Promise<PlanComparison> {
       worstDrawdown,
       operationsToday: plan.operations.length,
       selected: selected === profile,
-      extras: rend && bonds.length
-        ? ["Las LECAP la app no las opera: se compran desde IOL (mirá “Letras vs. caución” con la simulación de IOL). Hoy se ejecuta el FCI y la escalera de cauciones."]
-        : [],
+      extras: [
+        ...(rend && bonds.length ? ["Las LECAP la app no las opera: se compran desde IOL (mirá “Letras vs. caución”). Hoy se ejecuta el FCI y la escalera de cauciones."] : []),
+        ...(rend && onIdeas.length ? [`Obligaciones negociables (deuda de empresas) de ${onIdeas[0].curveLabel}: TIR según IOL. Ojo con la moneda de la curva.`] : []),
+      ],
     };
   };
 
   const options = [option("conservador", cons)];
-  if (ctx.canRendimiento) {
+  if (ctx.canRendimiento || wantsStocks) {
     const rendPlan = ctx.build("rendimiento");
     let bonds: BondCandidate[] = [];
     if (policy.allowedInstruments.includes("bono")) {
@@ -95,14 +147,6 @@ export async function computeComparison(): Promise<PlanComparison> {
 
   const benchmarks: Benchmark[] = [
     {
-      id: "plazo_fijo",
-      label: "Si lo dejás en plazo fijo",
-      tna: pf.tna,
-      source: pf.source,
-      detail: `TNA a 30 días, mediana de ${pf.banks} bancos${pf.bna ? ` (Banco Nación ${pct(pf.bna)})` : ""}. La plata queda inmovilizada 30 días: no cubre los pagos de antes.`,
-      projection: projectPrincipal(principal, { pessimistic: pf.tna, base: pf.tna, optimistic: pf.tna }),
-    },
-    {
       id: "quieta",
       label: "Si la dejás quieta",
       tna: 0,
@@ -113,16 +157,19 @@ export async function computeComparison(): Promise<PlanComparison> {
   ];
 
   const notes = [
-    `Comparación sobre toda tu caja: ${ars(principal)}. En los dos planes los pagos quedan cubiertos igual.`,
+    `Comparación sobre toda tu caja: ${ars(principal)}. En todos los planes los pagos quedan cubiertos igual.`,
     "Tasas de FCI: rendimiento de la cuotaparte en los últimos 90 días (get_price_history de IOL). Caución: tasa de IOL.",
   ];
-  if (!ctx.canRendimiento) {
+  if (!ctx.canRendimiento && !wantsStocks) {
     notes.push(policy.allowedInstruments.includes("fci_rf")
       ? "No hay datos de FCI de renta fija en IOL para armar el plan “Más rendimiento”."
-      : "Para ver el plan “Más rendimiento”, sumá FCI de renta fija en tus preferencias.");
+      : "Para ver también el plan “Más rendimiento”, sumá FCI de renta fija, bonos y ON o acciones en tus preferencias.");
   }
+  if (policy.allowedInstruments.includes("acciones") && !wantsStocks) notes.push("Las acciones entran si el plan dura un año o más.");
   return {
     asOf: ctx.analysis.asOf,
+    horizonMonths,
+    onIdeas,
     principal,
     options,
     benchmarks,

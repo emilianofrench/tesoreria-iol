@@ -66,8 +66,14 @@ export function prepare(id: string): Promise<ProposedOperation> {
           ? await iol.validateCaucion({ amount: op.amount!, days: op.days! })
           : op.kind === "fci_subscription"
             ? await iol.validateFciSubscription({ asset: op.asset!, amount: op.amount! })
-            : await iol.validateFciRedemption({ asset: op.asset!, quantity: op.quantity, isTotal: op.isTotal, estimatedArs: op.amount ?? 0 });
+            : op.kind === "stock_buy"
+              ? await iol.validateStockBuy({ asset: op.asset!, amount: op.amount! })
+              : await iol.validateFciRedemption({ asset: op.asset!, quantity: op.quantity, isTotal: op.isTotal, estimatedArs: op.amount ?? 0 });
       op.validation = v;
+      if (op.kind === "stock_buy" && !(v.flow === "confirmation" && v.confirmationUrl)) {
+        setStatus(op, "rejected", "La compra de acciones solo se confirma con el link de IOL");
+        fail("VALIDATION", "Las compras de acciones se confirman solo con el link de IOL: pasá la cuenta al modo “Confirmar operaciones”.");
+      }
       if (v.flow === "confirmation" && v.confirmationUrl) {
         op.confirmation = { url: v.confirmationUrl, expiresAt: v.expiresAt ?? new Date(Date.now() + 10 * 60_000).toISOString() };
         setStatus(op, "awaiting_confirmation", "IOL devolvió link de confirmación");
@@ -89,6 +95,7 @@ export function send(id: string): Promise<ProposedOperation> {
       if (op.confirmation && Date.parse(op.confirmation.expiresAt) < Date.now()) setStatus(op, "expired", "venció el link");
       return; // el usuario confirma en IOL con el link
     }
+    if (op.kind === "stock_buy") fail("VALIDATION", "Las compras de acciones se confirman solo con el link de IOL.");
     if (op.status !== "validated" || !op.validation?.validationId) {
       fail("VALIDATION", "Primero hay que preparar (validar) la operación.");
     }
@@ -97,7 +104,7 @@ export function send(id: string): Promise<ProposedOperation> {
     const res =
       op.kind === "caucion"
         ? await iol.placeCaucion({ validationId, amount: op.amount!, days: op.days! })
-        : op.kind === "fci_subscription"
+        : op.kind === "fci_subscription" || op.kind === "stock_buy"
           ? await iol.subscribeFci({ validationId, asset: op.asset!, amount: op.amount! })
           : await iol.redeemFci({ validationId, asset: op.asset!, quantity: op.quantity, isTotal: op.isTotal, estimatedArs: op.amount ?? 0 });
     if (res.orderId) op.iolTransactionId = res.orderId;
@@ -115,7 +122,7 @@ export function check(id: string): Promise<ProposedOperation> {
     }
     const today = todayBA();
     const acts = await iol.getActivities(today, today);
-    const kindRe = op.kind === "caucion" ? /cauci/i : /fci|fondo|suscrip|rescat/i;
+    const kindRe = op.kind === "caucion" ? /cauci/i : op.kind === "stock_buy" ? new RegExp(`compra|buy|${op.asset ?? "acci"}`, "i") : /fci|fondo|suscrip|rescat/i;
     const match = acts.find((a) => {
       const text = JSON.stringify(a);
       const amounts = Object.values(a).filter((v): v is number => typeof v === "number");

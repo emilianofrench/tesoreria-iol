@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { CaucionQuote, ValidationResult } from "@/lib/contracts";
 import type { IolAdapter } from "./adapter";
-import { normalizeAccessMode, normalizeBalance, normalizeCaucionQuote, normalizeFciFunds, normalizePriceHistory, normalizeYieldCurve } from "./normalize";
+import { normalizeAccessMode, normalizeBalance, normalizeCaucionQuote, normalizeFciFunds, normalizePriceHistory, normalizeYieldCurve, normalizeYieldCurves } from "./normalize";
 import { IolError } from "./errors";
 
 /**
@@ -78,6 +78,13 @@ export const mockAdapter: IolAdapter = {
   },
   getActivities: async () => [],
   getOrderStatus: async (orderId) => ({ mock: true, order_id: orderId, status: "executed" }),
+  getYieldCurves: async () => {
+    try {
+      return normalizeYieldCurves(fixture("get_yield_curves"));
+    } catch {
+      return [{ id: "ars-fija-soberana", label: "Pesos · tasa fija · soberana" }];
+    }
+  },
   getYieldCurve: async (curveId) => normalizeYieldCurve(fixture(`get_yield_curve_${curveId}`)),
   /** Reproduce la cuenta de IOL con la curva grabada: nominales = monto / precio; cobro = nominales × final/100. */
   async simulateFixedIncome(ticker, amount) {
@@ -96,6 +103,7 @@ export const mockAdapter: IolAdapter = {
 
   validateCaucion: async (a) => mockConfirmation("caucion", { ...a }),
   validateFciSubscription: async (a) => mockConfirmation("fci-suscripcion", { ...a }),
+  validateStockBuy: async (a) => mockConfirmation("accion", { ...a }),
   validateFciRedemption: async (a) => mockConfirmation("fci-rescate", { ...a }),
   placeCaucion: async (a) => ({ orderId: Date.now() % 1e9, raw: { mock: true, ...a } }),
   subscribeFci: async (a) => {

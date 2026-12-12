@@ -3,8 +3,9 @@ import { z } from "zod";
 import type {
   Analysis, CalendarRow, MarketSnapshot, MonthlyFlowRow, Onboarding, Plan, PlanProfile, TreasuryPolicy,
 } from "@/lib/contracts";
-import { pickSurplusFund } from "@/lib/engine/funds";
-import { getFundStats } from "./funds";
+import { pickSurplusFund, STOCK_RETURNS } from "@/lib/engine/funds";
+import { ars } from "@/lib/engine/format";
+import { getFundStats, SECTOR_TICKERS } from "./funds";
 import { config } from "@/lib/config";
 import { getIol } from "@/lib/iol";
 import { getHolidays, todayBA, yearsFor } from "@/lib/holidays";
@@ -34,7 +35,8 @@ export const policySchema = z.object({
   fciMoneyMarketAsset: z.string().min(1).optional(),
   fciEstimatedTna: z.number().min(0).max(5),
   scenarioMargin: z.number().min(0).max(1),
-  profile: z.enum(["conservador", "rendimiento"]).optional(),
+  profile: z.enum(["conservador", "rendimiento", "acciones"]).optional(),
+  horizonMonths: z.union([z.literal(3), z.literal(6), z.literal(12), z.literal(24)]).optional(),
   sectors: z.array(z.enum(["energia", "bancos", "utilities", "materiales", "tecnologia", "consumo"])).optional(),
 });
 
@@ -108,7 +110,10 @@ export async function planContext() {
   const funds = await getFundStats(market).catch(() => []);
   const mm = funds.find((f) => f.asset === policy.fciMoneyMarketAsset);
   const surplus = pickSurplusFund(funds);
-  const canRendimiento = !!surplus && policy.allowedInstruments.includes("fci_rf");
+  const useRf = !!surplus && policy.allowedInstruments.includes("fci_rf");
+  // "Más rendimiento": FCI de renta fija para el excedente y/o bonos (LECAP y ON) para los pagos lejanos.
+  const canRendimiento = useRf || policy.allowedInstruments.includes("bono");
+  // "Con acciones": la app no opera acciones; el plan ejecutable es el mismo que sin acciones.
   const build = (profile: PlanProfile): Plan =>
     buildPlan({
       analysis, market, holidays, maxOperationArs: config.maxOperationArs,
@@ -116,13 +121,54 @@ export async function planContext() {
       iolAvailableT0: config.iolMock ? undefined : t0,
       policy,
       fciTna: mm?.tna,
-      surplusFund: profile === "rendimiento" && canRendimiento ? { asset: surplus!.asset, name: surplus!.description, tna: surplus!.tna } : undefined,
+      surplusFund: profile === "rendimiento" && useRf ? { asset: surplus!.asset, name: surplus!.description, tna: surplus!.tna } : undefined,
     });
   return { analysis, onboarding, holidays, funds, mm, surplus, canRendimiento, build };
 }
 
 export async function computePlan(): Promise<{ plan: Plan; analysis: Analysis; onboarding: Onboarding }> {
   const ctx = await planContext();
-  const profile = ctx.onboarding.policy.profile === "rendimiento" && ctx.canRendimiento ? "rendimiento" : "conservador";
-  return { plan: ctx.build(profile), analysis: ctx.analysis, onboarding: ctx.onboarding };
+  const policy = ctx.onboarding.policy;
+  const rend = policy.profile === "rendimiento" || policy.profile === "acciones";
+  // En "Más rendimiento" el excedente va a acciones si las eligió y el plan dura un año o más.
+  const stocks = rend && policy.allowedInstruments.includes("acciones") && (policy.horizonMonths ?? 12) >= 12;
+  const profile = rend && ctx.canRendimiento ? "rendimiento" : "conservador";
+  const plan = ctx.build(profile);
+  if (stocks) withStocks(plan, policy);
+  return { plan, analysis: ctx.analysis, onboarding: ctx.onboarding };
+}
+
+/**
+ * Plan "Con acciones": el excedente (lo que no hace falta en 90 días) va a acciones/CEDEARs de los sectores elegidos.
+ * Una compra por especie (a mercado, por monto), con el tope por operación. Se confirman con el link de IOL.
+ */
+function withStocks(plan: Plan, policy: TreasuryPolicy): void {
+  const excedente = plan.suggestions.filter((s) => s.layer === "excedente");
+  const total = excedente.reduce((a, s) => a + s.amount, 0);
+  const sectors = policy.sectors?.length ? policy.sectors : (["energia", "tecnologia", "bancos"] as const);
+  const picks = sectors.slice(0, 3).map((sec) => SECTOR_TICKERS[sec][0]);
+  if (!total || !excedente.length) {
+    plan.warnings.push("No hay excedente (todo hace falta para pagos en 90 días): no quedó plata para acciones.");
+    return;
+  }
+  const dropOps = new Set(excedente.map((s) => s.operationId).filter(Boolean));
+  plan.operations = plan.operations.filter((o) => !dropOps.has(o.id));
+  for (const s of excedente) {
+    s.instrument = "acciones";
+    s.tna = STOCK_RETURNS.base;
+    s.tnaSource = "estimada";
+    s.operationId = undefined;
+    s.reasonText = `Excedente de ${ars(s.amount)} (no hace falta en 90 días) en acciones/CEDEARs: ${picks.map((p) => p.symbol).join(", ")}. Rendimiento de referencia: promedio histórico del S&P 500 (no es garantía).`;
+  }
+  const cap = Math.min(policy.maxPerOperation, config.maxOperationArs);
+  const each = Math.min(Math.floor(total / picks.length), cap);
+  const now = new Date().toISOString();
+  for (const p of picks) {
+    if (each <= 0) break;
+    plan.operations.push({
+      id: `op-acc-${p.symbol}`, kind: "stock_buy", amount: each, asset: p.symbol, source: "plan", suggestionId: excedente[0].id,
+      status: "proposed", history: [{ at: now, status: "proposed", note: `${p.name}: compra a mercado por monto` }],
+    });
+  }
+  if (each < Math.floor(total / picks.length)) plan.warnings.push(`Hoy se compra ${ars(each)} por especie por el tope por operación (${ars(cap)}).`);
 }
