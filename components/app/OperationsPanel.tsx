@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { MissingData, PageLoading } from "@/components/app/MissingData";
-import { FlowSteps } from "@/components/app/FlowSteps";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { Alert, Badge, Button, Card, Disclaimer, Modal, MoneyText, type BadgeTone } from "@/components/ui";
+import { MissingData } from "@/components/app/MissingData";
+import { Alert, Badge, Button, Card, Disclaimer, Modal, MoneyText, SkeletonText, type BadgeTone } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { ApiClientError, errorMessage } from "@/lib/api-errors";
 import { cn } from "@/lib/cn";
@@ -36,17 +34,23 @@ function title(op: ProposedOperation): string {
 
 type Pending = { op: ProposedOperation; action: "prepare" | "send" };
 
-export default function OperarPage() {
+export interface OperationsPanelProps {
+  /** Operación a resaltar y poner primera (ej. el rescate del guardián). */
+  focusId?: string | null;
+  /** Versión para el chat: sin el instructivo ni el botón Actualizar. */
+  compact?: boolean;
+  /** Se llama cuando una operación cambia de estado (para que el chat lo cuente). */
+  onChange?: (op: ProposedOperation) => void;
+}
+
+/** Lista de operaciones con la máquina de estados (Preparar → Confirmar en IOL → Verificar). Cada paso sale de un clic. */
+export function OperationsPanel({ focusId, compact = false, onChange }: OperationsPanelProps) {
   const ops = useApi(() => api.getOperations({ silent: true }));
   const plan = useApi(() => api.getPlan({ silent: true }));
   const [busy, setBusy] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [opErrors, setOpErrors] = useState<Record<string, { message: string; ddjjUrl?: string }>>({});
-  const [focus, setFocus] = useState<string | null>(null);
-
-  useEffect(() => {
-    setFocus(new URLSearchParams(window.location.search).get("op"));
-  }, []);
+  const focus = focusId ?? null;
 
   function replace(op: ProposedOperation) {
     ops.setData((ops.data ?? []).map((o) => (o.id === op.id ? op : o)));
@@ -59,6 +63,7 @@ export default function OperarPage() {
       const fn = action === "prepare" ? api.prepareOperation : action === "send" ? api.sendOperation : api.checkOperation;
       const next = await fn(op.id, { silent: true });
       replace(next);
+      onChange?.(next);
       if (action === "check") {
         if (next.status === "executed") toast.success("IOL confirmó la operación: ejecutada.");
         else toast.info("Todavía no aparece en IOL. Confirmala con el link y volvé a verificar.");
@@ -81,24 +86,22 @@ export default function OperarPage() {
     }
   }
 
-  if (ops.loading) return <PageLoading />;
+  if (ops.loading) return <SkeletonText lines={4} />;
 
   const list = ops.data ?? [];
   const sorted = [...list].sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
 
   return (
-    <div className="flex flex-col gap-6">
-      <FlowSteps current={4} />
-      <PageHeader
-        title="Operaciones"
-        subtitle="Nada se ejecuta solo: preparás, IOL valida y vos confirmás con el link de un solo uso."
-        actions={
+    <div className={cn("flex flex-col", compact ? "gap-3" : "gap-6")}>
+      {!compact && (
+        <div className="flex justify-end">
           <Button variant="secondary" onClick={() => void ops.reload()}>
             Actualizar
           </Button>
-        }
-      />
+        </div>
+      )}
 
+      {!compact && (
       <Alert tone="info" title="Cómo funciona">
         <ol className="mt-1 list-decimal pl-5">
           <li>
@@ -112,6 +115,7 @@ export default function OperarPage() {
           </li>
         </ol>
       </Alert>
+      )}
 
       {ops.error && <Alert tone="danger">{errorMessage(ops.error)}</Alert>}
       {!ops.error && list.length === 0 && (
@@ -134,7 +138,7 @@ export default function OperarPage() {
         ))}
       </div>
 
-      <Disclaimer kind="advice" />
+      {!compact && <Disclaimer kind="advice" />}
 
       {pending && (
         <Modal

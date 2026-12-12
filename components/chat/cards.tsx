@@ -1,0 +1,386 @@
+"use client";
+
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { BalanceChart } from "@/components/app/AnalysisCharts";
+import { LadderGantt } from "@/components/app/LadderGantt";
+import { LayersBar, ProjectionCard } from "@/components/app/PlanWidgets";
+import { Badge, Button, Disclaimer, MoneyText } from "@/components/ui";
+import { api } from "@/lib/api-client";
+import { cn } from "@/lib/cn";
+import type {
+  Analysis,
+  CalendarRow,
+  CompanyProfile,
+  GuardianAction,
+  GuardianResult,
+  Instrument,
+  MarketSnapshot,
+  Plan,
+  RowError,
+  TreasuryPolicy,
+} from "@/lib/contracts";
+import { formatArs, formatArsCompact, formatDate, formatDateShort, formatTna } from "@/lib/format";
+
+/** Marco común de las tarjetas que muestra el tesorero dentro del chat. */
+export function ChatCard({ title, children, className }: { title?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("w-full rounded-2xl border border-line bg-white p-4 shadow-sm", className)}>
+      {title && <p className="mb-3 text-sm font-semibold">{title}</p>}
+      {children}
+    </div>
+  );
+}
+
+const inputCls =
+  "h-10 w-full rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-xs font-medium text-ink-muted">{label}</span>
+      {children}
+      {hint && <span className="text-[11px] text-ink-muted">{hint}</span>}
+    </label>
+  );
+}
+
+// ─────────── Empresa y política ───────────
+
+const INSTRUMENTS: { id: Instrument; label: string }[] = [
+  { id: "caucion", label: "Caución" },
+  { id: "fci_mm", label: "FCI money market" },
+  { id: "fci_rf", label: "FCI renta fija" },
+  { id: "bono", label: "Bonos y letras (solo simulación)" },
+];
+
+export function CompanyFormCard({ onSaved }: { onSaved: (company: CompanyProfile, policy: TreasuryPolicy, warnings: string[]) => void }) {
+  const [company, setCompany] = useState<CompanyProfile | null>(null);
+  const [policy, setPolicy] = useState<TreasuryPolicy | null>(null);
+  const [market, setMarket] = useState<MarketSnapshot | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      const [existing, defaults] = await Promise.all([api.getOnboarding({ silent: true }).catch(() => null), api.getOnboardingDefaults()]);
+      setCompany(existing?.company ?? { name: "", sector: "", declaredCash: 0 });
+      setPolicy(existing?.policy ?? defaults);
+    })();
+    api.getMarket({ silent: true }).then(setMarket).catch(() => undefined);
+  }, []);
+
+  if (!company || !policy) return <ChatCard><p className="text-sm text-ink-muted">Cargando…</p></ChatCard>;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!company || !policy) return;
+    setSaving(true);
+    try {
+      const res = await api.saveOnboarding({ company, policy });
+      setDone(true);
+      onSaved(res.company, res.policy, res.warnings ?? []);
+    } catch {
+      /* toast */
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const toggle = (id: Instrument, on: boolean) =>
+    setPolicy({ ...policy, allowedInstruments: on ? [...new Set([...policy.allowedInstruments, id])] : policy.allowedInstruments.filter((x) => x !== id) });
+
+  return (
+    <ChatCard title="Tu empresa y tu política de tesorería">
+      <form onSubmit={submit} className={cn("flex flex-col gap-4", done && "pointer-events-none opacity-60")}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Razón social">
+            <input className={inputCls} required value={company.name} placeholder="Distribuidora del Sur SRL" onChange={(e) => setCompany({ ...company, name: e.target.value })} />
+          </Field>
+          <Field label="Caja fuera de IOL (banco)" hint={formatArs(company.declaredCash)}>
+            <input
+              className={inputCls}
+              type="number"
+              min={0}
+              step="any"
+              value={company.declaredCash}
+              onChange={(e) => setCompany({ ...company, declaredCash: Math.max(0, Math.round(Number(e.target.value))) })}
+            />
+          </Field>
+        </div>
+        <Field label={`Colchón: ${policy.cushionDays} días de gasto`} hint="Plata disponible en el día, en efectivo o FCI money market.">
+          <input
+            type="range"
+            min={0}
+            max={180}
+            step={5}
+            value={policy.cushionDays}
+            onChange={(e) => setPolicy({ ...policy, cushionDays: Number(e.target.value) })}
+            className="w-full accent-brand"
+          />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          {INSTRUMENTS.map((ins) => {
+            const on = policy.allowedInstruments.includes(ins.id);
+            return (
+              <label
+                key={ins.id}
+                className={cn(
+                  "flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm",
+                  on ? "border-brand/40 bg-lavender text-brand-deep" : "border-line bg-white text-ink-muted",
+                )}
+              >
+                <input type="checkbox" className="accent-brand" checked={on} onChange={(e) => toggle(ins.id, e.target.checked)} />
+                {ins.label}
+              </label>
+            );
+          })}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Plazo máx. de caución (días)">
+            <input
+              className={inputCls}
+              type="number"
+              min={1}
+              max={120}
+              value={policy.maxCaucionDays}
+              onChange={(e) => setPolicy({ ...policy, maxCaucionDays: Math.min(120, Math.max(1, Math.round(Number(e.target.value) || 1))) })}
+            />
+          </Field>
+          <Field label="Tope por operación" hint={formatArs(policy.maxPerOperation)}>
+            <input
+              className={inputCls}
+              type="number"
+              min={1}
+              step="any"
+              value={policy.maxPerOperation}
+              onChange={(e) => setPolicy({ ...policy, maxPerOperation: Math.max(1, Math.round(Number(e.target.value))) })}
+            />
+          </Field>
+          <Field label="FCI para el colchón">
+            <select className={inputCls} value={policy.fciMoneyMarketAsset ?? ""} onChange={(e) => setPolicy({ ...policy, fciMoneyMarketAsset: e.target.value || undefined })}>
+              {!market && policy.fciMoneyMarketAsset && <option value={policy.fciMoneyMarketAsset}>{policy.fciMoneyMarketAsset}</option>}
+              {market?.fci
+                .filter((f) => f.currency === "ARS")
+                .map((f) => (
+                  <option key={f.asset} value={f.asset} disabled={!f.operable}>
+                    {f.asset} · {f.description}
+                  </option>
+                ))}
+            </select>
+          </Field>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <Disclaimer kind="advice" />
+          <Button type="submit" loading={saving} disabled={done}>
+            {done ? "Guardado" : "Guardar"}
+          </Button>
+        </div>
+      </form>
+    </ChatCard>
+  );
+}
+
+// ─────────── Datos ───────────
+
+export function CalendarCard({ rows, errors }: { rows: CalendarRow[]; errors: RowError[] }) {
+  return (
+    <ChatCard title={`Calendario de pagos · ${rows.length} filas`}>
+      {errors.length > 0 && (
+        <ul className="mb-3 list-disc rounded-xl bg-red-50 py-2 pr-3 pl-7 text-sm text-red-900">
+          {errors.map((e, i) => (
+            <li key={i}>
+              Fila {e.rowNumber}
+              {e.column ? ` (${e.column})` : ""}: {e.message}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="max-h-56 overflow-y-auto">
+        <table className="w-full text-sm">
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.rowNumber} className="border-b border-line/60 last:border-0">
+                <td className="tabular py-1.5 pr-3 whitespace-nowrap text-ink-muted">{formatDate(r.fecha)}</td>
+                <td className="py-1.5 pr-3">{r.concepto}</td>
+                <td className="py-1.5 pr-3">
+                  <Badge tone="brand">{r.recurrencia === "unica" ? "única" : r.recurrencia}</Badge>
+                </td>
+                <td className="py-1.5 text-right">
+                  <MoneyText amount={r.tipo === "egreso" ? -r.monto : r.monto} signed />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </ChatCard>
+  );
+}
+
+export function AnalysisCard({ a }: { a: Analysis }) {
+  return (
+    <ChatCard title={`Saldo proyectado a ${a.horizonDays} días, sin invertir nada`}>
+      <div className="mb-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <Mini label="Saldo inicial" value={formatArsCompact(a.startingBalance)} />
+        <Mini label="Ingresos" value={formatArsCompact(a.totals.inflows)} tone="text-emerald-700" />
+        <Mini label="Egresos" value={formatArsCompact(a.totals.outflows)} tone="text-red-700" />
+        <Mini label="Peor día" value={`${formatArsCompact(a.minBalance.amount)} · ${formatDateShort(a.minBalance.date)}`} />
+      </div>
+      <BalanceChart a={a} height={220} />
+    </ChatCard>
+  );
+}
+
+function Mini({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="rounded-xl bg-canvas px-3 py-2">
+      <p className="text-[11px] uppercase tracking-wide text-ink-muted">{label}</p>
+      <p className={cn("tabular font-semibold", tone)}>{value}</p>
+    </div>
+  );
+}
+
+// ─────────── Plan ───────────
+
+export function SummaryCard({ plan }: { plan: Plan }) {
+  return (
+    <ChatCard>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="shrink-0 rounded-2xl bg-lavender px-5 py-4 text-center">
+          <p className="tabular text-5xl font-semibold leading-none text-brand-deep">{plan.coveredDays}</p>
+          <p className="mt-1 text-xs font-medium uppercase tracking-wide text-ink-muted">días de gastos cubiertos</p>
+        </div>
+        <div className="min-w-0 flex-1">
+          <LayersBar plan={plan} />
+        </div>
+      </div>
+      {plan.warnings.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1 text-xs text-amber-800">
+          {plan.warnings.map((w) => (
+            <li key={w}>⚠ {w}</li>
+          ))}
+        </ul>
+      )}
+    </ChatCard>
+  );
+}
+
+export function LadderCard({ plan }: { plan: Plan }) {
+  return (
+    <ChatCard title="Escalera de cauciones">
+      <LadderGantt ladder={plan.ladder} payments={plan.payments} />
+    </ChatCard>
+  );
+}
+
+export function ProjectionChatCard({ plan }: { plan: Plan }) {
+  return <ProjectionCard plan={plan} />;
+}
+
+// ─────────── Guardián ───────────
+
+export function GuardianFormCard({
+  initial,
+  onResult,
+}: {
+  initial: { amount?: number; date: string; concept?: string };
+  onResult: (r: GuardianResult, req: { amount: number; date: string }) => void;
+}) {
+  const [amount, setAmount] = useState(initial.amount ?? 5_000_000);
+  const [date, setDate] = useState(initial.date);
+  const [concept, setConcept] = useState(initial.concept ?? "Pago imprevisto");
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const r = await api.runGuardian({ amount, date, concept });
+      setDone(true);
+      onResult(r, { amount, date });
+    } catch {
+      /* toast */
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <ChatCard title="Pago imprevisto">
+      <form onSubmit={submit} className={cn("grid gap-3 sm:grid-cols-[1fr_1fr_1.4fr_auto] sm:items-end", done && "pointer-events-none opacity-60")}>
+        <Field label="Monto" hint={formatArs(amount)}>
+          <input className={inputCls} type="number" min={0} step="any" required value={amount} onChange={(e) => setAmount(Math.max(0, Math.round(Number(e.target.value))))} />
+        </Field>
+        <Field label="Fecha">
+          <input className={inputCls} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+        <Field label="Concepto">
+          <input className={inputCls} value={concept} onChange={(e) => setConcept(e.target.value)} />
+        </Field>
+        <Button type="submit" loading={loading} disabled={amount <= 0 || done} className="sm:mb-[18px]">
+          ¿Me alcanza?
+        </Button>
+      </form>
+    </ChatCard>
+  );
+}
+
+const SOURCE_LABEL: Record<GuardianAction["source"], string> = {
+  efectivo_t0: "Efectivo disponible (T0)",
+  fci_rescate: "Rescate del FCI money market",
+  excedente_libre: "Excedente libre",
+};
+
+export function GuardianCard({ result, plan, onPrepare }: { result: GuardianResult; plan: Plan | null; onPrepare: (operationId: string) => void }) {
+  const untouched = result.untouchedCauciones.map((id) => plan?.suggestions.find((s) => s.id === id)).filter((s) => s !== undefined);
+  return (
+    <ChatCard className={cn("border-2", result.covered ? "border-emerald-300" : "border-red-300")}>
+      <div className="flex items-center gap-3">
+        <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-lg font-bold text-white", result.covered ? "bg-emerald-500" : "bg-red-500")}>
+          {result.covered ? "✓" : "!"}
+        </span>
+        <div>
+          <p className="font-semibold">{result.covered ? "Cubierto" : `Faltan ${formatArs(result.shortfall)}`}</p>
+          <p className="text-xs text-ink-muted">
+            Nuevo saldo mínimo {formatArs(result.newMinBalance.amount)} el {formatDate(result.newMinBalance.date)}
+          </p>
+        </div>
+      </div>
+      <ol className="mt-3 flex flex-col gap-2">
+        {result.actions.map((a) => (
+          <li key={a.order} className="flex flex-wrap items-center gap-3 rounded-xl bg-canvas p-3 text-sm">
+            <span className="flex size-6 items-center justify-center rounded-full bg-white text-xs font-bold text-brand">{a.order}</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{SOURCE_LABEL[a.source]}</p>
+              <p className="text-xs text-ink-muted">
+                {formatArs(a.amount)} · llega el {formatDateShort(a.availableOn)} · costo estimado {formatArs(a.cost)}
+              </p>
+            </div>
+            <Badge tone={a.arrivesInTime ? "success" : "danger"} dot>
+              {a.arrivesInTime ? "Llega a tiempo" : "No llega"}
+            </Badge>
+            {a.operationId && (
+              <Button size="sm" onClick={() => onPrepare(a.operationId!)}>
+                Preparar rescate
+              </Button>
+            )}
+          </li>
+        ))}
+      </ol>
+      {untouched.length > 0 && (
+        <div className="mt-3">
+          <p className="mb-1.5 text-xs font-medium text-ink-muted">Cauciones que no se tocan</p>
+          <div className="flex flex-wrap gap-1.5">
+            {untouched.map((s) => (
+              <Badge key={s.id} tone="brand">
+                🔒 {formatArsCompact(s.amount)} · vence {s.endDate ? formatDateShort(s.endDate) : "—"}
+                {s.tna !== null ? ` · ${formatTna(s.tna)}` : ""}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+    </ChatCard>
+  );
+}

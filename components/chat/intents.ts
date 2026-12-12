@@ -1,0 +1,112 @@
+/**
+ * Interpretación local del texto libre del chat (sin LLM): sirve cuando no hay ANTHROPIC_API_KEY.
+ * Solo decide QUÉ mostrar; los números los calcula siempre el back.
+ */
+import type { IsoDate } from "@/lib/contracts";
+
+export type Intent =
+  | { kind: "guardian"; amount?: number; date?: IsoDate }
+  | { kind: "summary" }
+  | { kind: "ladder" }
+  | { kind: "operations" }
+  | { kind: "bonds" }
+  | { kind: "projection" }
+  | { kind: "explain" }
+  | { kind: "analysis" }
+  | { kind: "policy" }
+  | { kind: "help" }
+  | { kind: "unknown" };
+
+const WEEKDAYS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+function iso(d: Date): IsoDate {
+  return d.toISOString().slice(0, 10);
+}
+
+function fromIso(today: IsoDate): Date {
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12));
+}
+
+/** Fecha mencionada en el texto, relativa a `today` (AAAA-MM-DD en Buenos Aires). */
+export function parseDate(text: string, today: IsoDate): IsoDate | undefined {
+  const t = norm(text);
+  const base = fromIso(today);
+  const dm = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t);
+  if (dm) {
+    const day = Number(dm[1]);
+    const month = Number(dm[2]);
+    let year = dm[3] ? Number(dm[3].length === 2 ? `20${dm[3]}` : dm[3]) : base.getUTCFullYear();
+    if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
+    let d = new Date(Date.UTC(year, month - 1, day, 12));
+    if (!dm[3] && d < base) d = new Date(Date.UTC(++year, month - 1, day, 12));
+    return iso(d);
+  }
+  const add = (n: number) => {
+    const d = new Date(base);
+    d.setUTCDate(d.getUTCDate() + n);
+    return iso(d);
+  };
+  if (/pasado manana/.test(t)) return add(2);
+  if (/\bmanana\b/.test(t)) return add(1);
+  if (/\bhoy\b/.test(t)) return add(0);
+  for (let i = 0; i < 7; i++) {
+    if (new RegExp(`\\b${WEEKDAYS[i]}\\b`).test(t)) {
+      let diff = (i - base.getUTCDay() + 7) % 7;
+      if (diff === 0) diff = 7;
+      return add(diff);
+    }
+  }
+  return undefined;
+}
+
+/** Monto en pesos: "$5 M", "5 millones", "1,5M", "$ 8.000.000", "500 mil". */
+export function parseAmount(text: string): number | undefined {
+  const t = norm(text).replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " ");
+  const re = /\$?\s*(\d+(?:[.,]\d+)*)\s*(millones|millon|mill|palos|m|mil|k)?\b/g;
+  let best: number | undefined;
+  for (const m of t.matchAll(re)) {
+    const raw = m[1];
+    const suffix = m[2];
+    let value: number;
+    if (suffix && /^(millones|millon|mill|palos|m)$/.test(suffix)) value = Number(raw.replace(/\./g, "").replace(",", ".")) * 1_000_000;
+    else if (suffix === "mil" || suffix === "k") value = Number(raw.replace(/\./g, "").replace(",", ".")) * 1_000;
+    else value = Number(raw.replace(/\./g, "").replace(",", "."));
+    if (!Number.isFinite(value)) continue;
+    const hasSignal = Boolean(suffix) || raw.includes(".") || m[0].includes("$") || value >= 10_000;
+    if (hasSignal && (best === undefined || value > best)) best = Math.round(value);
+  }
+  return best;
+}
+
+export function detectIntent(text: string, today: IsoDate): Intent {
+  const t = norm(text);
+  if (/imprevist|tengo que pagar|hay que pagar|\bpagar\b|\bpago\b|me alcanza|si .*pag/.test(t)) {
+    return { kind: "guardian", amount: parseAmount(text), date: parseDate(text, today) };
+  }
+  if (/escalera|gantt|vencimiento/.test(t)) return { kind: "ladder" };
+  if (/operar|operacion|ejecut|confirm|caucion de hoy|que hago hoy/.test(t)) return { kind: "operations" };
+  if (/letra|lecap|boncap|bono/.test(t)) return { kind: "bonds" };
+  if (/proyec|rendimiento|cuanto (voy a )?gan|ganancia|rinde/.test(t)) return { kind: "projection" };
+  if (/explic|por que|porque|razon/.test(t)) return { kind: "explain" };
+  if (/analisis|saldo diario|flujo/.test(t)) return { kind: "analysis" };
+  if (/politica|colchon|tope|configur/.test(t)) return { kind: "policy" };
+  if (/cubiert|como estoy|resumen|plan|cuanta plata|cuantos dias|caucion/.test(t)) return { kind: "summary" };
+  if (/hola|ayuda|que haces|quien sos|buen dia|buenas/.test(t)) return { kind: "help" };
+  return { kind: "unknown" };
+}
+
+/** Hoy en Buenos Aires (AAAA-MM-DD). Llamar solo desde handlers o efectos, no en el render. */
+export function todayBA(): IsoDate {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+}
+
+/** Próximo día de semana después de `today` (los feriados los corre el back). */
+export function nextWeekday(today: IsoDate): IsoDate {
+  const d = fromIso(today);
+  do d.setUTCDate(d.getUTCDate() + 1);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
+  return iso(d);
+}

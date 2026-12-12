@@ -73,6 +73,15 @@ Lo que **no** se probó contra el servicio real:
 
 ## Front: qué hay
 
+**La vista principal es un chat (`/`)** con un tesorero animado en 3D (`components/chat/TreasurerAvatar.tsx`,
+three.js procedural: parpadea, sigue el mouse y mueve la boca mientras "habla"). No tiene sidebar. Arriba del
+input hay botones según la etapa: onboarding → datos → plan → listo (`components/chat/ChatApp.tsx`).
+- Los botones llaman a los mismos endpoints y el tesorero responde con texto armado por código más una tarjeta
+  (plan, Gantt, operaciones, guardián, letras…). Las operaciones siguen con Preparar + modal + link de IOL.
+- El texto libre: un imprevisto con monto ("el lunes hay que pagar $5 M") va directo al guardián. El resto va a
+  `POST /api/chat` si hay `ANTHROPIC_API_KEY` y, si no, a las reglas de `components/chat/intents.ts` (con tests).
+- Las páginas de detalle siguen en el grupo `app/(panel)` con la sidebar, con las mismas URLs ("Ver el panel completo").
+
 | Página | Qué muestra |
 |---|---|
 | `/` | Redirige a `/onboarding` (sin onboarding) o a `/plan` |

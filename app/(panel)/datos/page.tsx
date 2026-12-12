@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import type { CalendarRow, CanonicalColumn, FlowUploadResult, MonthlyFlowRow, RowError } from "@/lib/contracts";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { MappingModal } from "./MappingModal";
+import { MappingModal } from "@/components/app/MappingModal";
 
 const RECURRENCE_LABEL: Record<CalendarRow["recurrencia"], string> = { unica: "única", mensual: "mensual", quincenal: "quincenal" };
 

@@ -1,0 +1,266 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+
+export type AvatarMood = "idle" | "thinking" | "talking";
+
+/**
+ * Tesorero animado en 3D (three.js, geometría procedural, sin assets externos).
+ * Respira, parpadea, sigue el mouse con la mirada y mueve la boca mientras `mood === "talking"`.
+ */
+export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; className?: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  const moodRef = useRef<AvatarMood>(mood);
+  useEffect(() => {
+    moodRef.current = mood;
+  }, [mood]);
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    el.appendChild(renderer.domElement);
+    renderer.domElement.style.display = "block";
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+    camera.position.set(0, 0.15, 7.2);
+
+    // Luces: key cálida, relleno lavanda y contraluz violeta.
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b1a6b, 1.1));
+    const key = new THREE.DirectionalLight(0xfff1e0, 2.2);
+    key.position.set(2.5, 3, 4);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xb78cff, 2.5);
+    rim.position.set(-3, 1.5, -2.5);
+    scene.add(rim);
+
+    const mat = (color: number, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    const skin = mat(0xf2c6a0, 0.55);
+    const hair = mat(0x4a3a35, 0.8);
+    const white = mat(0xffffff, 0.3);
+    const dark = mat(0x1c1426, 0.4);
+    const suit = mat(0x3b1a6b, 0.7);
+    const violet = mat(0x6a2bb8, 0.35);
+    const gold = mat(0xd9a441, 0.3, 0.6);
+    const mouthMat = mat(0x6b1d2e, 0.6);
+
+    const root = new THREE.Group();
+    scene.add(root);
+
+    // ── Cuerpo (hombros con saco, camisa y moño)
+    const body = new THREE.Group();
+    body.position.y = -1.95;
+    root.add(body);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, 0.6, 8, 24), suit);
+    torso.scale.set(1.25, 0.9, 0.75);
+    body.add(torso);
+    const shirt = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9, 24), white);
+    shirt.rotation.z = Math.PI;
+    shirt.position.set(0, 0.55, 0.62);
+    shirt.scale.z = 0.35;
+    body.add(shirt);
+    const bowL = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 16), violet);
+    bowL.rotation.z = Math.PI / 2;
+    bowL.position.set(-0.15, 0.93, 0.74);
+    const bowR = bowL.clone();
+    bowR.rotation.z = -Math.PI / 2;
+    bowR.position.x = 0.15;
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), violet);
+    knot.position.set(0, 0.93, 0.76);
+    body.add(bowL, bowR, knot);
+    // Pin dorado con "$" estilizado (una moneda)
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 24), gold);
+    coin.rotation.x = Math.PI / 2;
+    coin.position.set(0.62, 0.55, 0.62);
+    body.add(coin);
+
+    // ── Cabeza
+    const head = new THREE.Group();
+    head.position.y = 0.15;
+    root.add(head);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 48), skin);
+    skull.scale.set(0.95, 1.05, 0.92);
+    head.add(skull);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.6, 24), skin);
+    neck.position.y = -1.05;
+    head.add(neck);
+    for (const x of [-0.93, 0.93]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 24), skin);
+      ear.scale.set(0.5, 1, 0.7);
+      ear.position.set(x, 0.02, 0);
+      head.add(ear);
+    }
+    // Pelo: casquete con raya al costado
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.02, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.42), hair);
+    cap.scale.set(0.97, 1.07, 0.95);
+    cap.rotation.x = -0.25;
+    head.add(cap);
+    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 24), hair);
+    tuft.scale.set(1.4, 0.5, 0.8);
+    tuft.position.set(0.25, 0.92, 0.45);
+    tuft.rotation.z = -0.3;
+    head.add(tuft);
+
+    // Ojos (blanco + pupila) con párpado = escala en Y
+    const eyes: { group: THREE.Group; pupil: THREE.Mesh }[] = [];
+    for (const x of [-0.33, 0.33]) {
+      const g = new THREE.Group();
+      g.position.set(x, 0.12, 0.8);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 24), white);
+      ball.scale.z = 0.6;
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 20), dark);
+      pupil.position.z = 0.08;
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 12), white);
+      shine.position.set(0.03, 0.03, 0.06);
+      pupil.add(shine);
+      g.add(ball, pupil);
+      head.add(g);
+      eyes.push({ group: g, pupil });
+    }
+    // Anteojos redondos
+    for (const x of [-0.33, 0.33]) {
+      const rimG = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.028, 12, 40), dark);
+      rimG.position.set(x, 0.12, 0.9);
+      head.add(rimG);
+    }
+    const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 8), dark);
+    bridge.rotation.z = Math.PI / 2;
+    bridge.position.set(0, 0.16, 0.93);
+    head.add(bridge);
+
+    // Cejas
+    const brows: THREE.Mesh[] = [];
+    for (const x of [-0.33, 0.33]) {
+      const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.22, 4, 8), hair);
+      b.rotation.z = Math.PI / 2 + (x < 0 ? -0.12 : 0.12);
+      b.position.set(x, 0.46, 0.84);
+      head.add(b);
+      brows.push(b);
+    }
+
+    // Nariz, cachetes, bigote y boca
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 24), skin);
+    nose.scale.set(0.9, 1, 1.1);
+    nose.position.set(0, -0.08, 0.95);
+    head.add(nose);
+    for (const x of [-0.52, 0.52]) {
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), mat(0xf0a3a0, 0.8));
+      cheek.scale.set(1, 0.6, 0.3);
+      cheek.position.set(x, -0.18, 0.76);
+      head.add(cheek);
+    }
+    const mustache = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.22, 6, 12), hair);
+      m.rotation.z = Math.PI / 2 + s * 0.35;
+      m.position.set(s * 0.14, -0.27, 0.93);
+      mustache.add(m);
+    }
+    head.add(mustache);
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 24), mouthMat);
+    mouth.scale.set(1.1, 0.12, 0.4);
+    mouth.position.set(0, -0.47, 0.86);
+    head.add(mouth);
+    const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.02), white);
+    teeth.position.set(0, -0.43, 0.92);
+    head.add(teeth);
+
+    // ── Interacción: mirar el mouse
+    const target = new THREE.Vector2(0, 0);
+    const onMove = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      target.set(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+      target.clampScalar(-1.5, 1.5);
+    };
+    window.addEventListener("pointermove", onMove);
+
+    const resize = () => {
+      const w = el.clientWidth || 1;
+      const h = el.clientHeight || 1;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(el);
+    resize();
+
+    // ── Animación
+    const clock = new THREE.Clock();
+    let nextBlink = 1.5;
+    let blinkT = -1;
+    let mouthOpen = 0;
+    let raf = 0;
+    const look = new THREE.Vector2();
+
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const t = clock.getElapsedTime();
+      const m = moodRef.current;
+
+      // respiración y balanceo
+      root.position.y = Math.sin(t * 1.6) * 0.04;
+      body.scale.y = 1 + Math.sin(t * 1.6) * 0.01;
+
+      // mirada: mouse en idle/talking, arriba al costado cuando piensa
+      const goal = m === "thinking" ? new THREE.Vector2(0.6, 0.7) : target;
+      look.lerp(goal, 0.08);
+      head.rotation.y = look.x * 0.35;
+      head.rotation.x = -look.y * 0.18 + (m === "talking" ? Math.sin(t * 7) * 0.025 : 0);
+      head.rotation.z = m === "thinking" ? Math.sin(t * 2) * 0.05 + 0.08 : Math.sin(t * 0.8) * 0.02;
+      for (const e of eyes) {
+        e.pupil.position.x = look.x * 0.05;
+        e.pupil.position.y = look.y * 0.05;
+      }
+
+      // parpadeo
+      if (t > nextBlink && blinkT < 0) blinkT = t;
+      let lid = 1;
+      if (blinkT >= 0) {
+        const p = (t - blinkT) / 0.16;
+        lid = p < 1 ? Math.abs(1 - 2 * p) : 1;
+        if (p >= 1) {
+          blinkT = -1;
+          nextBlink = t + 2 + Math.random() * 3;
+        }
+      }
+      for (const e of eyes) e.group.scale.y = Math.max(0.08, lid);
+
+      // cejas
+      const browLift = m === "thinking" ? 0.08 : m === "talking" ? 0.03 + Math.max(0, Math.sin(t * 3.1)) * 0.04 : 0;
+      for (const b of brows) b.position.y = 0.46 + browLift;
+
+      // boca: "habla" con una mezcla de senos (sílabas)
+      const talk =
+        m === "talking" ? Math.max(0, 0.55 * Math.sin(t * 13) + 0.35 * Math.sin(t * 7.3 + 1) + 0.25 * Math.sin(t * 21)) : 0;
+      mouthOpen += (talk - mouthOpen) * 0.35;
+      mouth.scale.y = 0.12 + mouthOpen * 0.75;
+      mouth.scale.x = 1.1 - mouthOpen * 0.25;
+      mouth.position.y = -0.47 - mouthOpen * 0.06;
+      teeth.visible = mouthOpen > 0.15;
+      mustache.position.y = mouthOpen * 0.02;
+
+      renderer.render(scene, camera);
+    };
+    tick();
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("pointermove", onMove);
+      scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.geometry.dispose();
+      });
+      for (const mm of [skin, hair, white, dark, suit, violet, gold, mouthMat]) mm.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, []);
+
+  return <div ref={host} className={className} aria-label="Tu tesorero" role="img" />;
+}
