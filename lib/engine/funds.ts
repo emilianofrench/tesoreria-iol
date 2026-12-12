@@ -81,7 +81,13 @@ const round4 = (x: number) => Math.round(x * 10_000) / 10_000;
 export const STOCK_RETURNS = { pessimistic: 0.05, base: 0.1, optimistic: 0.15 } as const;
 
 /** Ganancia (o pérdida) de `amount` en acciones a 3/6/12 meses, con rendimiento anual compuesto. */
-export function projectStocks(amount: Ars, r = STOCK_RETURNS): ProjectionPoint[] {
+/** Escenarios en pesos: (1 + rendimiento en dólares) × (1 + devaluación) − 1. */
+export function stockReturnsArs(devaluation: number, r = STOCK_RETURNS) {
+  const f = (x: number) => (1 + x) * (1 + devaluation) - 1;
+  return { pessimistic: f(r.pessimistic), base: f(r.base), optimistic: f(r.optimistic) };
+}
+
+export function projectStocks(amount: Ars, r: { pessimistic: number; base: number; optimistic: number } = STOCK_RETURNS): ProjectionPoint[] {
   const g = (rate: number, months: number) => Math.round(amount * (Math.pow(1 + rate, months / 12) - 1));
   return ([3, 6, 12, 24] as const).map((months) => ({
     months,

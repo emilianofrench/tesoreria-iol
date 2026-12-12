@@ -58,3 +58,13 @@ describe("projectStocks (promedio histórico del S&P 500)", () => {
     expect(p12).toEqual({ months: 12, pessimistic: 50_000, base: 100_000, optimistic: 150_000 });
   });
 });
+
+describe("stockReturnsArs (S&P 500 en dólares + devaluación)", () => {
+  it("10 % en dólares con 20 % de devaluación = 32 % en pesos", async () => {
+    const { stockReturnsArs } = await import("./funds");
+    const r = stockReturnsArs(0.2);
+    expect(r.base).toBeCloseTo(0.32, 6);
+    expect(r.pessimistic).toBeCloseTo(0.26, 6);
+    expect(r.optimistic).toBeCloseTo(0.38, 6);
+  });
+});

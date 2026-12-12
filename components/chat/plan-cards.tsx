@@ -399,12 +399,12 @@ function PlanDetail({ o, c }: { o: PlanOption; c: PlanComparison }) {
                   )}
                   {isStocks && c.stockIdeas.length > 0 && (
                     <div className="rounded-lg bg-canvas p-2">
-                      <p className="text-[11px] font-semibold text-ink">Acciones y CEDEARs · escenario +10 % anual (promedio S&amp;P 500)</p>
+                      <p className="text-[11px] font-semibold text-ink">Acciones y CEDEARs · S&amp;P 500 +10 % anual en dólares, más la devaluación</p>
                       {c.stockIdeas.map((x) => (
                         <div key={x.symbol} className="flex gap-2 text-[11px]">
                           <span className="w-12 font-mono font-semibold text-ink">{x.symbol}</span>
                           <span className="flex-1 truncate">{x.name}</span>
-                          <span className="tabular-nums text-emerald-700">+10 % anual</span>
+                          <span className="tabular-nums text-emerald-700">+10 % en US$</span>
                         </div>
                       ))}
                     </div>

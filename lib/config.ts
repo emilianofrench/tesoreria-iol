@@ -30,6 +30,10 @@ export const config = {
   get fallbackCaucionTna(): number {
     return num("FALLBACK_CAUCION_TNA", 0.25);
   },
+  /** Devaluación anual estimada del peso (decimal): pasa a pesos el rendimiento en dólares de acciones y CEDEARs. */
+  get expectedDevaluation(): number {
+    return num("EXPECTED_DEVALUATION", 0.2);
+  },
   get claudeModel(): string {
     return process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
   },

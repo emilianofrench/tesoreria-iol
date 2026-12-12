@@ -3,7 +3,7 @@ import { z } from "zod";
 import type {
   Analysis, CalendarRow, MarketSnapshot, MonthlyFlowRow, Onboarding, Plan, PlanProfile, TreasuryPolicy,
 } from "@/lib/contracts";
-import { pickSurplusFund, STOCK_RETURNS } from "@/lib/engine/funds";
+import { pickSurplusFund, stockReturnsArs } from "@/lib/engine/funds";
 import { ars } from "@/lib/engine/format";
 import { getFundStats, SECTOR_TICKERS } from "./funds";
 import { config } from "@/lib/config";
@@ -123,7 +123,7 @@ export async function planContext() {
       fciTna: mm?.tna,
       surplusFund: profile === "rendimiento" && useRf ? { asset: surplus!.asset, name: surplus!.description, tna: surplus!.tna } : undefined,
     });
-  return { analysis, onboarding, holidays, funds, mm, surplus, canRendimiento, build };
+  return { analysis, onboarding, holidays, funds, mm, surplus, canRendimiento, build, market };
 }
 
 export async function computePlan(): Promise<{ plan: Plan; analysis: Analysis; onboarding: Onboarding }> {
@@ -155,7 +155,7 @@ function withStocks(plan: Plan, policy: TreasuryPolicy): void {
   plan.operations = plan.operations.filter((o) => !dropOps.has(o.id));
   for (const s of excedente) {
     s.instrument = "acciones";
-    s.tna = STOCK_RETURNS.base;
+    s.tna = stockReturnsArs(config.expectedDevaluation).base;
     s.tnaSource = "estimada";
     s.operationId = undefined;
     s.reasonText = `Excedente de ${ars(s.amount)} (no hace falta en 90 días) en acciones/CEDEARs: ${picks.map((p) => p.symbol).join(", ")}. Rendimiento de referencia: promedio histórico del S&P 500 (no es garantía).`;
