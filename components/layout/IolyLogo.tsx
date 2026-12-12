@@ -28,3 +28,13 @@ export function IolyLogo({ tone = "light", className }: { tone?: "light" | "dark
     </svg>
   );
 }
+
+/** Destello de IA (estrella de 4 puntas con una chica al lado). */
+export function AiSparkle({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden fill="currentColor">
+      <path d="M10 2c.5 4.2 2.8 6.5 7 7-4.2.5-6.5 2.8-7 7-.5-4.2-2.8-6.5-7-7 4.2-.5 6.5-2.8 7-7Z" />
+      <path d="M19 13c.25 2 1.25 3 3 3.25-1.75.25-2.75 1.25-3 3.25-.25-2-1.25-3-3-3.25 1.75-.25 2.75-1.25 3-3.25Z" opacity=".8" />
+    </svg>
+  );
+}
