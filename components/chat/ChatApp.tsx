@@ -264,7 +264,7 @@ export function ChatApp() {
 
   const configure = (label: string) => {
     userSays(label);
-    say("Completá estos datos. Son las reglas que voy a respetar siempre:", { kind: "companyForm" });
+    say("Contame un poco de tu empresa. Son dos datos y una decisión:", { kind: "companyForm" });
   };
 
   const whatDoYouDo = () => {

@@ -46,12 +46,6 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 // ─────────── Empresa y política ───────────
 
-const INSTRUMENTS: { id: Instrument; label: string }[] = [
-  { id: "caucion", label: "Caución" },
-  { id: "fci_mm", label: "FCI money market" },
-  { id: "fci_rf", label: "FCI renta fija" },
-  { id: "bono", label: "Bonos y letras (solo simulación)" },
-];
 
 export function CompanyFormCard({ onSaved }: { onSaved: (company: CompanyProfile, policy: TreasuryPolicy, warnings: string[]) => void }) {
   const [company, setCompany] = useState<CompanyProfile | null>(null);
@@ -59,6 +53,7 @@ export function CompanyFormCard({ onSaved }: { onSaved: (company: CompanyProfile
   const [market, setMarket] = useState<MarketSnapshot | null>(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -86,17 +81,20 @@ export function CompanyFormCard({ onSaved }: { onSaved: (company: CompanyProfile
     }
   }
 
-  const toggle = (id: Instrument, on: boolean) =>
-    setPolicy({ ...policy, allowedInstruments: on ? [...new Set([...policy.allowedInstruments, id])] : policy.allowedInstruments.filter((x) => x !== id) });
+  const CUSHIONS = [
+    { days: 30, label: "1 mes", hint: "Ajustado: más plata rindiendo" },
+    { days: 45, label: "1 mes y medio", hint: "Recomendado" },
+    { days: 90, label: "3 meses", hint: "Tranquilo: más plata a mano" },
+  ];
 
   return (
-    <ChatCard title="Tu empresa y tu política de tesorería">
+    <ChatCard title="Contame de tu empresa">
       <form onSubmit={submit} className={cn("flex flex-col gap-4", done && "pointer-events-none opacity-60")}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Razón social">
+          <Field label="Nombre de la empresa">
             <input className={inputCls} required value={company.name} placeholder="Distribuidora del Sur SRL" onChange={(e) => setCompany({ ...company, name: e.target.value })} />
           </Field>
-          <Field label="Caja fuera de IOL (banco)" hint={formatArs(company.declaredCash)}>
+          <Field label="Plata en el banco (fuera de IOL)" hint={`${formatArs(company.declaredCash)} · la sumo a tu saldo de IOL`}>
             <input
               className={inputCls}
               type="number"
@@ -107,34 +105,33 @@ export function CompanyFormCard({ onSaved }: { onSaved: (company: CompanyProfile
             />
           </Field>
         </div>
-        <Field label={`Colchón: ${policy.cushionDays} días de gasto`} hint="Plata disponible en el día, en efectivo o FCI money market.">
-          <input
-            type="range"
-            min={0}
-            max={180}
-            step={5}
-            value={policy.cushionDays}
-            onChange={(e) => setPolicy({ ...policy, cushionDays: Number(e.target.value) })}
-            className="w-full accent-brand"
-          />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          {INSTRUMENTS.map((ins) => {
-            const on = policy.allowedInstruments.includes(ins.id);
-            return (
-              <label
-                key={ins.id}
+        <div>
+          <p className="text-sm font-medium text-ink">¿Cuánta plata querés tener siempre a mano?</p>
+          <p className="mb-2 text-xs text-ink-muted">
+            Es tu <strong className="text-ink">colchón</strong>: la plata que queda disponible en el día para gastos e imprevistos, medida en días de
+            gasto de tu empresa. Lo demás se invierte.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {CUSHIONS.map((c) => (
+              <button
+                key={c.days}
+                type="button"
+                onClick={() => setPolicy({ ...policy, cushionDays: c.days })}
                 className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm",
-                  on ? "border-brand/40 bg-lavender text-brand-deep" : "border-line bg-white text-ink-muted",
+                  "rounded-xl border px-3 py-2 text-left transition",
+                  policy.cushionDays === c.days ? "border-brand bg-lavender/60 ring-1 ring-brand/30" : "border-line bg-white hover:border-silver",
                 )}
               >
-                <input type="checkbox" className="accent-brand" checked={on} onChange={(e) => toggle(ins.id, e.target.checked)} />
-                {ins.label}
-              </label>
-            );
-          })}
+                <span className="block text-sm font-semibold text-ink">{c.label}</span>
+                <span className="block text-[11px] text-ink-muted">{c.hint}</span>
+              </button>
+            ))}
+          </div>
         </div>
+        <button type="button" onClick={() => setAdvanced(!advanced)} className="self-start text-xs font-medium text-ink-muted hover:text-ink">
+          {advanced ? "Ocultar opciones avanzadas ▴" : "Opciones avanzadas ▾"}
+        </button>
+        {advanced && (
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Plazo máx. de caución (días)">
             <input
@@ -169,10 +166,11 @@ export function CompanyFormCard({ onSaved }: { onSaved: (company: CompanyProfile
             </select>
           </Field>
         </div>
+        )}
         <div className="flex items-center justify-between gap-3">
           <Disclaimer kind="advice" />
           <Button type="submit" loading={saving} disabled={done}>
-            {done ? "Guardado" : "Guardar"}
+            {done ? "Guardado ✓" : "Siguiente →"}
           </Button>
         </div>
       </form>
