@@ -195,25 +195,68 @@ export function CalendarCard({ rows, errors }: { rows: CalendarRow[]; errors: Ro
           ))}
         </ul>
       )}
-      <div className="max-h-56 overflow-y-auto">
-        <table className="w-full text-sm">
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.rowNumber} className="border-b border-line/60 last:border-0">
-                <td className="tabular py-1.5 pr-3 whitespace-nowrap text-ink-muted">{formatDate(r.fecha)}</td>
-                <td className="py-1.5 pr-3">{r.concepto}</td>
-                <td className="py-1.5 pr-3">
-                  <Badge tone="brand">{r.recurrencia === "unica" ? "única" : r.recurrencia}</Badge>
-                </td>
-                <td className="py-1.5 text-right">
-                  <MoneyText amount={r.tipo === "egreso" ? -r.monto : r.monto} signed />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <CalendarByMonth rows={rows} />
     </ChatCard>
+  );
+}
+
+const MONTH_NAMES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+/** Filas del calendario separadas por año y mes (pestañas), con el neto de cada mes. */
+function CalendarByMonth({ rows }: { rows: CalendarRow[] }) {
+  const sorted = [...rows].sort((x, y) => x.fecha.localeCompare(y.fecha));
+  const keys = [...new Set(sorted.map((r) => r.fecha.slice(0, 7)))];
+  const years = [...new Set(keys.map((k) => k.slice(0, 4)))];
+  const [sel, setSel] = useState(keys[0] ?? "");
+  const shown = sorted.filter((r) => r.fecha.startsWith(sel));
+  const net = shown.reduce((t, r) => t + (r.tipo === "ingreso" ? r.monto : -r.monto), 0);
+  if (keys.length === 0) return null;
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        {years.map((y) => (
+          <div key={y} className="flex items-center gap-1">
+            <span className="mr-0.5 text-[11px] font-semibold text-ink-muted">{y}</span>
+            {keys
+              .filter((k) => k.startsWith(y))
+              .map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setSel(k)}
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                    sel === k ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-silver",
+                  )}
+                >
+                  {MONTH_NAMES[Number(k.slice(5, 7)) - 1]}
+                </button>
+              ))}
+          </div>
+        ))}
+        <span className={cn("ml-auto text-xs font-semibold tabular-nums", net >= 0 ? "text-emerald-700" : "text-red-700")}>
+          Neto del mes: {net >= 0 ? "+" : "−"}
+          {formatArsCompact(Math.abs(net))}
+        </span>
+      </div>
+      <table className="w-full text-sm">
+        <tbody>
+          {shown.map((r) => (
+            <tr key={r.rowNumber} className="border-b border-line/60 last:border-0">
+              <td className="tabular py-1.5 pr-3 whitespace-nowrap text-ink-muted">{formatDate(r.fecha)}</td>
+              <td className="py-1.5 pr-3">{r.concepto}</td>
+              <td className="py-1.5 pr-3">
+                <Badge tone="brand">{r.recurrencia === "unica" ? "única" : r.recurrencia}</Badge>
+              </td>
+              <td className="py-1.5 text-right">
+                <MoneyText amount={r.tipo === "egreso" ? -r.monto : r.monto} signed />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-1 text-[11px] text-ink-muted">Los pagos mensuales y quincenales se repiten en los meses siguientes; acá figuran en su primera fecha.</p>
+    </div>
   );
 }
 

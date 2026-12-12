@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Brand } from "@/components/layout/Brand";
+import { CashCalendar } from "./CashCalendar";
 import { AiSparkle } from "@/components/layout/IolyLogo";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { BondsSection } from "@/components/app/BondsSection";
@@ -42,7 +43,7 @@ type CardSpec =
   | { kind: "calendar"; rows: CalendarRow[]; errors: RowError[] }
   | { kind: "mapping"; result: FlowUploadResult }
   | { kind: "analysis"; analysis: Analysis }
-  | { kind: "summary"; plan: Plan }
+  | { kind: "summary"; plan: Plan; calendar?: boolean }
   | { kind: "ladder"; plan: Plan }
   | { kind: "projection"; plan: Plan }
   | { kind: "bonds"; planId: string }
@@ -339,13 +340,13 @@ export function ChatApp() {
       );
     });
 
-  const announcePlan = (p: Plan, intro: string) => {
+  const announcePlan = (p: Plan, intro: string, calendar = false) => {
     plan.current = p;
     setStage("listo");
     const cauciones = p.ladder.filter((s) => s.layer === "reserva").length;
     say(
       `${intro} **${p.coveredDays} días de gastos cubiertos.**\n\n- **Liquidez:** ${formatArsCompact(p.layers.liquidez)} de colchón.\n- **Reserva:** ${formatArsCompact(p.layers.reserva)} en ${cauciones} cauciones que vencen antes de cada pago.\n- **Excedente:** ${formatArsCompact(p.layers.excedente)} que no necesitás en 90 días.\n\nHoy hay **${p.operations.length} operaciones** para ejecutar.`,
-      { kind: "summary", plan: p },
+      { kind: "summary", plan: p, calendar },
     );
   };
 
@@ -399,7 +400,7 @@ export function ChatApp() {
     work(async () => {
       userSays(label);
       const p = await needPlan();
-      if (p) announcePlan(p, "Hoy estás así:");
+      if (p) announcePlan(p, "Hoy estás así:", true);
     });
 
   const ladder = (label = "Escalera de cauciones") =>
@@ -630,7 +631,12 @@ export function ChatApp() {
       case "analysis":
         return <AnalysisCard a={card.analysis} />;
       case "summary":
-        return <SummaryCard plan={card.plan} />;
+        return (
+          <>
+            <SummaryCard plan={card.plan} />
+            {card.calendar && <CashCalendar plan={card.plan} />}
+          </>
+        );
       case "ladder":
         return <LadderCard plan={card.plan} />;
       case "projection":
