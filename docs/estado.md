@@ -100,6 +100,25 @@ Piezas compartidas nuevas: `lib/use-api.ts`, `components/ui/Modal.tsx`, `compone
 Fix de back hecho desde el front: el rescate del guardián no se podía preparar en mock (faltaba
 `quantity`); ver `app/api/guardian/route.ts` y la nota en `docs/contracts/api.md`.
 
+## Ejecución real desde Claude (decisión 12/12)
+
+La app queda 100 % simulada (`/api/mock/confirmar/...`). La operación **real** se muestra en vivo desde Claude
+(claude.ai) con el conector de IOL, después del paso 5 del guion. No usa la app ni el token.
+
+Antes de la demo: que la cuenta siga en modo **Confirmar operaciones** y ensayar los prompts una vez, porque no
+sabemos si IOL valida en fin de semana ni cuál es el mínimo del FCI. Sin plata nueva, el saldo alcanza solo para un
+FCI chico: la caución pide $100.000 como mínimo.
+
+Prompts, en este orden:
+1. "¿En qué modo está mi cuenta de IOL y cuánto saldo tengo disponible en pesos?" (`get_access_mode`, `get_balance`)
+2. "Validá una suscripción de $1.000 al FCI PRCPPEB y mostrame costos y fecha de liquidación, sin ejecutar nada." (`validate_fci_subscription`)
+3. "Dale, generame el link de confirmación." (`subscribe_fci`: en modo Confirmar devuelve un link de IOL de un solo uso)
+4. Abrir el link y confirmar en la página de IOL.
+5. "¿Se ejecutó? Fijate en mis movimientos de hoy." (`get_activities` / `get_order_status`)
+
+Frase para el jurado: "La app hace exactamente esto, con las mismas herramientas del MCP; para la demo la corremos
+simulada porque el plan usa la caja ficticia de la PyME".
+
 ## Guion de la demo (simulada)
 
 1. **Onboarding:** Distribuidora del Sur SRL, $120 M de caja declarada, 45 días de colchón y caución, FCI y bonos habilitados.
