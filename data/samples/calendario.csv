@@ -1,10 +1,13 @@
 fecha,concepto,monto,tipo,recurrencia
-2026-12-15,Cobranza cliente B,3000000,ingreso,quincenal
+2026-12-15,Cobranza cliente B,5000000,ingreso,quincenal
+2026-12-16,Ventas mostrador,2500000,ingreso,quincenal
+2026-12-28,Cobranza cadena de supermercados,6000000,ingreso,mensual
 2026-12-18,Aguinaldo,9500000,egreso,unica
 2026-12-20,Impuestos (IVA + IIBB),2500000,egreso,mensual
 2026-12-22,Proveedores (pedido fiestas),4500000,egreso,unica
+2026-12-30,Cobranza ventas de fiestas,8000000,ingreso,unica
 2026-12-26,Servicios y fletes,1300000,egreso,mensual
 2027-01-02,Sueldos,11000000,egreso,mensual
 2027-01-05,Alquiler depósito,1200000,egreso,mensual
 2027-01-10,Proveedores,7000000,egreso,mensual
-2027-01-15,Cobranza cliente A,8000000,ingreso,mensual
+2027-01-15,Cobranza cliente A,9000000,ingreso,mensual

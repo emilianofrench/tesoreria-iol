@@ -1,5 +1,5 @@
 {
   "planId": "plan-2026-12-12-001",
   "model": "claude-sonnet-5-5",
-  "explanation": "**Tenés 158 días de gastos cubiertos.**\n\n- **Liquidez ($34.002.720):** un colchón de 45 días de gasto en el FCI money market PRCPPEB, para imprevistos.\n- **Reserva ($49.000.000):** una escalera de cauciones que vence siempre un día hábil antes de cada pago: aguinaldo, impuestos, proveedores y sueldos.\n- **Excedente ($37.000.780):** lo que no hace falta en los próximos 90 días va a caución a 30 días.\n\nA 12 meses, el rendimiento estimado va de $33.553.280 a $49.290.873 (*estimación, no garantía*).\n\nHoy se pueden ejecutar 2 operaciones chicas; cada una requiere tu confirmación en IOL."
+  "explanation": "**Tenés 158 días de gastos cubiertos.**\n\n- **Liquidez ($34.002.720):** un colchón de 45 días de gasto en el FCI money market PRCPPEB, para imprevistos.\n- **Reserva ($37.000.000):** una escalera de cauciones que vence siempre un día hábil antes de cada pago: aguinaldo, impuestos, proveedores y sueldos.\n- **Excedente ($49.000.780):** lo que no hace falta en los próximos 90 días va a caución a 30 días.\n\nA 12 meses, el rendimiento estimado va de $34.156.080 a $49.950.062 (*estimación, no garantía*).\n\nHoy se pueden ejecutar 2 operaciones chicas; cada una requiere tu confirmación en IOL."
 }

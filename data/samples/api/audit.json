@@ -79,7 +79,7 @@
       "file": "calendario.xlsx"
     },
     "response": {
-      "rows": 9,
+      "rows": 12,
       "errors": 0
     },
     "reason": "Carga del calendario"

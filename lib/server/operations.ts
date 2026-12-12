@@ -60,6 +60,9 @@ export function prepare(id: string): Promise<ProposedOperation> {
     const max = await cap();
     if ((op.amount ?? 0) > max) fail("OVER_LIMIT", `El monto supera el tope por operación de $${max}.`);
     const iol = getIol();
+    if (op.kind === "fci_redemption" && !op.isTotal && !(op.quantity && op.quantity > 0)) {
+      await toCuotapartes(op);
+    }
     try {
       const v =
         op.kind === "caucion"
@@ -139,4 +142,22 @@ export function check(id: string): Promise<ProposedOperation> {
     }
     await audit({ action: "status", operationId: op.id, params: { today }, response: { match: match ?? null, detail }, reason: match ? "ejecutada" : "sin novedades" });
   });
+}
+
+/** IOL rescata en cuotapartes: convierte el monto en pesos con el valor de la cuotaparte de la cartera. */
+async function toCuotapartes(op: ProposedOperation) {
+  const pf = await getIol().getPortfolio();
+  const pos = pf.positions.find((p) => p.asset.toUpperCase() === (op.asset ?? "").toUpperCase());
+  if (!pos || pos.quantity <= 0) {
+    return fail("VALIDATION", `No tenés cuotapartes de ${op.asset} en la cartera de IOL: primero hay que suscribir el fondo.`);
+  }
+  const unit = pos.unitPrice ?? (pos.valuation && pos.quantity ? pos.valuation / pos.quantity : null);
+  if (!unit || unit <= 0) return fail("VALIDATION", `IOL no informó el valor de la cuotaparte de ${op.asset}.`);
+  const want = op.amount ?? 0;
+  if (want >= (pos.valuation ?? unit * pos.quantity)) {
+    op.isTotal = true;
+    op.quantity = undefined;
+  } else {
+    op.quantity = Math.min(pos.quantity, Math.ceil((want / unit) * 10_000) / 10_000);
+  }
 }

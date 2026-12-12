@@ -44,15 +44,18 @@ const SETTLE = isBiz(AS_OF) ? AS_OF : nextBiz(AS_OF); // 2026-12-14: IOL cuenta 
 // ───────────────────────── Calendario ─────────────────────────
 type Raw = Omit<CalendarRow, "rowNumber">;
 const RAW: Raw[] = [
-  { fecha: "2026-12-15", concepto: "Cobranza cliente B", monto: 3000000, tipo: "ingreso", recurrencia: "quincenal" },
+  { fecha: "2026-12-15", concepto: "Cobranza cliente B", monto: 5000000, tipo: "ingreso", recurrencia: "quincenal" },
+  { fecha: "2026-12-16", concepto: "Ventas mostrador", monto: 2500000, tipo: "ingreso", recurrencia: "quincenal" },
+  { fecha: "2026-12-28", concepto: "Cobranza cadena de supermercados", monto: 6000000, tipo: "ingreso", recurrencia: "mensual" },
   { fecha: "2026-12-18", concepto: "Aguinaldo", monto: 9500000, tipo: "egreso", recurrencia: "unica" },
   { fecha: "2026-12-20", concepto: "Impuestos (IVA + IIBB)", monto: 2500000, tipo: "egreso", recurrencia: "mensual" },
   { fecha: "2026-12-22", concepto: "Proveedores (pedido fiestas)", monto: 4500000, tipo: "egreso", recurrencia: "unica" },
+  { fecha: "2026-12-30", concepto: "Cobranza ventas de fiestas", monto: 8000000, tipo: "ingreso", recurrencia: "unica" },
   { fecha: "2026-12-26", concepto: "Servicios y fletes", monto: 1300000, tipo: "egreso", recurrencia: "mensual" },
   { fecha: "2027-01-02", concepto: "Sueldos", monto: 11000000, tipo: "egreso", recurrencia: "mensual" },
   { fecha: "2027-01-05", concepto: "Alquiler depósito", monto: 1200000, tipo: "egreso", recurrencia: "mensual" },
   { fecha: "2027-01-10", concepto: "Proveedores", monto: 7000000, tipo: "egreso", recurrencia: "mensual" },
-  { fecha: "2027-01-15", concepto: "Cobranza cliente A", monto: 8000000, tipo: "ingreso", recurrencia: "mensual" },
+  { fecha: "2027-01-15", concepto: "Cobranza cliente A", monto: 9000000, tipo: "ingreso", recurrencia: "mensual" },
 ];
 const calendarRows: CalendarRow[] = RAW.map((r, i) => ({ rowNumber: i + 1, ...r }));
 const HEADER = ["fecha", "concepto", "monto", "tipo", "recurrencia"];

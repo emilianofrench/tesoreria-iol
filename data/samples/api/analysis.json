@@ -10,12 +10,21 @@
       "date": "2026-12-15",
       "businessDate": "2026-12-15",
       "concept": "Cobranza cliente B",
-      "amount": 3000000,
+      "amount": 5000000,
       "type": "ingreso"
     },
     {
-      "id": "2-2026-12-18",
+      "id": "2-2026-12-16",
       "sourceRow": 2,
+      "date": "2026-12-16",
+      "businessDate": "2026-12-16",
+      "concept": "Ventas mostrador",
+      "amount": 2500000,
+      "type": "ingreso"
+    },
+    {
+      "id": "4-2026-12-18",
+      "sourceRow": 4,
       "date": "2026-12-18",
       "businessDate": "2026-12-18",
       "concept": "Aguinaldo",
@@ -23,8 +32,8 @@
       "type": "egreso"
     },
     {
-      "id": "3-2026-12-20",
-      "sourceRow": 3,
+      "id": "5-2026-12-20",
+      "sourceRow": 5,
       "date": "2026-12-20",
       "businessDate": "2026-12-18",
       "concept": "Impuestos (IVA + IIBB)",
@@ -32,8 +41,8 @@
       "type": "egreso"
     },
     {
-      "id": "4-2026-12-22",
-      "sourceRow": 4,
+      "id": "6-2026-12-22",
+      "sourceRow": 6,
       "date": "2026-12-22",
       "businessDate": "2026-12-22",
       "concept": "Proveedores (pedido fiestas)",
@@ -41,8 +50,8 @@
       "type": "egreso"
     },
     {
-      "id": "5-2026-12-26",
-      "sourceRow": 5,
+      "id": "8-2026-12-26",
+      "sourceRow": 8,
       "date": "2026-12-26",
       "businessDate": "2026-12-24",
       "concept": "Servicios y fletes",
@@ -50,17 +59,44 @@
       "type": "egreso"
     },
     {
+      "id": "3-2026-12-28",
+      "sourceRow": 3,
+      "date": "2026-12-28",
+      "businessDate": "2026-12-28",
+      "concept": "Cobranza cadena de supermercados",
+      "amount": 6000000,
+      "type": "ingreso"
+    },
+    {
       "id": "1-2026-12-30",
       "sourceRow": 1,
       "date": "2026-12-30",
       "businessDate": "2026-12-30",
       "concept": "Cobranza cliente B",
-      "amount": 3000000,
+      "amount": 5000000,
       "type": "ingreso"
     },
     {
-      "id": "6-2027-01-02",
-      "sourceRow": 6,
+      "id": "7-2026-12-30",
+      "sourceRow": 7,
+      "date": "2026-12-30",
+      "businessDate": "2026-12-30",
+      "concept": "Cobranza ventas de fiestas",
+      "amount": 8000000,
+      "type": "ingreso"
+    },
+    {
+      "id": "2-2026-12-31",
+      "sourceRow": 2,
+      "date": "2026-12-31",
+      "businessDate": "2026-12-31",
+      "concept": "Ventas mostrador",
+      "amount": 2500000,
+      "type": "ingreso"
+    },
+    {
+      "id": "9-2027-01-02",
+      "sourceRow": 9,
       "date": "2027-01-02",
       "businessDate": "2026-12-31",
       "concept": "Sueldos",
@@ -68,8 +104,8 @@
       "type": "egreso"
     },
     {
-      "id": "7-2027-01-05",
-      "sourceRow": 7,
+      "id": "10-2027-01-05",
+      "sourceRow": 10,
       "date": "2027-01-05",
       "businessDate": "2027-01-05",
       "concept": "Alquiler depósito",
@@ -77,8 +113,8 @@
       "type": "egreso"
     },
     {
-      "id": "8-2027-01-10",
-      "sourceRow": 8,
+      "id": "11-2027-01-10",
+      "sourceRow": 11,
       "date": "2027-01-10",
       "businessDate": "2027-01-08",
       "concept": "Proveedores",
@@ -91,21 +127,30 @@
       "date": "2027-01-15",
       "businessDate": "2027-01-15",
       "concept": "Cobranza cliente B",
-      "amount": 3000000,
+      "amount": 5000000,
       "type": "ingreso"
     },
     {
-      "id": "9-2027-01-15",
-      "sourceRow": 9,
+      "id": "12-2027-01-15",
+      "sourceRow": 12,
       "date": "2027-01-15",
       "businessDate": "2027-01-15",
       "concept": "Cobranza cliente A",
-      "amount": 8000000,
+      "amount": 9000000,
       "type": "ingreso"
     },
     {
-      "id": "3-2027-01-20",
-      "sourceRow": 3,
+      "id": "2-2027-01-16",
+      "sourceRow": 2,
+      "date": "2027-01-16",
+      "businessDate": "2027-01-18",
+      "concept": "Ventas mostrador",
+      "amount": 2500000,
+      "type": "ingreso"
+    },
+    {
+      "id": "5-2027-01-20",
+      "sourceRow": 5,
       "date": "2027-01-20",
       "businessDate": "2027-01-20",
       "concept": "Impuestos (IVA + IIBB)",
@@ -113,8 +158,8 @@
       "type": "egreso"
     },
     {
-      "id": "5-2027-01-26",
-      "sourceRow": 5,
+      "id": "8-2027-01-26",
+      "sourceRow": 8,
       "date": "2027-01-26",
       "businessDate": "2027-01-26",
       "concept": "Servicios y fletes",
@@ -122,17 +167,35 @@
       "type": "egreso"
     },
     {
+      "id": "3-2027-01-28",
+      "sourceRow": 3,
+      "date": "2027-01-28",
+      "businessDate": "2027-01-28",
+      "concept": "Cobranza cadena de supermercados",
+      "amount": 6000000,
+      "type": "ingreso"
+    },
+    {
       "id": "1-2027-01-30",
       "sourceRow": 1,
       "date": "2027-01-30",
       "businessDate": "2027-02-01",
       "concept": "Cobranza cliente B",
-      "amount": 3000000,
+      "amount": 5000000,
       "type": "ingreso"
     },
     {
-      "id": "6-2027-02-02",
-      "sourceRow": 6,
+      "id": "2-2027-01-31",
+      "sourceRow": 2,
+      "date": "2027-01-31",
+      "businessDate": "2027-02-01",
+      "concept": "Ventas mostrador",
+      "amount": 2500000,
+      "type": "ingreso"
+    },
+    {
+      "id": "9-2027-02-02",
+      "sourceRow": 9,
       "date": "2027-02-02",
       "businessDate": "2027-02-02",
       "concept": "Sueldos",
@@ -140,8 +203,8 @@
       "type": "egreso"
     },
     {
-      "id": "7-2027-02-05",
-      "sourceRow": 7,
+      "id": "10-2027-02-05",
+      "sourceRow": 10,
       "date": "2027-02-05",
       "businessDate": "2027-02-05",
       "concept": "Alquiler depósito",
@@ -149,8 +212,8 @@
       "type": "egreso"
     },
     {
-      "id": "8-2027-02-10",
-      "sourceRow": 8,
+      "id": "11-2027-02-10",
+      "sourceRow": 11,
       "date": "2027-02-10",
       "businessDate": "2027-02-10",
       "concept": "Proveedores",
@@ -163,21 +226,30 @@
       "date": "2027-02-15",
       "businessDate": "2027-02-15",
       "concept": "Cobranza cliente B",
-      "amount": 3000000,
+      "amount": 5000000,
       "type": "ingreso"
     },
     {
-      "id": "9-2027-02-15",
-      "sourceRow": 9,
+      "id": "12-2027-02-15",
+      "sourceRow": 12,
       "date": "2027-02-15",
       "businessDate": "2027-02-15",
       "concept": "Cobranza cliente A",
-      "amount": 8000000,
+      "amount": 9000000,
       "type": "ingreso"
     },
     {
-      "id": "3-2027-02-20",
-      "sourceRow": 3,
+      "id": "2-2027-02-16",
+      "sourceRow": 2,
+      "date": "2027-02-16",
+      "businessDate": "2027-02-16",
+      "concept": "Ventas mostrador",
+      "amount": 2500000,
+      "type": "ingreso"
+    },
+    {
+      "id": "5-2027-02-20",
+      "sourceRow": 5,
       "date": "2027-02-20",
       "businessDate": "2027-02-19",
       "concept": "Impuestos (IVA + IIBB)",
@@ -185,8 +257,8 @@
       "type": "egreso"
     },
     {
-      "id": "5-2027-02-26",
-      "sourceRow": 5,
+      "id": "8-2027-02-26",
+      "sourceRow": 8,
       "date": "2027-02-26",
       "businessDate": "2027-02-26",
       "concept": "Servicios y fletes",
@@ -199,12 +271,30 @@
       "date": "2027-02-28",
       "businessDate": "2027-03-01",
       "concept": "Cobranza cliente B",
-      "amount": 3000000,
+      "amount": 5000000,
       "type": "ingreso"
     },
     {
-      "id": "6-2027-03-02",
-      "sourceRow": 6,
+      "id": "2-2027-02-28",
+      "sourceRow": 2,
+      "date": "2027-02-28",
+      "businessDate": "2027-03-01",
+      "concept": "Ventas mostrador",
+      "amount": 2500000,
+      "type": "ingreso"
+    },
+    {
+      "id": "3-2027-02-28",
+      "sourceRow": 3,
+      "date": "2027-02-28",
+      "businessDate": "2027-03-01",
+      "concept": "Cobranza cadena de supermercados",
+      "amount": 6000000,
+      "type": "ingreso"
+    },
+    {
+      "id": "9-2027-03-02",
+      "sourceRow": 9,
       "date": "2027-03-02",
       "businessDate": "2027-03-02",
       "concept": "Sueldos",
@@ -212,8 +302,8 @@
       "type": "egreso"
     },
     {
-      "id": "7-2027-03-05",
-      "sourceRow": 7,
+      "id": "10-2027-03-05",
+      "sourceRow": 10,
       "date": "2027-03-05",
       "businessDate": "2027-03-05",
       "concept": "Alquiler depósito",
@@ -221,8 +311,8 @@
       "type": "egreso"
     },
     {
-      "id": "8-2027-03-10",
-      "sourceRow": 8,
+      "id": "11-2027-03-10",
+      "sourceRow": 11,
       "date": "2027-03-10",
       "businessDate": "2027-03-10",
       "concept": "Proveedores",
@@ -255,611 +345,611 @@
     {
       "date": "2026-12-15",
       "isBusinessDay": true,
-      "inflow": 3000000,
+      "inflow": 5000000,
       "outflow": 0,
-      "balance": 123003500
+      "balance": 125003500
     },
     {
       "date": "2026-12-16",
       "isBusinessDay": true,
-      "inflow": 0,
+      "inflow": 2500000,
       "outflow": 0,
-      "balance": 123003500
+      "balance": 127503500
     },
     {
       "date": "2026-12-17",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 123003500
+      "balance": 127503500
     },
     {
       "date": "2026-12-18",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 12000000,
-      "balance": 111003500
+      "balance": 115503500
     },
     {
       "date": "2026-12-19",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 111003500
+      "balance": 115503500
     },
     {
       "date": "2026-12-20",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 111003500
+      "balance": 115503500
     },
     {
       "date": "2026-12-21",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 111003500
+      "balance": 115503500
     },
     {
       "date": "2026-12-22",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 4500000,
-      "balance": 106503500
+      "balance": 111003500
     },
     {
       "date": "2026-12-23",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 106503500
+      "balance": 111003500
     },
     {
       "date": "2026-12-24",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 1300000,
-      "balance": 105203500
+      "balance": 109703500
     },
     {
       "date": "2026-12-25",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 105203500
+      "balance": 109703500
     },
     {
       "date": "2026-12-26",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 105203500
+      "balance": 109703500
     },
     {
       "date": "2026-12-27",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 105203500
+      "balance": 109703500
     },
     {
       "date": "2026-12-28",
       "isBusinessDay": true,
-      "inflow": 0,
+      "inflow": 6000000,
       "outflow": 0,
-      "balance": 105203500
+      "balance": 115703500
     },
     {
       "date": "2026-12-29",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 105203500
+      "balance": 115703500
     },
     {
       "date": "2026-12-30",
       "isBusinessDay": true,
-      "inflow": 3000000,
+      "inflow": 13000000,
       "outflow": 0,
-      "balance": 108203500
+      "balance": 128703500
     },
     {
       "date": "2026-12-31",
       "isBusinessDay": true,
-      "inflow": 0,
+      "inflow": 2500000,
       "outflow": 11000000,
-      "balance": 97203500
+      "balance": 120203500
     },
     {
       "date": "2027-01-01",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 97203500
+      "balance": 120203500
     },
     {
       "date": "2027-01-02",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 97203500
+      "balance": 120203500
     },
     {
       "date": "2027-01-03",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 97203500
+      "balance": 120203500
     },
     {
       "date": "2027-01-04",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 97203500
+      "balance": 120203500
     },
     {
       "date": "2027-01-05",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 1200000,
-      "balance": 96003500
+      "balance": 119003500
     },
     {
       "date": "2027-01-06",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 96003500
+      "balance": 119003500
     },
     {
       "date": "2027-01-07",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 96003500
+      "balance": 119003500
     },
     {
       "date": "2027-01-08",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 7000000,
-      "balance": 89003500
+      "balance": 112003500
     },
     {
       "date": "2027-01-09",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 89003500
+      "balance": 112003500
     },
     {
       "date": "2027-01-10",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 89003500
+      "balance": 112003500
     },
     {
       "date": "2027-01-11",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 89003500
+      "balance": 112003500
     },
     {
       "date": "2027-01-12",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 89003500
+      "balance": 112003500
     },
     {
       "date": "2027-01-13",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 89003500
+      "balance": 112003500
     },
     {
       "date": "2027-01-14",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 89003500
+      "balance": 112003500
     },
     {
       "date": "2027-01-15",
       "isBusinessDay": true,
-      "inflow": 11000000,
+      "inflow": 14000000,
       "outflow": 0,
-      "balance": 100003500
+      "balance": 126003500
     },
     {
       "date": "2027-01-16",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 100003500
+      "balance": 126003500
     },
     {
       "date": "2027-01-17",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 100003500
+      "balance": 126003500
     },
     {
       "date": "2027-01-18",
       "isBusinessDay": true,
-      "inflow": 0,
+      "inflow": 2500000,
       "outflow": 0,
-      "balance": 100003500
+      "balance": 128503500
     },
     {
       "date": "2027-01-19",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 100003500
+      "balance": 128503500
     },
     {
       "date": "2027-01-20",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 2500000,
-      "balance": 97503500
+      "balance": 126003500
     },
     {
       "date": "2027-01-21",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 97503500
+      "balance": 126003500
     },
     {
       "date": "2027-01-22",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 97503500
+      "balance": 126003500
     },
     {
       "date": "2027-01-23",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 97503500
+      "balance": 126003500
     },
     {
       "date": "2027-01-24",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 97503500
+      "balance": 126003500
     },
     {
       "date": "2027-01-25",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 97503500
+      "balance": 126003500
     },
     {
       "date": "2027-01-26",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 1300000,
-      "balance": 96203500
+      "balance": 124703500
     },
     {
       "date": "2027-01-27",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 96203500
+      "balance": 124703500
     },
     {
       "date": "2027-01-28",
       "isBusinessDay": true,
-      "inflow": 0,
+      "inflow": 6000000,
       "outflow": 0,
-      "balance": 96203500
+      "balance": 130703500
     },
     {
       "date": "2027-01-29",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 96203500
+      "balance": 130703500
     },
     {
       "date": "2027-01-30",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 96203500
+      "balance": 130703500
     },
     {
       "date": "2027-01-31",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 96203500
+      "balance": 130703500
     },
     {
       "date": "2027-02-01",
       "isBusinessDay": true,
-      "inflow": 3000000,
+      "inflow": 7500000,
       "outflow": 0,
-      "balance": 99203500
+      "balance": 138203500
     },
     {
       "date": "2027-02-02",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 11000000,
-      "balance": 88203500
+      "balance": 127203500
     },
     {
       "date": "2027-02-03",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 88203500
+      "balance": 127203500
     },
     {
       "date": "2027-02-04",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 88203500
+      "balance": 127203500
     },
     {
       "date": "2027-02-05",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 1200000,
-      "balance": 87003500
+      "balance": 126003500
     },
     {
       "date": "2027-02-06",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 87003500
+      "balance": 126003500
     },
     {
       "date": "2027-02-07",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 87003500
+      "balance": 126003500
     },
     {
       "date": "2027-02-08",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 87003500
+      "balance": 126003500
     },
     {
       "date": "2027-02-09",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 87003500
+      "balance": 126003500
     },
     {
       "date": "2027-02-10",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 7000000,
-      "balance": 80003500
+      "balance": 119003500
     },
     {
       "date": "2027-02-11",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 80003500
+      "balance": 119003500
     },
     {
       "date": "2027-02-12",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 80003500
+      "balance": 119003500
     },
     {
       "date": "2027-02-13",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 80003500
+      "balance": 119003500
     },
     {
       "date": "2027-02-14",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 80003500
+      "balance": 119003500
     },
     {
       "date": "2027-02-15",
       "isBusinessDay": true,
-      "inflow": 11000000,
+      "inflow": 14000000,
       "outflow": 0,
-      "balance": 91003500
+      "balance": 133003500
     },
     {
       "date": "2027-02-16",
       "isBusinessDay": true,
-      "inflow": 0,
+      "inflow": 2500000,
       "outflow": 0,
-      "balance": 91003500
+      "balance": 135503500
     },
     {
       "date": "2027-02-17",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 91003500
+      "balance": 135503500
     },
     {
       "date": "2027-02-18",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 91003500
+      "balance": 135503500
     },
     {
       "date": "2027-02-19",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 2500000,
-      "balance": 88503500
+      "balance": 133003500
     },
     {
       "date": "2027-02-20",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 88503500
+      "balance": 133003500
     },
     {
       "date": "2027-02-21",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 88503500
+      "balance": 133003500
     },
     {
       "date": "2027-02-22",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 88503500
+      "balance": 133003500
     },
     {
       "date": "2027-02-23",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 88503500
+      "balance": 133003500
     },
     {
       "date": "2027-02-24",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 88503500
+      "balance": 133003500
     },
     {
       "date": "2027-02-25",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 88503500
+      "balance": 133003500
     },
     {
       "date": "2027-02-26",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 1300000,
-      "balance": 87203500
+      "balance": 131703500
     },
     {
       "date": "2027-02-27",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 87203500
+      "balance": 131703500
     },
     {
       "date": "2027-02-28",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 87203500
+      "balance": 131703500
     },
     {
       "date": "2027-03-01",
       "isBusinessDay": true,
-      "inflow": 3000000,
+      "inflow": 13500000,
       "outflow": 0,
-      "balance": 90203500
+      "balance": 145203500
     },
     {
       "date": "2027-03-02",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 11000000,
-      "balance": 79203500
+      "balance": 134203500
     },
     {
       "date": "2027-03-03",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 79203500
+      "balance": 134203500
     },
     {
       "date": "2027-03-04",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 79203500
+      "balance": 134203500
     },
     {
       "date": "2027-03-05",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 1200000,
-      "balance": 78003500
+      "balance": 133003500
     },
     {
       "date": "2027-03-06",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 78003500
+      "balance": 133003500
     },
     {
       "date": "2027-03-07",
       "isBusinessDay": false,
       "inflow": 0,
       "outflow": 0,
-      "balance": 78003500
+      "balance": 133003500
     },
     {
       "date": "2027-03-08",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 78003500
+      "balance": 133003500
     },
     {
       "date": "2027-03-09",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 78003500
+      "balance": 133003500
     },
     {
       "date": "2027-03-10",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 7000000,
-      "balance": 71003500
+      "balance": 126003500
     },
     {
       "date": "2027-03-11",
       "isBusinessDay": true,
       "inflow": 0,
       "outflow": 0,
-      "balance": 71003500
+      "balance": 126003500
     }
   ],
   "categories": [
@@ -901,19 +991,19 @@
     }
   ],
   "totals": {
-    "inflows": 34000000,
+    "inflows": 89000000,
     "outflows": 83000000,
-    "net": -49000000
+    "net": 6000000
   },
   "minBalance": {
-    "date": "2027-03-10",
-    "amount": 71003500
+    "date": "2026-12-24",
+    "amount": 109703500
   },
   "shortfalls": [],
   "bigOutflows": [
     {
-      "id": "2-2026-12-18",
-      "sourceRow": 2,
+      "id": "4-2026-12-18",
+      "sourceRow": 4,
       "date": "2026-12-18",
       "businessDate": "2026-12-18",
       "concept": "Aguinaldo",
@@ -921,8 +1011,8 @@
       "type": "egreso"
     },
     {
-      "id": "6-2027-01-02",
-      "sourceRow": 6,
+      "id": "9-2027-01-02",
+      "sourceRow": 9,
       "date": "2027-01-02",
       "businessDate": "2026-12-31",
       "concept": "Sueldos",
@@ -930,8 +1020,8 @@
       "type": "egreso"
     },
     {
-      "id": "8-2027-01-10",
-      "sourceRow": 8,
+      "id": "11-2027-01-10",
+      "sourceRow": 11,
       "date": "2027-01-10",
       "businessDate": "2027-01-08",
       "concept": "Proveedores",
@@ -939,8 +1029,8 @@
       "type": "egreso"
     },
     {
-      "id": "6-2027-02-02",
-      "sourceRow": 6,
+      "id": "9-2027-02-02",
+      "sourceRow": 9,
       "date": "2027-02-02",
       "businessDate": "2027-02-02",
       "concept": "Sueldos",
@@ -948,8 +1038,8 @@
       "type": "egreso"
     },
     {
-      "id": "8-2027-02-10",
-      "sourceRow": 8,
+      "id": "11-2027-02-10",
+      "sourceRow": 11,
       "date": "2027-02-10",
       "businessDate": "2027-02-10",
       "concept": "Proveedores",
@@ -957,8 +1047,8 @@
       "type": "egreso"
     },
     {
-      "id": "6-2027-03-02",
-      "sourceRow": 6,
+      "id": "9-2027-03-02",
+      "sourceRow": 9,
       "date": "2027-03-02",
       "businessDate": "2027-03-02",
       "concept": "Sueldos",
@@ -966,8 +1056,8 @@
       "type": "egreso"
     },
     {
-      "id": "8-2027-03-10",
-      "sourceRow": 8,
+      "id": "11-2027-03-10",
+      "sourceRow": 11,
       "date": "2027-03-10",
       "businessDate": "2027-03-10",
       "concept": "Proveedores",

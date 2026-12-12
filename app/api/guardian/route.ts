@@ -38,7 +38,11 @@ export const POST = handle(async (req: Request): Promise<GuardianResult> => {
 
   // Propone el rescate como operación ejecutable (con confirmación en /operar).
   const rescue = result.actions.find((a) => a.source === "fci_rescate");
-  if (rescue && asset) {
+  // Con IOL real solo se propone el rescate si el fondo está en la cartera (si no, no hay cuotapartes que rescatar).
+  if (rescue && asset && !real && !iol.mock) {
+    result.message += ` Ojo: hoy no tenés cuotapartes de ${asset} en IOL; para poder rescatarlo, primero suscribí el FCI desde Operaciones.`;
+  }
+  if (rescue && asset && (real || iol.mock)) {
     // Tramo ejecutable con el tope por operación; el resto se rescata en más operaciones.
     const cap = Math.min(onboarding.policy.maxPerOperation, config.maxOperationArs);
     const amount = Math.min(rescue.amount, cap);
