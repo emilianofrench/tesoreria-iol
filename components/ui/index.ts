@@ -8,3 +8,5 @@ export { RateText } from "./RateText";
 export { Skeleton, SkeletonText } from "./Skeleton";
 export { Toaster } from "./Toaster";
 export { Stepper, type Step, type StepState } from "./Stepper";
+export { Modal } from "./Modal";
+export { Disclaimer } from "./Disclaimer";
