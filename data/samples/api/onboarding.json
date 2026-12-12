@@ -1,0 +1,22 @@
+{
+  "company": {
+    "name": "Distribuidora del Sur SRL",
+    "cuit": "30-71234567-8",
+    "sector": "Distribución mayorista de alimentos",
+    "declaredCash": 120000000
+  },
+  "policy": {
+    "cushionDays": 45,
+    "allowedInstruments": [
+      "efectivo",
+      "caucion",
+      "fci_mm"
+    ],
+    "maxCaucionDays": 30,
+    "maxPerOperation": 150000,
+    "fciMoneyMarketAsset": "PRCPPEB",
+    "fciEstimatedTna": 0.28,
+    "scenarioMargin": 0.05
+  },
+  "completedAt": "2026-12-12T13:05:00-03:00"
+}

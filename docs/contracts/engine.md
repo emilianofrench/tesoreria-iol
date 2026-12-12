@@ -55,16 +55,17 @@ guard(input: { plan: Plan; analysis: Analysis; request: GuardianRequest; fciPosi
    - `days` = días corridos desde `asOf` (o el siguiente hábil) hasta `endDate`, entre 1 y `maxCaucionDays`.
      Si el pago está más lejos que el máximo, se usa `maxCaucionDays` y se marca para renovar;
    - `amount` < `minAmount` de IOL → no hay caución; el monto queda en `fci_mm` o `efectivo` con razón `BELOW_IOL_MINIMUM`;
-   - `amount` > tope (`min(policy.maxPerOperation, maxOperationArs)`) → se parte en
-     varias `Suggestion` con razón `SPLIT_BY_LIMIT`.
+   - Las `Suggestion` son el plan de la empresa y **no se parten** por el tope.
 4. **Excedente** = saldo − colchón − escalera − el mínimo saldo futuro necesario. Si es > 0,
    va a caución al plazo máximo permitido (o a `fci_mm` si la caución no está permitida).
    **Nunca** se invierte plata que hace falta antes del vencimiento.
 5. **Tasa:** `quote.tna ?? market.fallbackTna`, con `tnaSource` igual a `iol` o a `fallback`.
    Si hubo fallback, se agrega el warning "Tasas de referencia: IOL no informó tasa (mercado cerrado)".
 6. `coveredDays` = (colchón + escalera + excedente líquido) / `dailyAverageSpend`, redondeado hacia abajo.
-7. `operations`: solo las sugerencias que **empiezan hoy** (`startDate === asOf`) y respetan
-   el tope y el mínimo se convierten en `ProposedOperation` con `status: "proposed"`.
+7. `operations`: cada sugerencia de caución o FCI que empieza en el primer día hábil
+   genera **una** `ProposedOperation` por `min(amount, policy.maxPerOperation, MAX_OPERATION_ARS)`.
+   Si se recorta, la sugerencia pasa a `SPLIT_BY_LIMIT` y lo aclara en `reasonText`. Una
+   caución cuyo tramo queda por debajo del mínimo de IOL no genera operación y suma un warning.
 
 Interés estimado: `round(amount × tna × days / 365)`.
 
@@ -87,7 +88,7 @@ no. Si `validate_fci_redemption` informa otra liquidación, manda lo que dice IO
 1. La caución vence al menos 1 día hábil antes del pago (incluye pago en lunes y feriado).
 2. Nunca se invierte plata que hace falta antes del vencimiento (el saldo proyectado con el plan es ≥ colchón todos los días).
 3. Se respeta el colchón.
-4. Ninguna `Suggestion` u operación supera `min(maxPerOperation, MAX_OPERATION_ARS)`.
+4. Ninguna operación supera `min(maxPerOperation, MAX_OPERATION_ARS)`.
 5. Una caución por debajo de `minAmount` no se propone.
 6. Con `tna: null` se usa el fallback y aparece el warning.
 7. Recurrencias: una mensual del 31 en febrero cae el último día del mes, y una quincenal genera 2 por mes.

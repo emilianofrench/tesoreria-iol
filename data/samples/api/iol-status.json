@@ -1,0 +1,12 @@
+{
+  "connected": true,
+  "mock": false,
+  "accessMode": "confirm",
+  "balance": {
+    "t0": 3500,
+    "t1": 0,
+    "t2": 0,
+    "t3": 0,
+    "availableForWithdrawal": 3500
+  }
+}

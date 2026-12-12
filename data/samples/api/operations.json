@@ -1,0 +1,130 @@
+[
+  {
+    "id": "op-caucion-7d",
+    "kind": "caucion",
+    "amount": 100000,
+    "days": 7,
+    "source": "plan",
+    "suggestionId": "sug-caucion-2-demo",
+    "status": "proposed",
+    "history": [
+      {
+        "at": "2026-12-12T13:12:00-03:00",
+        "status": "proposed",
+        "note": "Generada por el plan"
+      }
+    ]
+  },
+  {
+    "id": "op-fci-prcppeb",
+    "kind": "fci_subscription",
+    "amount": 50000,
+    "asset": "PRCPPEB",
+    "source": "plan",
+    "suggestionId": "sug-colchon-demo",
+    "status": "awaiting_confirmation",
+    "history": [
+      {
+        "at": "2026-12-12T13:12:00-03:00",
+        "status": "proposed",
+        "note": "Generada por el plan"
+      },
+      {
+        "at": "2026-12-12T13:15:00-03:00",
+        "status": "awaiting_confirmation",
+        "note": "validate_fci_subscription OK: link de confirmación"
+      }
+    ],
+    "validation": {
+      "flow": "confirmation",
+      "confirmationUrl": "https://mcp.invertironline.com/confirm/9f3c2a71-ejemplo",
+      "expiresAt": "2026-12-12T13:30:00-03:00",
+      "fees": 0,
+      "settlementDate": "2026-12-14",
+      "netAmount": 50000,
+      "raw": {
+        "confirmation_url": "https://mcp.invertironline.com/confirm/9f3c2a71-ejemplo",
+        "expires_at": "2026-12-12T16:30:00Z",
+        "expires_in": 900
+      }
+    },
+    "confirmation": {
+      "url": "https://mcp.invertironline.com/confirm/9f3c2a71-ejemplo",
+      "expiresAt": "2026-12-12T13:30:00-03:00"
+    }
+  },
+  {
+    "id": "op-caucion-1d-prueba",
+    "kind": "caucion",
+    "amount": 100000,
+    "days": 1,
+    "source": "plan",
+    "status": "executed",
+    "validation": {
+      "flow": "confirmation",
+      "confirmationUrl": "https://mcp.invertironline.com/confirm/1a2b3c4d-ejemplo",
+      "expiresAt": "2026-12-12T12:55:00-03:00",
+      "fees": 45,
+      "settlementDate": "2026-12-14",
+      "netAmount": 100000,
+      "raw": {
+        "confirmation_url": "https://mcp.invertironline.com/confirm/1a2b3c4d-ejemplo",
+        "expires_in": 900
+      }
+    },
+    "confirmation": {
+      "url": "https://mcp.invertironline.com/confirm/1a2b3c4d-ejemplo",
+      "expiresAt": "2026-12-12T12:55:00-03:00"
+    },
+    "iolTransactionId": 84512377,
+    "history": [
+      {
+        "at": "2026-12-12T12:38:00-03:00",
+        "status": "proposed"
+      },
+      {
+        "at": "2026-12-12T12:40:00-03:00",
+        "status": "awaiting_confirmation"
+      },
+      {
+        "at": "2026-12-12T12:46:00-03:00",
+        "status": "executed",
+        "note": "Confirmada en IOL; get_order_status: terminada"
+      }
+    ]
+  },
+  {
+    "id": "op-fci-rechazada",
+    "kind": "fci_subscription",
+    "amount": 120000,
+    "asset": "BAVPESA",
+    "source": "plan",
+    "status": "rejected",
+    "history": [
+      {
+        "at": "2026-12-12T12:20:00-03:00",
+        "status": "proposed"
+      },
+      {
+        "at": "2026-12-12T12:21:00-03:00",
+        "status": "rejected",
+        "note": "IOL rechazó la validación: fuera del horario de suscripción del fondo"
+      }
+    ]
+  },
+  {
+    "id": "op-guardian-rescate",
+    "kind": "fci_redemption",
+    "asset": "PRCPPEB",
+    "quantity": 100,
+    "source": "guardian",
+    "status": "proposed",
+    "history": [
+      {
+        "at": "2026-12-12T13:20:00-03:00",
+        "status": "proposed",
+        "note": "Rescate propuesto por el guardián (imprevisto de $5.000.000)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,53 @@
+{
+  "fetchedAt": "2026-12-12T13:10:00-03:00",
+  "caucion": [
+    {
+      "days": 1,
+      "dueDate": "2026-12-15",
+      "tna": 0.29,
+      "minAmount": 100000
+    },
+    {
+      "days": 7,
+      "dueDate": "2026-12-21",
+      "tna": 0.3,
+      "minAmount": 100000
+    },
+    {
+      "days": 14,
+      "dueDate": "2026-12-28",
+      "tna": 0.31,
+      "minAmount": 100000
+    },
+    {
+      "days": 30,
+      "dueDate": "2027-01-13",
+      "tna": 0.32,
+      "minAmount": 100000
+    }
+  ],
+  "fallbackTna": 0.3,
+  "fci": [
+    {
+      "asset": "PRCPPEB",
+      "description": "Premier Renta Corto Plazo En Pesos",
+      "fciType": "plazo_fijo_pesos",
+      "currency": "ARS",
+      "operable": true
+    },
+    {
+      "asset": "ADRDOLA",
+      "description": "Adcap Ahorro Pesos Fondo De Dinero",
+      "fciType": "plazo_fijo_pesos",
+      "currency": "ARS",
+      "operable": true
+    },
+    {
+      "asset": "BAVPESA",
+      "description": "FCI MABRA BAVSA PESOS PLUS",
+      "fciType": "plazo_fijo_pesos",
+      "currency": "ARS",
+      "operable": true
+    }
+  ]
+}

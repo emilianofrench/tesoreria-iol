@@ -1,0 +1,35 @@
+{
+  "status": "needs_mapping",
+  "proposal": {
+    "sourceColumns": [
+      "Período",
+      "Ventas cobradas",
+      "Haberes",
+      "Compras mercadería",
+      "AFIP/ARCA",
+      "Alquiler local",
+      "Varios"
+    ],
+    "mapping": {
+      "Período": "mes",
+      "Ventas cobradas": "ingresos",
+      "Haberes": "sueldos",
+      "Compras mercadería": "proveedores",
+      "AFIP/ARCA": "impuestos",
+      "Alquiler local": "alquiler",
+      "Varios": "otros"
+    },
+    "confidence": {
+      "Período": 0.97,
+      "Ventas cobradas": 0.9,
+      "Haberes": 0.88,
+      "Compras mercadería": 0.85,
+      "AFIP/ARCA": 0.93,
+      "Alquiler local": 0.96,
+      "Varios": 0.62
+    }
+  },
+  "uploadId": "upl_7c1e9a42",
+  "errors": [],
+  "saved": false
+}

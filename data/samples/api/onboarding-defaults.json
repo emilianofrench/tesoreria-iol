@@ -1,0 +1,13 @@
+{
+  "cushionDays": 45,
+  "allowedInstruments": [
+    "efectivo",
+    "caucion",
+    "fci_mm"
+  ],
+  "maxCaucionDays": 30,
+  "maxPerOperation": 150000,
+  "fciMoneyMarketAsset": "PRCPPEB",
+  "fciEstimatedTna": 0.28,
+  "scenarioMargin": 0.05
+}

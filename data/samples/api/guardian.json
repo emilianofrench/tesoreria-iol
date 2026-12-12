@@ -1,0 +1,38 @@
+{
+  "covered": true,
+  "shortfall": 0,
+  "actions": [
+    {
+      "order": 1,
+      "source": "efectivo_t0",
+      "amount": 3500,
+      "availableOn": "2026-12-14",
+      "arrivesInTime": true,
+      "cost": 0
+    },
+    {
+      "order": 2,
+      "source": "fci_rescate",
+      "amount": 4996500,
+      "availableOn": "2026-12-14",
+      "arrivesInTime": true,
+      "cost": 7666,
+      "operationId": "op-guardian-rescate"
+    }
+  ],
+  "newMinBalance": {
+    "date": "2027-03-10",
+    "amount": 66003500
+  },
+  "untouchedCauciones": [
+    "sug-caucion-1",
+    "sug-caucion-2",
+    "sug-caucion-2-demo",
+    "sug-caucion-3",
+    "sug-caucion-4",
+    "sug-caucion-5",
+    "sug-caucion-6",
+    "sug-excedente"
+  ],
+  "message": "Alcanza: se usan $3.500 de efectivo en IOL y se rescatan $4.996.500 del FCI PRCPPEB, que llegan el 14/12 si el rescate se pide antes de las 15:00. No se toca ninguna caución."
+}

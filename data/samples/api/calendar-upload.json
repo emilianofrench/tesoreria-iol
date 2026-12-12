@@ -1,0 +1,78 @@
+{
+  "rows": [
+    {
+      "rowNumber": 1,
+      "fecha": "2026-12-15",
+      "concepto": "Cobranza cliente B",
+      "monto": 3000000,
+      "tipo": "ingreso",
+      "recurrencia": "quincenal"
+    },
+    {
+      "rowNumber": 2,
+      "fecha": "2026-12-18",
+      "concepto": "Aguinaldo",
+      "monto": 9500000,
+      "tipo": "egreso",
+      "recurrencia": "unica"
+    },
+    {
+      "rowNumber": 3,
+      "fecha": "2026-12-20",
+      "concepto": "Impuestos (IVA + IIBB)",
+      "monto": 2500000,
+      "tipo": "egreso",
+      "recurrencia": "mensual"
+    },
+    {
+      "rowNumber": 4,
+      "fecha": "2026-12-22",
+      "concepto": "Proveedores (pedido fiestas)",
+      "monto": 4500000,
+      "tipo": "egreso",
+      "recurrencia": "unica"
+    },
+    {
+      "rowNumber": 5,
+      "fecha": "2026-12-26",
+      "concepto": "Servicios y fletes",
+      "monto": 1300000,
+      "tipo": "egreso",
+      "recurrencia": "mensual"
+    },
+    {
+      "rowNumber": 6,
+      "fecha": "2027-01-02",
+      "concepto": "Sueldos",
+      "monto": 11000000,
+      "tipo": "egreso",
+      "recurrencia": "mensual"
+    },
+    {
+      "rowNumber": 7,
+      "fecha": "2027-01-05",
+      "concepto": "Alquiler depósito",
+      "monto": 1200000,
+      "tipo": "egreso",
+      "recurrencia": "mensual"
+    },
+    {
+      "rowNumber": 8,
+      "fecha": "2027-01-10",
+      "concepto": "Proveedores",
+      "monto": 7000000,
+      "tipo": "egreso",
+      "recurrencia": "mensual"
+    },
+    {
+      "rowNumber": 9,
+      "fecha": "2027-01-15",
+      "concepto": "Cobranza cliente A",
+      "monto": 8000000,
+      "tipo": "ingreso",
+      "recurrencia": "mensual"
+    }
+  ],
+  "errors": [],
+  "saved": true
+}

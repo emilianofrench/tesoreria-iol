@@ -1,0 +1,553 @@
+{
+  "id": "plan-2026-12-12-001",
+  "createdAt": "2026-12-12T13:12:00-03:00",
+  "asOf": "2026-12-12",
+  "coveredDays": 158,
+  "layers": {
+    "liquidez": 34002720,
+    "reserva": 49000000,
+    "excedente": 37000780
+  },
+  "suggestions": [
+    {
+      "id": "sug-colchon",
+      "layer": "liquidez",
+      "instrument": "fci_mm",
+      "amount": 33952720,
+      "startDate": "2026-12-12",
+      "tna": 0.28,
+      "tnaSource": "estimada",
+      "estimatedInterest": 781378,
+      "covers": [],
+      "reason": "CUSHION",
+      "reasonText": "Colchón de 45 días de gasto ($755.616 por día) en el FCI money market PRCPPEB, con rescate en el día."
+    },
+    {
+      "id": "sug-colchon-demo",
+      "layer": "liquidez",
+      "instrument": "fci_mm",
+      "amount": 50000,
+      "startDate": "2026-12-12",
+      "tna": 0.28,
+      "tnaSource": "estimada",
+      "estimatedInterest": 1151,
+      "covers": [],
+      "reason": "SPLIT_BY_LIMIT",
+      "reasonText": "Primer tramo de $50.000 del colchón en PRCPPEB, partido por el tope por operación. Ejecutable hoy.",
+      "operationId": "op-fci-prcppeb"
+    },
+    {
+      "id": "sug-caucion-1",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 12000000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-17",
+      "days": 3,
+      "tna": 0.29,
+      "tnaSource": "iol",
+      "estimatedInterest": 28603,
+      "covers": [
+        "2-2026-12-18",
+        "3-2026-12-20"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 3 días que vence el 17/12, al menos un día hábil antes de Aguinaldo del 18/12 y Impuestos (IVA + IIBB) del 20/12 ($12.000.000)."
+    },
+    {
+      "id": "sug-caucion-2",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 4400000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-21",
+      "days": 7,
+      "tna": 0.3,
+      "tnaSource": "iol",
+      "estimatedInterest": 25315,
+      "covers": [
+        "4-2026-12-22"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 7 días que vence el 21/12, al menos un día hábil antes de Proveedores (pedido fiestas) del 22/12 ($4.500.000)."
+    },
+    {
+      "id": "sug-caucion-2-demo",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 100000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-21",
+      "days": 7,
+      "tna": 0.3,
+      "tnaSource": "iol",
+      "estimatedInterest": 575,
+      "covers": [
+        "4-2026-12-22"
+      ],
+      "reason": "SPLIT_BY_LIMIT",
+      "reasonText": "Primer tramo de $100.000 de la caución para Proveedores (pedido fiestas) del 22/12, partida por el tope por operación de $150.000. Ejecutable hoy.",
+      "operationId": "op-caucion-7d"
+    },
+    {
+      "id": "sug-caucion-3",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 1300000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-23",
+      "days": 9,
+      "tna": 0.3,
+      "tnaSource": "iol",
+      "estimatedInterest": 9616,
+      "covers": [
+        "5-2026-12-26"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 9 días que vence el 23/12, al menos un día hábil antes de Servicios y fletes del 26/12 ($1.300.000)."
+    },
+    {
+      "id": "sug-caucion-4",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 11000000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-30",
+      "days": 16,
+      "tna": 0.31,
+      "tnaSource": "iol",
+      "estimatedInterest": 149479,
+      "covers": [
+        "6-2027-01-02"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 16 días que vence el 30/12, al menos un día hábil antes de Sueldos del 02/01 ($11.000.000)."
+    },
+    {
+      "id": "sug-caucion-5",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 1200000,
+      "startDate": "2026-12-12",
+      "endDate": "2027-01-04",
+      "days": 21,
+      "tna": 0.31,
+      "tnaSource": "iol",
+      "estimatedInterest": 21403,
+      "covers": [
+        "7-2027-01-05"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 21 días que vence el 04/01, al menos un día hábil antes de Alquiler depósito del 05/01 ($1.200.000)."
+    },
+    {
+      "id": "sug-caucion-6",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 7000000,
+      "startDate": "2026-12-12",
+      "endDate": "2027-01-07",
+      "days": 24,
+      "tna": 0.31,
+      "tnaSource": "iol",
+      "estimatedInterest": 142685,
+      "covers": [
+        "8-2027-01-10"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 24 días que vence el 07/01, al menos un día hábil antes de Proveedores del 10/01 ($7.000.000)."
+    },
+    {
+      "id": "sug-reserva-fci",
+      "layer": "reserva",
+      "instrument": "fci_mm",
+      "amount": 12000000,
+      "startDate": "2026-12-12",
+      "endDate": "2027-01-20",
+      "tna": 0.28,
+      "tnaSource": "estimada",
+      "estimatedInterest": 276164,
+      "covers": [
+        "3-2027-01-20",
+        "5-2027-01-26",
+        "6-2027-02-02",
+        "7-2027-02-05",
+        "8-2027-02-10",
+        "3-2027-02-20",
+        "5-2027-02-26",
+        "6-2027-03-02",
+        "7-2027-03-05",
+        "8-2027-03-10"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Reserva en FCI para los pagos que están a más de 30 días, neta de las cobranzas previstas. Se pasa a caución a medida que entren en plazo."
+    },
+    {
+      "id": "sug-excedente",
+      "layer": "excedente",
+      "instrument": "caucion",
+      "amount": 37000780,
+      "startDate": "2026-12-12",
+      "endDate": "2027-01-13",
+      "days": 30,
+      "tna": 0.32,
+      "tnaSource": "iol",
+      "estimatedInterest": 973171,
+      "covers": [],
+      "reason": "SURPLUS",
+      "reasonText": "Excedente que no hace falta en los próximos 90 días: caución al plazo máximo de 30 días, renovable."
+    }
+  ],
+  "ladder": [
+    {
+      "id": "sug-caucion-1",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 12000000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-17",
+      "days": 3,
+      "tna": 0.29,
+      "tnaSource": "iol",
+      "estimatedInterest": 28603,
+      "covers": [
+        "2-2026-12-18",
+        "3-2026-12-20"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 3 días que vence el 17/12, al menos un día hábil antes de Aguinaldo del 18/12 y Impuestos (IVA + IIBB) del 20/12 ($12.000.000)."
+    },
+    {
+      "id": "sug-caucion-2",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 4400000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-21",
+      "days": 7,
+      "tna": 0.3,
+      "tnaSource": "iol",
+      "estimatedInterest": 25315,
+      "covers": [
+        "4-2026-12-22"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 7 días que vence el 21/12, al menos un día hábil antes de Proveedores (pedido fiestas) del 22/12 ($4.500.000)."
+    },
+    {
+      "id": "sug-caucion-2-demo",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 100000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-21",
+      "days": 7,
+      "tna": 0.3,
+      "tnaSource": "iol",
+      "estimatedInterest": 575,
+      "covers": [
+        "4-2026-12-22"
+      ],
+      "reason": "SPLIT_BY_LIMIT",
+      "reasonText": "Primer tramo de $100.000 de la caución para Proveedores (pedido fiestas) del 22/12, partida por el tope por operación de $150.000. Ejecutable hoy.",
+      "operationId": "op-caucion-7d"
+    },
+    {
+      "id": "sug-caucion-3",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 1300000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-23",
+      "days": 9,
+      "tna": 0.3,
+      "tnaSource": "iol",
+      "estimatedInterest": 9616,
+      "covers": [
+        "5-2026-12-26"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 9 días que vence el 23/12, al menos un día hábil antes de Servicios y fletes del 26/12 ($1.300.000)."
+    },
+    {
+      "id": "sug-caucion-4",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 11000000,
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-30",
+      "days": 16,
+      "tna": 0.31,
+      "tnaSource": "iol",
+      "estimatedInterest": 149479,
+      "covers": [
+        "6-2027-01-02"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 16 días que vence el 30/12, al menos un día hábil antes de Sueldos del 02/01 ($11.000.000)."
+    },
+    {
+      "id": "sug-caucion-5",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 1200000,
+      "startDate": "2026-12-12",
+      "endDate": "2027-01-04",
+      "days": 21,
+      "tna": 0.31,
+      "tnaSource": "iol",
+      "estimatedInterest": 21403,
+      "covers": [
+        "7-2027-01-05"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 21 días que vence el 04/01, al menos un día hábil antes de Alquiler depósito del 05/01 ($1.200.000)."
+    },
+    {
+      "id": "sug-caucion-6",
+      "layer": "reserva",
+      "instrument": "caucion",
+      "amount": 7000000,
+      "startDate": "2026-12-12",
+      "endDate": "2027-01-07",
+      "days": 24,
+      "tna": 0.31,
+      "tnaSource": "iol",
+      "estimatedInterest": 142685,
+      "covers": [
+        "8-2027-01-10"
+      ],
+      "reason": "COVERS_PAYMENT",
+      "reasonText": "Caución a 24 días que vence el 07/01, al menos un día hábil antes de Proveedores del 10/01 ($7.000.000)."
+    },
+    {
+      "id": "sug-excedente",
+      "layer": "excedente",
+      "instrument": "caucion",
+      "amount": 37000780,
+      "startDate": "2026-12-12",
+      "endDate": "2027-01-13",
+      "days": 30,
+      "tna": 0.32,
+      "tnaSource": "iol",
+      "estimatedInterest": 973171,
+      "covers": [],
+      "reason": "SURPLUS",
+      "reasonText": "Excedente que no hace falta en los próximos 90 días: caución al plazo máximo de 30 días, renovable."
+    }
+  ],
+  "payments": [
+    {
+      "id": "2-2026-12-18",
+      "sourceRow": 2,
+      "date": "2026-12-18",
+      "businessDate": "2026-12-18",
+      "concept": "Aguinaldo",
+      "amount": 9500000,
+      "type": "egreso"
+    },
+    {
+      "id": "3-2026-12-20",
+      "sourceRow": 3,
+      "date": "2026-12-20",
+      "businessDate": "2026-12-18",
+      "concept": "Impuestos (IVA + IIBB)",
+      "amount": 2500000,
+      "type": "egreso"
+    },
+    {
+      "id": "4-2026-12-22",
+      "sourceRow": 4,
+      "date": "2026-12-22",
+      "businessDate": "2026-12-22",
+      "concept": "Proveedores (pedido fiestas)",
+      "amount": 4500000,
+      "type": "egreso"
+    },
+    {
+      "id": "5-2026-12-26",
+      "sourceRow": 5,
+      "date": "2026-12-26",
+      "businessDate": "2026-12-24",
+      "concept": "Servicios y fletes",
+      "amount": 1300000,
+      "type": "egreso"
+    },
+    {
+      "id": "6-2027-01-02",
+      "sourceRow": 6,
+      "date": "2027-01-02",
+      "businessDate": "2026-12-31",
+      "concept": "Sueldos",
+      "amount": 11000000,
+      "type": "egreso"
+    },
+    {
+      "id": "7-2027-01-05",
+      "sourceRow": 7,
+      "date": "2027-01-05",
+      "businessDate": "2027-01-05",
+      "concept": "Alquiler depósito",
+      "amount": 1200000,
+      "type": "egreso"
+    },
+    {
+      "id": "8-2027-01-10",
+      "sourceRow": 8,
+      "date": "2027-01-10",
+      "businessDate": "2027-01-08",
+      "concept": "Proveedores",
+      "amount": 7000000,
+      "type": "egreso"
+    },
+    {
+      "id": "3-2027-01-20",
+      "sourceRow": 3,
+      "date": "2027-01-20",
+      "businessDate": "2027-01-20",
+      "concept": "Impuestos (IVA + IIBB)",
+      "amount": 2500000,
+      "type": "egreso"
+    },
+    {
+      "id": "5-2027-01-26",
+      "sourceRow": 5,
+      "date": "2027-01-26",
+      "businessDate": "2027-01-26",
+      "concept": "Servicios y fletes",
+      "amount": 1300000,
+      "type": "egreso"
+    },
+    {
+      "id": "6-2027-02-02",
+      "sourceRow": 6,
+      "date": "2027-02-02",
+      "businessDate": "2027-02-02",
+      "concept": "Sueldos",
+      "amount": 11000000,
+      "type": "egreso"
+    },
+    {
+      "id": "7-2027-02-05",
+      "sourceRow": 7,
+      "date": "2027-02-05",
+      "businessDate": "2027-02-05",
+      "concept": "Alquiler depósito",
+      "amount": 1200000,
+      "type": "egreso"
+    },
+    {
+      "id": "8-2027-02-10",
+      "sourceRow": 8,
+      "date": "2027-02-10",
+      "businessDate": "2027-02-10",
+      "concept": "Proveedores",
+      "amount": 7000000,
+      "type": "egreso"
+    },
+    {
+      "id": "3-2027-02-20",
+      "sourceRow": 3,
+      "date": "2027-02-20",
+      "businessDate": "2027-02-19",
+      "concept": "Impuestos (IVA + IIBB)",
+      "amount": 2500000,
+      "type": "egreso"
+    },
+    {
+      "id": "5-2027-02-26",
+      "sourceRow": 5,
+      "date": "2027-02-26",
+      "businessDate": "2027-02-26",
+      "concept": "Servicios y fletes",
+      "amount": 1300000,
+      "type": "egreso"
+    },
+    {
+      "id": "6-2027-03-02",
+      "sourceRow": 6,
+      "date": "2027-03-02",
+      "businessDate": "2027-03-02",
+      "concept": "Sueldos",
+      "amount": 11000000,
+      "type": "egreso"
+    },
+    {
+      "id": "7-2027-03-05",
+      "sourceRow": 7,
+      "date": "2027-03-05",
+      "businessDate": "2027-03-05",
+      "concept": "Alquiler depósito",
+      "amount": 1200000,
+      "type": "egreso"
+    },
+    {
+      "id": "8-2027-03-10",
+      "sourceRow": 8,
+      "date": "2027-03-10",
+      "businessDate": "2027-03-10",
+      "concept": "Proveedores",
+      "amount": 7000000,
+      "type": "egreso"
+    }
+  ],
+  "projection": [
+    {
+      "months": 3,
+      "pessimistic": 7629414,
+      "base": 9198769,
+      "optimistic": 10780937
+    },
+    {
+      "months": 6,
+      "pessimistic": 15743879,
+      "base": 19102662,
+      "optimistic": 22530416
+    },
+    {
+      "months": 12,
+      "pessimistic": 33553280,
+      "base": 41246167,
+      "optimistic": 49290873
+    }
+  ],
+  "projectionDisclaimer": "estimación, no garantía",
+  "warnings": [
+    "Hoy es sábado: las cauciones se colocan el lunes 14/12 y los plazos se cuentan desde ese día.",
+    "Las operaciones de la demo están limitadas a $150.000: solo se ejecutan hoy los primeros tramos."
+  ],
+  "operations": [
+    {
+      "id": "op-caucion-7d",
+      "kind": "caucion",
+      "amount": 100000,
+      "days": 7,
+      "source": "plan",
+      "suggestionId": "sug-caucion-2-demo",
+      "status": "proposed",
+      "history": [
+        {
+          "at": "2026-12-12T13:12:00-03:00",
+          "status": "proposed",
+          "note": "Generada por el plan"
+        }
+      ]
+    },
+    {
+      "id": "op-fci-prcppeb",
+      "kind": "fci_subscription",
+      "amount": 50000,
+      "asset": "PRCPPEB",
+      "source": "plan",
+      "suggestionId": "sug-colchon-demo",
+      "status": "proposed",
+      "history": [
+        {
+          "at": "2026-12-12T13:12:00-03:00",
+          "status": "proposed",
+          "note": "Generada por el plan"
+        }
+      ]
+    }
+  ]
+}

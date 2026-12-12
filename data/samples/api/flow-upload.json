@@ -1,0 +1,73 @@
+{
+  "status": "ok",
+  "rows": [
+    {
+      "mes": "2026-06",
+      "ingresos": 23800000,
+      "gastos": {
+        "sueldos": 10800000,
+        "proveedores": 6900000,
+        "impuestos": 2450000,
+        "alquiler": 1200000,
+        "otros": 1450000
+      }
+    },
+    {
+      "mes": "2026-07",
+      "ingresos": 24500000,
+      "gastos": {
+        "sueldos": 10900000,
+        "proveedores": 7200000,
+        "impuestos": 2500000,
+        "alquiler": 1200000,
+        "otros": 1300000
+      }
+    },
+    {
+      "mes": "2026-08",
+      "ingresos": 22900000,
+      "gastos": {
+        "sueldos": 10900000,
+        "proveedores": 6800000,
+        "impuestos": 2550000,
+        "alquiler": 1200000,
+        "otros": 1250000
+      }
+    },
+    {
+      "mes": "2026-09",
+      "ingresos": 25200000,
+      "gastos": {
+        "sueldos": 11000000,
+        "proveedores": 7100000,
+        "impuestos": 2480000,
+        "alquiler": 1200000,
+        "otros": 1400000
+      }
+    },
+    {
+      "mes": "2026-10",
+      "ingresos": 24000000,
+      "gastos": {
+        "sueldos": 11000000,
+        "proveedores": 7000000,
+        "impuestos": 2520000,
+        "alquiler": 1200000,
+        "otros": 1350000
+      }
+    },
+    {
+      "mes": "2026-11",
+      "ingresos": 23600000,
+      "gastos": {
+        "sueldos": 11000000,
+        "proveedores": 7050000,
+        "impuestos": 2500000,
+        "alquiler": 1200000,
+        "otros": 1300000
+      }
+    }
+  ],
+  "errors": [],
+  "saved": true
+}
