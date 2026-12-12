@@ -230,7 +230,7 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
 const LINE_COLOR: Record<string, string> = {
   efectivo: "bg-slate-300",
   caucion: "bg-brand",
-  fci_mm: "bg-violet-300",
+  fci_mm: "bg-silver",
   fci_rf: "bg-amber-400",
   bono: "bg-sky-500",
   acciones: "bg-red-400",

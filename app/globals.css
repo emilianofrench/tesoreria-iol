@@ -7,14 +7,19 @@
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand: #6a2bb8;        /* violeta IOL */
-  --color-brand-hover: #5a22a0;
-  --color-brand-deep: #3b1a6b;   /* violeta profundo */
-  --color-lavender: #ede5f9;     /* lavanda */
-  --color-canvas: #f4f2f7;       /* fondo */
-  --color-ink: #1c1426;          /* texto */
-  --color-ink-muted: #6b6178;    /* texto secundario */
-  --color-line: #e2dcea;         /* bordes */
+  /* Tema "Premium": blanco y gris claro, negro como color principal y detalles en plata. */
+  --color-brand: #141416;        /* negro: botones principales, links, selección */
+  --color-brand-hover: #2b2b30;
+  --color-brand-deep: #0b0b0d;   /* negro profundo: barras laterales */
+  --color-lavender: #eef0f3;     /* gris plata claro: fondos seleccionados */
+  --color-canvas: #f5f5f7;       /* fondo gris claro */
+  --color-ink: #121214;          /* texto */
+  --color-ink-muted: #6b6d75;    /* texto secundario */
+  --color-line: #e3e4e8;         /* bordes */
+  --color-silver: #a9aeb8;       /* plata: detalles premium */
+  --color-silver-light: #d9dce2;
+  --color-silver-deep: #7d828d;
+  --color-iol: #9696ff;          /* acento del isotipo de IOL */
 }
 
 html {
@@ -29,4 +34,15 @@ body {
 /* Números alineados en tablas y KPIs */
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Detalle premium: filete plateado */
+.premium-hairline {
+  background: linear-gradient(90deg, transparent, var(--color-silver-light), var(--color-silver), var(--color-silver-light), transparent);
+}
+.text-silver-gradient {
+  background: linear-gradient(180deg, #f4f5f7 0%, #c3c7cf 55%, #8d929c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

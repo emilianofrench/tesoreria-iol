@@ -1,15 +1,17 @@
+import Image from "next/image";
 import Link from "next/link";
 
 /** `compact`: oculta el subtítulo en pantallas chicas (barra superior mobile). */
 export function Brand({ onClick, compact = false }: { onClick?: () => void; compact?: boolean }) {
   return (
-    <Link href="/" onClick={onClick} className="flex items-center gap-2.5">
-      <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white">
-        T
-      </span>
-      <span className="leading-tight text-white">
-        <span className="block text-sm font-semibold">Tesorero IOL</span>
-        <span className={compact ? "hidden text-[11px] text-white/60 sm:block" : "block text-[11px] text-white/60"}>Tesorería con IA para PyMEs</span>
+    <Link href="/" onClick={onClick} className="flex items-center gap-3">
+      <Image src="/iol-isotipo-claro.png" alt="IOL" width={53} height={28} className="h-7 w-auto" priority />
+      <span className="h-7 w-px bg-white/15" aria-hidden />
+      <span className="leading-tight">
+        <span className="text-silver-gradient block text-sm font-semibold tracking-wide">Tesorero</span>
+        <span className={compact ? "hidden text-[10px] uppercase tracking-[0.18em] text-silver sm:block" : "block text-[10px] uppercase tracking-[0.18em] text-silver"}>
+          Premium · PyMEs
+        </span>
       </span>
     </Link>
   );

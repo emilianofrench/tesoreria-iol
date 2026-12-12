@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Brand } from "@/components/layout/Brand";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { BondsSection } from "@/components/app/BondsSection";
 import { Markdown } from "@/components/app/Markdown";
@@ -600,19 +601,18 @@ export function ChatApp() {
   return (
     <div className="flex h-dvh flex-col bg-canvas lg:flex-row">
       {/* Tesorero */}
-      <aside className="relative flex shrink-0 flex-col overflow-hidden bg-gradient-to-b from-brand-deep via-brand-deep to-brand lg:h-full lg:w-[400px]">
+      <aside className="relative flex shrink-0 flex-col overflow-hidden bg-gradient-to-b from-[#0b0b0d] via-[#111114] to-[#1a1b1f] lg:h-full lg:w-[400px]">
+        <div className="premium-hairline pointer-events-none absolute inset-y-0 right-0 hidden w-px lg:block [background:linear-gradient(180deg,transparent,#a9aeb8_30%,#d9dce2_50%,#a9aeb8_70%,transparent)]" />
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
-          <Link href="/" className="flex items-center gap-2 text-white">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-white/15 text-sm font-bold">T</span>
-            <span className="text-sm font-semibold">Tesorero IOL</span>
-          </Link>
+          <Brand />
           <IolStatusPill />
         </div>
         <div className="flex flex-1 items-center justify-center lg:flex-col">
-          <div className="pointer-events-none absolute -bottom-24 left-1/2 size-[420px] -translate-x-1/2 rounded-full bg-lavender/10 blur-3xl" />
-          <TreasurerAvatar mood={mood} className="h-44 w-44 [mask-image:linear-gradient(to_bottom,black_75%,transparent)] sm:h-56 sm:w-56 lg:h-[440px] lg:w-full" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/2 size-[420px] -translate-x-1/2 rounded-full bg-silver/10 blur-3xl" />
+          <TreasurerAvatar mood={mood} className="h-44 w-44 [mask-image:linear-gradient(to_bottom,black_88%,transparent)] sm:h-56 sm:w-56 lg:h-[440px] lg:w-full" />
           <div className="pr-5 text-white lg:pr-0 lg:pb-6 lg:text-center">
-            <p className="text-lg font-semibold">Tu tesorero</p>
+            <p className="text-silver-gradient text-lg font-semibold tracking-wide">Tu tesorero</p>
+            <div className="premium-hairline mx-auto my-1.5 hidden h-px w-24 lg:block" />
             <p className="flex items-center gap-1.5 text-sm text-white/70 lg:justify-center">
               <span className={cn("size-2 rounded-full", mood === "idle" ? "bg-emerald-400" : "animate-pulse bg-amber-300")} />
               {mood === "thinking" ? "Calculando…" : mood === "talking" ? "Hablando…" : "Disponible"}
@@ -638,7 +638,7 @@ export function ChatApp() {
             {msgs.map((m) =>
               m.role === "user" ? (
                 <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[80%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-white">{m.text}</p>
+                  <p className="max-w-[80%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-white shadow-sm ring-1 ring-silver/30">{m.text}</p>
                 </div>
               ) : (
                 <AssistantBubble
@@ -671,7 +671,7 @@ export function ChatApp() {
                     onClick={() => void c.run()}
                     className={cn(
                       "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors disabled:opacity-50",
-                      c.primary ? "bg-brand text-white hover:bg-brand-hover" : "border border-brand/30 bg-white text-brand hover:bg-lavender",
+                      c.primary ? "bg-brand text-white shadow-sm ring-1 ring-silver/40 hover:bg-brand-hover" : "border border-silver-light bg-white text-ink hover:border-silver hover:bg-lavender",
                     )}
                   >
                     {c.label}

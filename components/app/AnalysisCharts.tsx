@@ -29,7 +29,7 @@ export function BalanceChart({ a, height = 320 }: { a: Analysis; height?: number
             />
           ))}
           <ReferenceLine y={0} stroke="#1c1426" strokeOpacity={0.3} />
-          <Line type="stepAfter" dataKey="balance" stroke="#6a2bb8" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+          <Line type="stepAfter" dataKey="balance" stroke="#141416" strokeWidth={2.5} dot={false} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -49,7 +49,7 @@ export function CategoryChart({ a }: { a: Analysis }) {
           <XAxis type="number" tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "#6b6178" }} />
           <YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 12, fill: "#1c1426" }} />
           <Tooltip formatter={(v) => [formatArs(Number(v)), "Promedio mensual"]} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
-          <Bar dataKey="value" fill="#6a2bb8" radius={[0, 6, 6, 0]} barSize={22} />
+          <Bar dataKey="value" fill="#141416" radius={[0, 6, 6, 0]} barSize={22} />
         </BarChart>
       </ResponsiveContainer>
     </div>

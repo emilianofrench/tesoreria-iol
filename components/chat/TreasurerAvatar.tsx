@@ -31,11 +31,11 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
     camera.position.set(0, 0.15, 7.2);
 
     // Luces: key cálida, relleno lavanda y contraluz violeta.
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b1a6b, 1.1));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1b1f, 1.1));
     const key = new THREE.DirectionalLight(0xfff1e0, 2.2);
     key.position.set(2.5, 3, 4);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0xb78cff, 2.5);
+    const rim = new THREE.DirectionalLight(0xc9d2e0, 2.5);
     rim.position.set(-3, 1.5, -2.5);
     scene.add(rim);
 
@@ -44,9 +44,10 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
     const hair = mat(0x4a3a35, 0.8);
     const white = mat(0xffffff, 0.3);
     const dark = mat(0x1c1426, 0.4);
-    const suit = mat(0x3b1a6b, 0.7);
-    const violet = mat(0x6a2bb8, 0.35);
-    const gold = mat(0xd9a441, 0.3, 0.6);
+    const suit = mat(0x16171a, 0.6);
+    const violet = mat(0xaeb4be, 0.3, 0.2);
+    violet.emissive.setHex(0x2e3238); // que el plateado se vea aun de frente // moño plateado
+    const gold = mat(0xd5d9e0, 0.25, 0.35); // moneda plateada
     const mouthMat = mat(0x6b1d2e, 0.6);
 
     const root = new THREE.Group();
