@@ -77,7 +77,8 @@ const round4 = (x: number) => Math.round(x * 10_000) / 10_000;
  * Acciones: rendimiento esperado = promedio histórico del S&P 500 (~10 % anual, en dólares, sin tipo de cambio).
  * Escenarios explícitos: un mal año (−20 %, como 2022) y uno bueno (+25 %). No sale de IOL: se aclara en la UI.
  */
-export const STOCK_RETURNS = { pessimistic: -0.2, base: 0.1, optimistic: 0.25 } as const;
+/** Escenarios de acciones en torno al promedio histórico del S&P 500 (10 % anual), todos positivos. */
+export const STOCK_RETURNS = { pessimistic: 0.05, base: 0.1, optimistic: 0.15 } as const;
 
 /** Ganancia (o pérdida) de `amount` en acciones a 3/6/12 meses, con rendimiento anual compuesto. */
 export function projectStocks(amount: Ars, r = STOCK_RETURNS): ProjectionPoint[] {

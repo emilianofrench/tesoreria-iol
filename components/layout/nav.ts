@@ -16,7 +16,7 @@ export interface NavGroup {
 /** Módulos de la sidebar (docs/flujo.md). Si se agrega una página, se agrega acá. */
 export const NAV_GROUPS: NavGroup[] = [
   {
-    items: [{ href: "/", label: "Volver al chat", icon: "chat", hint: "Ioly, tu tesorerIA" }],
+    items: [{ href: "/", label: "Volver al chat", icon: "chat", hint: "Tu tesorero con IA" }],
   },
   {
     label: "Configuración",

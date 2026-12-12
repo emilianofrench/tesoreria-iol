@@ -41,7 +41,10 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
 
     const mat = (color: number, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
     const skin = mat(0xf2c6a0, 0.55);
-    const hair = mat(0x4a3a35, 0.8);
+    // Pelo con gel: oscuro y brillante (clearcoat)
+    const hair = new THREE.MeshPhysicalMaterial({ color: 0x2b2220, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 });
+    const shine = new THREE.MeshPhysicalMaterial({ color: 0x5a4a44, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 });
+    const stache = new THREE.MeshPhysicalMaterial({ color: 0x3a2e2a, roughness: 0.55, sheen: 1, sheenColor: new THREE.Color(0x8a7468) });
     const white = mat(0xffffff, 0.3);
     const dark = mat(0x1c1426, 0.4);
     const suit = mat(0x16171a, 0.6);
@@ -65,14 +68,32 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
     shirt.position.set(0, 0.55, 0.62);
     shirt.scale.z = 0.35;
     body.add(shirt);
-    const bowL = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 16), violet);
-    bowL.rotation.z = Math.PI / 2;
-    bowL.position.set(-0.15, 0.93, 0.74);
-    const bowR = bowL.clone();
-    bowR.rotation.z = -Math.PI / 2;
-    bowR.position.x = 0.15;
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), violet);
-    knot.position.set(0, 0.93, 0.76);
+    // Cuello de camisa: dos puntas blancas
+    for (const sx of [-1, 1]) {
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.3, 3), white);
+      tip.scale.z = 0.3;
+      tip.rotation.z = Math.PI + sx * 0.55;
+      tip.position.set(sx * 0.17, 0.86, 0.72);
+      body.add(tip);
+    }
+    // Moño: alas con forma (moño de verdad, con bisel) y nudo
+    const wing = new THREE.Shape();
+    wing.moveTo(0, -0.06);
+    wing.bezierCurveTo(0.1, -0.08, 0.2, -0.17, 0.3, -0.15);
+    wing.bezierCurveTo(0.36, -0.1, 0.36, 0.1, 0.3, 0.15);
+    wing.bezierCurveTo(0.2, 0.17, 0.1, 0.08, 0, 0.06);
+    wing.lineTo(0, -0.06);
+    const wingGeo = new THREE.ExtrudeGeometry(wing, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 4, curveSegments: 16 });
+    const bowR = new THREE.Mesh(wingGeo, violet);
+    bowR.position.set(0.03, 0.95, 0.72);
+    bowR.rotation.y = -0.12;
+    const bowL = new THREE.Mesh(wingGeo, violet);
+    bowL.scale.x = -1;
+    bowL.position.set(-0.03, 0.95, 0.72);
+    bowL.rotation.y = 0.12;
+    const knot = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.06, 6, 12), violet);
+    knot.scale.z = 0.8;
+    knot.position.set(0, 0.95, 0.79);
     body.add(bowL, bowR, knot);
     // Pin dorado con "$" estilizado (una moneda)
     const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 24), gold);
@@ -101,11 +122,17 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
     cap.scale.set(0.97, 1.07, 0.95);
     cap.rotation.x = -0.25;
     head.add(cap);
-    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 24), hair);
-    tuft.scale.set(1.4, 0.5, 0.8);
-    tuft.position.set(0.25, 0.92, 0.45);
-    tuft.rotation.z = -0.3;
-    head.add(tuft);
+    // Jopo peinado para atrás con gel + surcos del peine
+    for (const x of [-0.45, -0.27, -0.09, 0.09, 0.27, 0.45]) {
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 16; k++) {
+        const a = 0.5 - (k / 16) * 1.1; // de la frente hacia la nuca
+        const r = Math.sqrt(Math.max(0.0001, 1.045 * 1.045 - x * x));
+        pts.push(new THREE.Vector3(x, r * Math.cos(a) * 1.06, r * Math.sin(a) * 0.95 - 0.02));
+      }
+      const groove = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.012, 6), shine);
+      head.add(groove);
+    }
 
     // Ojos (blanco + pupila) con párpado = escala en Y
     const eyes: { group: THREE.Group; pupil: THREE.Mesh }[] = [];
@@ -155,12 +182,21 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
       cheek.position.set(x, -0.18, 0.76);
       head.add(cheek);
     }
+    // Bigote de magnate: dos mechones tupidos y puntas enruladas hacia arriba
     const mustache = new THREE.Group();
     for (const s of [-1, 1]) {
-      const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.22, 6, 12), hair);
-      m.rotation.z = Math.PI / 2 + s * 0.35;
-      m.position.set(s * 0.14, -0.27, 0.93);
-      mustache.add(m);
+      const lobe = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.24, 8, 16), stache);
+      lobe.rotation.z = Math.PI / 2 - s * 0.18;
+      lobe.rotation.y = s * 0.35;
+      lobe.position.set(s * 0.2, -0.29, 0.9);
+      mustache.add(lobe);
+      // Punta enrulada hacia arriba: arco que sale del mechón y sube hacia adentro
+      const curl = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.038, 10, 28, Math.PI * 1.25), stache);
+      curl.position.set(s * 0.47, -0.2, 0.9);
+      curl.rotation.y = s * 0.75;
+      curl.rotation.z = -Math.PI / 2; // el arco arranca abajo y sube por afuera
+      if (s < 0) curl.scale.x = -1;
+      mustache.add(curl);
     }
     head.add(mustache);
     const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 24), mouthMat);
@@ -257,11 +293,11 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh) o.geometry.dispose();
       });
-      for (const mm of [skin, hair, white, dark, suit, violet, gold, mouthMat]) mm.dispose();
+      for (const mm of [skin, hair, shine, stache, white, dark, suit, violet, gold, mouthMat]) mm.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
   }, []);
 
-  return <div ref={host} className={className} aria-label="Ioly, tu tesorerIA" role="img" />;
+  return <div ref={host} className={className} aria-label="TesorerIA, tu tesorero con IA" role="img" />;
 }

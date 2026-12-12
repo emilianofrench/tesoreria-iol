@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Brand } from "@/components/layout/Brand";
 import { CashCalendar } from "./CashCalendar";
-import { AiSparkle } from "@/components/layout/IolyLogo";
+import { TesorerIALogo } from "@/components/layout/IolyLogo";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { BondsSection } from "@/components/app/BondsSection";
 import { Markdown } from "@/components/app/Markdown";
@@ -200,7 +200,7 @@ export function ChatApp() {
       if (!ob) {
         setStage("onboarding");
         say(
-          `¡Hola! Soy **Ioly**, tu tesorerIA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación. Para empezar, contame de tu empresa.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
+          `¡Hola! Soy **TesorerIA**, tu tesorero con IA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación. Para empezar, contame de tu empresa.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
         );
       } else if (!cal || cal.rows.length === 0) {
         setStage("datos");
@@ -670,11 +670,8 @@ export function ChatApp() {
           <div className="pointer-events-none absolute -bottom-24 left-1/2 size-[420px] -translate-x-1/2 rounded-full bg-silver/10 blur-3xl" />
           <TreasurerAvatar mood={mood} className="h-44 w-44 [mask-image:linear-gradient(to_bottom,black_88%,transparent)] sm:h-56 sm:w-56 lg:h-[440px] lg:w-full" />
           <div className="pr-5 text-white lg:pr-0 lg:pb-6 lg:text-center">
-            <p className="text-silver-gradient text-lg font-semibold tracking-wide">Ioly</p>
-            <p className="flex items-center gap-1 text-xs tracking-wide text-silver lg:justify-center">
-              Tu tesorer<span className="-ml-1 font-semibold text-iol">IA</span>
-              <AiSparkle className="size-4 text-iol" />
-            </p>
+            <TesorerIALogo className="text-2xl" />
+            <p className="mt-1 text-xs tracking-wide text-silver">Tu tesorero con IA</p>
             <div className="premium-hairline mx-auto my-1.5 hidden h-px w-24 lg:block" />
             <p className="flex items-center gap-1.5 text-sm text-white/70 lg:justify-center">
               <span className={cn("size-2 rounded-full", mood === "idle" ? "bg-emerald-400" : "animate-pulse bg-amber-300")} />
@@ -716,7 +713,7 @@ export function ChatApp() {
             )}
             {busy && (
               <div className="flex items-center gap-2 text-sm text-ink-muted">
-                <Spinner /> Ioly está calculando…
+                <Spinner /> TesorerIA está calculando…
               </div>
             )}
           </div>
@@ -775,7 +772,7 @@ export function ChatApp() {
                     ? "Completá la tarjeta de arriba para seguir"
                     : stage === "listo"
                       ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?"
-                      : "Escribile a Ioly…"
+                      : "Escribile a TesorerIA…"
                 }
                 className="h-11 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
               />

@@ -52,9 +52,9 @@ describe("projectPrincipal y median", () => {
 });
 
 describe("projectStocks (promedio histórico del S&P 500)", () => {
-  it("12 meses: base +10 %, pesimista −20 %, optimista +25 %", async () => {
+  it("12 meses: base +10 %, pesimista +5 %, optimista +15 %", async () => {
     const { projectStocks } = await import("./funds");
     const p12 = projectStocks(1_000_000).find((x) => x.months === 12)!;
-    expect(p12).toEqual({ months: 12, pessimistic: -200_000, base: 100_000, optimistic: 250_000 });
+    expect(p12).toEqual({ months: 12, pessimistic: 50_000, base: 100_000, optimistic: 150_000 });
   });
 });

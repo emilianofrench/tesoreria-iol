@@ -84,7 +84,7 @@ export default function OnboardingPage() {
   return (
     <div className="flex flex-col gap-6">
       <FlowSteps current={0} />
-      <PageHeader title="Empresa y política" subtitle="Tres pasos para que Ioly conozca a tu empresa y sus reglas." />
+      <PageHeader title="Empresa y política" subtitle="Tres pasos para que TesorerIA conozca a tu empresa y sus reglas." />
 
       <div className="pointer-events-none">
         <Stepper steps={wizardSteps} />
@@ -196,7 +196,7 @@ export default function OnboardingPage() {
 
       {step === 2 && (
         <Card>
-          <CardHeader title="3 · Política de tesorería" subtitle="Las reglas que el motor respeta siempre. Ioly propone; vos aprobás." />
+          <CardHeader title="3 · Política de tesorería" subtitle="Las reglas que el motor respeta siempre. TesorerIA propone; vos aprobás." />
           <div className="flex flex-col gap-6">
             <Field label={`Colchón mínimo: ${policy.cushionDays} días de gasto`} hint="Plata disponible en el día (efectivo o FCI money market).">
               <input

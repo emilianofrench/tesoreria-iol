@@ -134,7 +134,7 @@ function ExplanationCard({ planId }: { planId: string }) {
   return (
     <Card>
       <CardHeader
-        title="Qué propone Ioly"
+        title="Qué propone TesorerIA"
         subtitle="Redactado por IA a partir del plan. No cambia ningún número."
         action={res && <Badge tone="brand">{res.model}</Badge>}
       />

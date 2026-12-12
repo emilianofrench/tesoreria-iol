@@ -301,7 +301,7 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
         {/* Sin el tesorero (gris) */}
         <div className="row-span-8 grid min-w-0 grid-rows-subgrid gap-2 rounded-xl border border-line bg-canvas p-3 text-ink-muted">
           <div className={cn(row, "flex items-center justify-between gap-2")}>
-            <h4 className="text-sm font-bold">Sin Ioly</h4>
+            <h4 className="text-sm font-bold">Sin TesorerIA</h4>
             <Pill>Sin riesgo</Pill>
           </div>
           <p className="text-[11px] uppercase tracking-wide">Ganancia estimada a {hLabel}</p>
@@ -329,7 +329,7 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
               <p className="text-xs text-ink-muted">
                 Entre {formatArsCompact(p.pessimistic)} y {formatArsCompact(p.optimistic)} · {formatTna(o.tna)} anual
               </p>
-              <div>{vsNone > 0 && <Pill className={TONE.low}>+{formatArsCompact(vsNone)} vs. sin Ioly</Pill>}</div>
+              <div>{vsNone > 0 && <Pill className={TONE.low}>+{formatArsCompact(vsNone)} vs. sin TesorerIA</Pill>}</div>
               <div>
                 <div className="flex h-2.5 overflow-hidden rounded-full bg-canvas">
                   {o.lines.map((l) => (
@@ -399,14 +399,12 @@ function PlanDetail({ o, c }: { o: PlanOption; c: PlanComparison }) {
                   )}
                   {isStocks && c.stockIdeas.length > 0 && (
                     <div className="rounded-lg bg-canvas p-2">
-                      <p className="text-[11px] font-semibold text-ink">Acciones y CEDEARs · variación 90 días según IOL</p>
+                      <p className="text-[11px] font-semibold text-ink">Acciones y CEDEARs · escenario +10 % anual (promedio S&amp;P 500)</p>
                       {c.stockIdeas.map((x) => (
                         <div key={x.symbol} className="flex gap-2 text-[11px]">
                           <span className="w-12 font-mono font-semibold text-ink">{x.symbol}</span>
                           <span className="flex-1 truncate">{x.name}</span>
-                          <span className={cn("tabular-nums", x.return90d === null ? "" : x.return90d >= 0 ? "text-emerald-700" : "text-red-700")}>
-                            {x.return90d === null ? "s/d" : fmtPct(x.return90d)}
-                          </span>
+                          <span className="tabular-nums text-emerald-700">+10 % anual</span>
                         </div>
                       ))}
                     </div>

@@ -78,7 +78,7 @@ export async function computeComparison(): Promise<PlanComparison> {
         label: "Más rendimiento",
         summary: `Mismo colchón y misma escalera de cauciones${bonds.length ? `; los pagos lejanos en LECAP (${bonds.length} tramos)` : ""}; el excedente (${ars(stockAmt)}, la plata que no hace falta en 90 días) va a acciones y CEDEARs de ${sectorsTxt}.`,
         risk: "alto",
-        riskText: `Para las acciones se toma el promedio histórico del S&P 500 (${pct(STOCK_RETURNS.base)} anual, en dólares, sin contar el tipo de cambio). Un mal año pueden caer ${pct(-STOCK_RETURNS.pessimistic)} o más: así se arma el escenario pesimista.`,
+        riskText: `Para las acciones se toma el promedio histórico del S&P 500 (${pct(STOCK_RETURNS.base)} anual, en dólares, sin contar el tipo de cambio). Escenarios: ${pct(STOCK_RETURNS.pessimistic)} a ${pct(STOCK_RETURNS.optimistic)} anual. Es un promedio de largo plazo: un año puntual puede dar menos.`,
         liquidity: "Colchón con rescate inmediato; las acciones se venden en el día, pero al precio que haya.",
         layers: plan.layers,
         lines: [...lines.values()].sort((a, b) => b.amount - a.amount),
