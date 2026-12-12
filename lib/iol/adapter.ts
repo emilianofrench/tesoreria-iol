@@ -1,4 +1,6 @@
-import type { Ars, CaucionQuote, FciFund, IolStatus, ValidationResult } from "@/lib/contracts";
+import type { Ars, BondSimulation, CaucionQuote, FciFund, IolStatus, ValidationResult } from "@/lib/contracts";
+import type { YieldCurve } from "./normalize";
+export type { YieldCurve } from "./normalize";
 
 /** Interfaz única hacia IOL. La UI y el motor SOLO hablan con esto. */
 
@@ -65,6 +67,9 @@ export interface IolAdapter {
   getFciFunds(type?: FciType): Promise<FciFund[]>;
   getActivities(from?: string, to?: string): Promise<Activity[]>;
   getOrderStatus(orderId: number): Promise<unknown>;
+  /** Bonos (P2), solo lectura: curva de rendimientos y simulación por monto (no opera). */
+  getYieldCurve(curveId: string): Promise<YieldCurve>;
+  simulateFixedIncome(ticker: string, amount: Ars): Promise<BondSimulation>;
 
   validateCaucion(args: CaucionArgs): Promise<ValidationResult>;
   validateFciSubscription(args: FciSubscriptionArgs): Promise<ValidationResult>;

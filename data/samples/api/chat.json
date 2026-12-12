@@ -1,0 +1,10 @@
+{
+  "reply": "**Tenés 156 días de gastos cubiertos.**\n\n- Liquidez: $ 34.474.995 (colchón en FCI).\n- Reserva: $ 83.000.000 en cauciones que vencen antes de cada pago.\n- Excedente: $ 2.528.505.\n\nEs una estimación, no una garantía.",
+  "toolCalls": [
+    {
+      "name": "ver_plan",
+      "input": {}
+    }
+  ],
+  "model": "claude-sonnet-5-5"
+}

@@ -1,5 +1,6 @@
 import type { AccessModeValue, CaucionQuote, FciFund, IsoDate, ValidationResult } from "./normalize-types";
-import { rawAccessMode, rawBalance, rawCaucionQuote, rawFciFund, rawPortfolio, rawValidation, listOf } from "./raw";
+import { rawAccessMode, rawBalance, rawCaucionQuote, rawFciFund, rawFixedIncomeSimulation, rawPortfolio, rawValidation, rawYieldCurve, listOf } from "./raw";
+import type { BondPoint, BondSimulation } from "@/lib/contracts";
 import type { BalanceArs, Portfolio, Position } from "./adapter";
 import { IolError } from "./errors";
 import type { z } from "zod";
@@ -131,4 +132,47 @@ export function extractOrderId(data: unknown): number | undefined {
   if (!data || typeof data !== "object") return undefined;
   const n = pickNumber(data as Record<string, unknown>, ["order_id", "transaction_id", "id", "operation_id"]);
   return n === undefined ? undefined : Math.trunc(n);
+}
+
+export interface YieldCurve {
+  curveId: string;
+  label: string;
+  asOf: string | null;
+  settlementDate: IsoDate | null;
+  points: (BondPoint & { finalAmount: number | null })[];
+}
+
+export function normalizeYieldCurve(data: unknown): YieldCurve {
+  const c = parse(rawYieldCurve, data, "get_yield_curve");
+  return {
+    curveId: c.curve_id,
+    label: c.label,
+    asOf: c.as_of ?? null,
+    settlementDate: c.settlement_date ? toIsoDate(c.settlement_date) : null,
+    points: c.points.flatMap((p) => {
+      if (!p.maturity_date || p.tir == null || p.dirty_price == null || p.days == null) return [];
+      const state = p.state === "fitted" || p.state === "shown" ? p.state : "invalid";
+      return [{
+        ticker: p.ticker, maturityDate: toIsoDate(p.maturity_date), days: p.days, tir: p.tir, tna: p.tna ?? null,
+        dirtyPrice: p.dirty_price, residual: p.residual ?? null, state, finalAmount: p.final_amount ?? null,
+      }];
+    }),
+  };
+}
+
+export function normalizeBondSimulation(data: unknown): BondSimulation {
+  const s = parse(rawFixedIncomeSimulation, data, "simulate_fixed_income_by_amount");
+  return {
+    ticker: s.ticker,
+    instrumentType: s.instrument_type ?? "BOND",
+    settlementDate: toIsoDate(s.settlement_date),
+    maturityDate: toIsoDate(s.maturity_date),
+    amountInvested: round(s.amount_invested_ars),
+    nominals: s.nominals,
+    totalToCollect: round(s.total_to_collect),
+    gain: round(s.gain),
+    gainPct: s.gain_pct,
+    tir: s.tir,
+    cashFlows: (s.cash_flows ?? []).map((f) => ({ date: toIsoDate(f.date), amount: round(f.cash_flow) })),
+  };
 }

@@ -81,3 +81,37 @@ export const rawValidation = z.looseObject({
 });
 
 export type RawPosition = z.infer<typeof rawPosition>;
+
+export const rawCurvePoint = z.looseObject({
+  ticker: z.string(),
+  state: z.string(),
+  days: z.number().nullish(),
+  maturity_date: z.string().nullish(),
+  dirty_price: z.number().nullish(),
+  final_amount: z.number().nullish(),
+  tir: z.number().nullish(),
+  tna: z.number().nullish(),
+  residual: z.number().nullish(),
+});
+
+export const rawYieldCurve = z.looseObject({
+  curve_id: z.string(),
+  label: z.string(),
+  as_of: z.string().nullish(),
+  settlement_date: z.string().nullish(),
+  points: z.array(rawCurvePoint),
+});
+
+export const rawFixedIncomeSimulation = z.looseObject({
+  ticker: z.string(),
+  instrument_type: z.string().nullish(),
+  settlement_date: z.string(),
+  maturity_date: z.string(),
+  amount_invested_ars: z.number(),
+  nominals: z.number(),
+  total_to_collect: z.number(),
+  gain: z.number(),
+  gain_pct: z.number(),
+  tir: z.number(),
+  cash_flows: z.array(z.looseObject({ date: z.string(), cash_flow: z.number() })).nullish(),
+});

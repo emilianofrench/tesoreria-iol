@@ -20,7 +20,7 @@ $120 M se cargan como `declaredCash` en el onboarding, y **ninguna operación to
 - En modo simulado, `MAX_OPERATION_ARS` vale 150.000 por defecto, así que pasan las cauciones (el mínimo de IOL es $100.000).
 - "Preparar" devuelve un link a `/api/mock/confirmar/...`, una página propia que imita la confirmación de IOL.
 - "Verificar estado" da la operación por ejecutada.
-- Las tasas simuladas van de 29 % a 32 % TNA.
+- Las tasas simuladas de caución van de 23 % a 25 % TNA, en línea con las LECAP reales del 11/12.
 - Los hallazgos de abajo aplican solo si algún día se opera en la cuenta real.
 
 ## Hallazgos del 12/12 a las 12:40 (leer antes de arrancar)

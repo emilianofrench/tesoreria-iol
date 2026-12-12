@@ -68,8 +68,8 @@ Formato: `[ ]` pendiente, `[~]` en curso, `[x]` hecho. Cada tarea tiene un crite
 - [x] **B-13 · `GET /api/audit`.**
 
 ### P2
-- [ ] B-14 · Sugerencia de bonos/letras con `simulate_fixed_income_by_amount` (instrumento `bono`).
-- [ ] B-15 · Chat "preguntale a tu tesorero" con un allowlist de herramientas de lectura.
+- [x] B-14 · Bonos y letras: `GET /api/bonds`, con alternativas a las cauciones usando LECAP/BONCAP de la curva de tasa fija y la simulación de IOL.
+- [x] B-15 · Chat "preguntale a tu tesorero": `POST /api/chat`, con 7 herramientas propias de solo lectura que funcionan también con el mock.
 
 ---
 
@@ -104,6 +104,10 @@ y después se cambia a la API real sin tocar componentes: `lib/api-client.ts` co
 - [ ] **F-10 · Proyección** en `/plan`: rango pesimista/base/optimista a 3, 6 y 12 meses, con la leyenda.
 - [ ] **F-11 · Explicación de Claude** en `/plan`, con skeleton.
 - [ ] **F-12 · `/audit`**: tabla simple.
+
+### P2 (el back ya está)
+- [ ] **F-13 · Bonos en `/plan`**: sección "Alternativas con letras" (`GET /api/bonds`) con ticker, vencimiento, TIR, ganancia frente a la caución (`extraGain` en verde o gris), `reasonText`, `note` y el disclaimer. Si `allowedByPolicy` es false, mostrarla atenuada con "Habilitá bonos en la política".
+- [ ] **F-14 · `/chat`**: chat "Preguntale a tu tesorero" (`POST /api/chat`). Manda el historial completo y muestra el markdown de la respuesta y los `toolCalls` como chips ("consultó el plan"). Preguntas sugeridas: "¿Cuántos días tengo cubiertos?", "¿Y si mañana pago $5 M?", "¿Me conviene una LECAP?".
 
 ---
 

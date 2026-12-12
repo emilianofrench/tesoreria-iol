@@ -206,3 +206,29 @@ describe("guardián", () => {
 });
 
 it("sanity: diffDays", () => expect(diffDays("2026-12-14", "2026-12-21")).toBe(7));
+
+describe("bonos (P2)", async () => {
+  const { normalizeYieldCurve } = await import("@/lib/iol/normalize");
+  const { bondCandidates, pickBond } = await import("./bonds");
+  const curve = normalizeYieldCurve(JSON.parse(fs.readFileSync("data/fixtures/get_yield_curve_ars-fija-soberana.json", "utf8")));
+
+  it("elige la letra de mayor TIR que vence antes del plazo", () => {
+    expect(pickBond(curve.points, "2027-02-01", H)?.ticker).toBe("S29E7");
+    expect(pickBond(curve.points, "2027-01-10", H)).toBeUndefined();
+  });
+  it("cada letra vence antes del pago que cubre", () => {
+    const { plan, analysis } = scenario();
+    const cands = bondCandidates(plan, analysis, curve.points, H);
+    expect(cands.length).toBeGreaterThan(0);
+    for (const c of cands) {
+      expect(c.bond.maturityDate <= c.deadline).toBe(true);
+      for (const id of c.covers) {
+        const ev = analysis.events.find((e) => e.id === id)!;
+        expect(c.deadline < ev.businessDate).toBe(true);
+      }
+    }
+    const bySug = new Map<string, number>();
+    for (const c of cands) bySug.set(c.suggestionId, (bySug.get(c.suggestionId) ?? 0) + c.amount);
+    for (const [id, total] of bySug) expect(total).toBeLessThanOrEqual(plan.suggestions.find((s) => s.id === id)!.amount);
+  });
+});

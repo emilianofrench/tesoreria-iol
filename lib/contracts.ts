@@ -322,3 +322,70 @@ export interface AuditEntry {
   response: unknown;
   reason: string;
 }
+
+// ──────────────────────────── P2 · Bonos y letras ────────────────────────────
+
+/** Un bono/letra de la curva de tasa fija en pesos (get_yield_curve). */
+export interface BondPoint {
+  ticker: string;                   // "S29E7"
+  maturityDate: IsoDate;
+  days: number;                     // días al vencimiento desde la liquidación
+  tir: number;                      // decimal
+  tna: number | null;
+  dirtyPrice: number;               // por 100 nominales
+  residual: number | null;          // TIR − curva: > 0 = "barato" contra la curva
+  state: "fitted" | "shown" | "invalid";
+}
+
+/** simulate_fixed_income_by_amount normalizado. No ejecuta nada. */
+export interface BondSimulation {
+  ticker: string;
+  instrumentType: string;           // "BILL", "BOND"...
+  settlementDate: IsoDate;
+  maturityDate: IsoDate;
+  amountInvested: Ars;
+  nominals: number;
+  totalToCollect: Ars;
+  gain: Ars;
+  gainPct: number;                  // decimal
+  tir: number;
+  cashFlows: { date: IsoDate; amount: Ars }[];
+}
+
+/** Alternativa con bono/letra a una caución del plan (o al excedente). */
+export interface BondAlternative {
+  suggestionId: string;             // la Suggestion (caución) que podría reemplazar
+  deadline: IsoDate;                // la letra tiene que vencer en o antes de esta fecha
+  amount: Ars;
+  bond: BondPoint;
+  simulation: BondSimulation;
+  caucionGainSameDays: Ars;         // lo que daría la caución del plan en el mismo plazo
+  extraGain: Ars;                   // simulation.gain − caucionGainSameDays
+  reasonText: string;
+}
+
+export interface BondsResponse {
+  asOf: IsoDateTime;                // hora del último ajuste de la curva
+  curveLabel: string;               // "Pesos · tasa fija · soberana"
+  allowedByPolicy: boolean;         // policy.allowedInstruments incluye "bono"
+  alternatives: BondAlternative[];
+  disclaimer: "estimación, no garantía";
+  note: string;                     // los bonos se muestran; la app no los opera
+}
+
+// ──────────────────────────── P2 · Chat "preguntale a tu tesorero" ────────────────────────────
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatRequest {
+  messages: ChatMessage[];          // historial completo, el último es del usuario
+}
+
+export interface ChatResponse {
+  reply: string;                    // markdown
+  toolCalls: { name: string; input: unknown }[]; // herramientas (de solo lectura) que usó
+  model: string;
+}

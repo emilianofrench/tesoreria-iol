@@ -121,6 +121,25 @@ el front la ejecuta con los endpoints de operaciones.
 
 ---
 
+## P2 · Bonos
+
+### `GET /api/bonds` → `BondsResponse`
+Usa la curva "Pesos · tasa fija · soberana" (`get_yield_curve`). Para cada caución del plan,
+busca la LECAP o BONCAP de mayor TIR que pague antes del pago que esa plata tiene que cubrir:
+para el excedente, antes del fin del horizonte. Una caución que cubre varios pagos lejanos
+se abre en una escalera de letras. Cada candidata se simula con `simulate_fixed_income_by_amount`
+y se compara con la caución al mismo plazo (`extraGain`), y la lista viene ordenada por `extraGain`.
+**Solo simula: la app no compra bonos** (`place_order` no está habilitado). 422 si no hay plan.
+
+## P2 · Chat "preguntale a tu tesorero"
+
+### `POST /api/chat`
+Body: `ChatRequest` (el historial completo; el último mensaje es del usuario) → `ChatResponse`.
+Claude responde usando solo estas herramientas de lectura: `ver_saldo_iol`, `ver_analisis`,
+`ver_plan`, `ver_tasa_caucion`, `simular_imprevisto` (calcula, no crea operaciones),
+`ver_alternativas_bonos` y `ver_operaciones`. **No puede operar.** `toolCalls` lista las que
+usó, para mostrarlas como chips en la UI. Sin `ANTHROPIC_API_KEY` devuelve 422 `MISSING_DATA`.
+
 ## Audit
 
 ### `GET /api/audit?limit=50` → `AuditEntry[]` (las más recientes primero)

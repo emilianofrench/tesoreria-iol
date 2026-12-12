@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import type { CaucionQuote, ValidationResult } from "@/lib/contracts";
 import type { IolAdapter } from "./adapter";
-import { normalizeAccessMode, normalizeBalance, normalizeCaucionQuote, normalizeFciFunds } from "./normalize";
+import { normalizeAccessMode, normalizeBalance, normalizeCaucionQuote, normalizeFciFunds, normalizeYieldCurve } from "./normalize";
+import { IolError } from "./errors";
 
 /**
  * Plan B (IOL_MOCK=true): misma interfaz, respuestas grabadas en data/fixtures/.
@@ -14,7 +15,8 @@ function fixture(name: string): unknown {
   return JSON.parse(fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf8")) as unknown;
 }
 
-const MOCK_TNA_BY_DAYS = (days: number) => 0.29 + Math.min(days, 30) * 0.001; // 29 %…32 % TNA
+// Curva simulada en línea con las LECAP reales del 11/12 (≈24-25 % TNA a 30 días).
+const MOCK_TNA_BY_DAYS = (days: number) => 0.23 + Math.min(days, 30) * 0.0007; // 23,1 %…25,1 % TNA
 const DAY = 86_400_000;
 const today = () => new Date(Date.now() - 3 * 3_600_000); // aprox. hora de Buenos Aires
 const addDays = (n: number) => new Date(today().getTime() + n * DAY).toISOString().slice(0, 10);
@@ -67,6 +69,21 @@ export const mockAdapter: IolAdapter = {
   },
   getActivities: async () => [],
   getOrderStatus: async (orderId) => ({ mock: true, order_id: orderId, status: "executed" }),
+  getYieldCurve: async (curveId) => normalizeYieldCurve(fixture(`get_yield_curve_${curveId}`)),
+  /** Reproduce la cuenta de IOL con la curva grabada: nominales = monto / precio; cobro = nominales × final/100. */
+  async simulateFixedIncome(ticker, amount) {
+    const curve = normalizeYieldCurve(fixture("get_yield_curve_ars-fija-soberana"));
+    const p = curve.points.find((x) => x.ticker === ticker);
+    if (!p || p.finalAmount === null) throw new IolError("IOL_REJECTED", `Mock: no hay datos para simular ${ticker}`);
+    const nominals = Math.floor(amount / (p.dirtyPrice / 100));
+    const invested = Math.round((nominals * p.dirtyPrice) / 100);
+    const total = Math.round((nominals * p.finalAmount) / 100);
+    return {
+      ticker, instrumentType: "BILL", settlementDate: curve.settlementDate ?? addDays(1), maturityDate: p.maturityDate,
+      amountInvested: invested, nominals, totalToCollect: total, gain: total - invested, gainPct: (total - invested) / invested, tir: p.tir,
+      cashFlows: [{ date: p.maturityDate, amount: total }],
+    };
+  },
 
   validateCaucion: async (a) => mockConfirmation("caucion", { ...a }),
   validateFciSubscription: async (a) => mockConfirmation("fci-suscripcion", { ...a }),

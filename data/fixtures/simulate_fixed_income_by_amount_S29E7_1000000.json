@@ -1,0 +1,38 @@
+{
+ "ticker": "S29E7",
+ "instrument_type": "BILL",
+ "payment_currency": "ARS",
+ "applied_exchange_rate": 1,
+ "price_source": "MARKET",
+ "settlement_date": "2026-12-14T00:00:00",
+ "maturity_date": "2027-01-29T00:00:00",
+ "calculation_date": "2026-12-12T13:23:04.737826-03:00",
+ "amount_invested": 999999.0528,
+ "amount_invested_ars": 999999.0528,
+ "clean_price_per100": 108.24,
+ "dirty_price_per100": 108.24,
+ "nominals": 923872,
+ "tir": 0.2822305535612768,
+ "tem": 0.02093284687880148,
+ "modified_duration": 0.09828762612951668,
+ "total_to_collect": 1031825.550579892,
+ "total_interest": 107953.55057989205,
+ "total_amortization": 923872,
+ "gain": 31826.497779892055,
+ "gain_pct": 0.03182652792597931,
+ "next_payment": {
+  "date": "2027-01-29T00:00:00",
+  "amount": 1031825.550579892
+ },
+ "cash_flows": [
+  {
+   "period_number": 1,
+   "date": "2027-01-29T00:00:00",
+   "opening_balance": 923872,
+   "interest": 107953.55057989205,
+   "amortization": 923872,
+   "cash_flow": 1031825.550579892,
+   "residual_balance": 0
+  }
+ ]
+}

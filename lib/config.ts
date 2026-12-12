@@ -28,7 +28,7 @@ export const config = {
   },
   /** TNA de referencia (decimal) cuando IOL devuelve rate: null. */
   get fallbackCaucionTna(): number {
-    return num("FALLBACK_CAUCION_TNA", 0.3);
+    return num("FALLBACK_CAUCION_TNA", 0.25);
   },
   get claudeModel(): string {
     return process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
