@@ -182,7 +182,7 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
       cheek.position.set(x, -0.18, 0.76);
       head.add(cheek);
     }
-    // Bigote de magnate: dos mechones tupidos y puntas enruladas hacia arriba
+    // Bigote de magnate: dos mechones tupidos
     const mustache = new THREE.Group();
     for (const s of [-1, 1]) {
       const lobe = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.24, 8, 16), stache);
@@ -190,13 +190,6 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
       lobe.rotation.y = s * 0.35;
       lobe.position.set(s * 0.2, -0.29, 0.9);
       mustache.add(lobe);
-      // Punta enrulada hacia arriba: arco que sale del mechón y sube hacia adentro
-      const curl = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.038, 10, 28, Math.PI * 1.25), stache);
-      curl.position.set(s * 0.47, -0.2, 0.9);
-      curl.rotation.y = s * 0.75;
-      curl.rotation.z = -Math.PI / 2; // el arco arranca abajo y sube por afuera
-      if (s < 0) curl.scale.x = -1;
-      mustache.add(curl);
     }
     head.add(mustache);
     const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 24), mouthMat);
