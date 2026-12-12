@@ -1,0 +1,134 @@
+import type { AccessModeValue, CaucionQuote, FciFund, IsoDate, ValidationResult } from "./normalize-types";
+import { rawAccessMode, rawBalance, rawCaucionQuote, rawFciFund, rawPortfolio, rawValidation, listOf } from "./raw";
+import type { BalanceArs, Portfolio, Position } from "./adapter";
+import { IolError } from "./errors";
+import type { z } from "zod";
+
+function parse<T extends z.ZodType>(schema: T, data: unknown, tool: string): z.infer<T> {
+  const r = schema.safeParse(data);
+  if (!r.success) {
+    throw new IolError("IOL_REJECTED", `Respuesta inesperada de ${tool}`, { data, issues: r.error.issues });
+  }
+  return r.data;
+}
+
+export const toIsoDate = (s: string): IsoDate => s.slice(0, 10);
+const round = (n: number) => Math.round(n);
+
+/** IOL puede informar la tasa en % (32.5) o decimal (0.325): normalizamos a decimal. */
+export function normalizeRate(rate: number | null): number | null {
+  if (rate === null) return null;
+  return rate > 1 ? rate / 100 : rate;
+}
+
+export function normalizeAccessMode(data: unknown): AccessModeValue {
+  const { mode } = parse(rawAccessMode, data, "get_access_mode");
+  const m = mode.toLowerCase();
+  if (m.includes("auto")) return "automatic";
+  if (m.includes("confirm")) return "confirm";
+  if (m.includes("read") || m.includes("lectura")) return "read_only";
+  return "unknown";
+}
+
+export function normalizeBalance(data: unknown): BalanceArs {
+  const b = parse(rawBalance, data, "get_balance").arg_ars;
+  return {
+    t0: round(b.available.t0),
+    t1: round(b.available.t1),
+    t2: round(b.available.t2),
+    t3: round(b.available.t3),
+    availableForWithdrawal: round(b.available_for_withdrawal),
+  };
+}
+
+export function normalizeCaucionQuote(data: unknown): CaucionQuote {
+  const q = parse(rawCaucionQuote, data, "get_caucion_rate");
+  return { days: q.days, dueDate: toIsoDate(q.due_date), tna: normalizeRate(q.rate), minAmount: round(q.min_amount) };
+}
+
+export function normalizeCaucionQuotes(data: unknown): CaucionQuote[] {
+  return parse(listOf(rawCaucionQuote), data, "get_caucion_rates").map((q) => ({
+    days: q.days,
+    dueDate: toIsoDate(q.due_date),
+    tna: normalizeRate(q.rate),
+    minAmount: round(q.min_amount),
+  }));
+}
+
+const FCI_TYPES = ["plazo_fijo_pesos", "renta_fija_pesos", "renta_fija_dolares", "renta_mixta_pesos", "renta_variable_pesos"] as const;
+
+export function normalizeFciFunds(data: unknown): FciFund[] {
+  return parse(listOf(rawFciFund), data, "get_fci_funds").flatMap((f) => {
+    const fciType = FCI_TYPES.find((t) => t === f.fciType);
+    if (!fciType) return [];
+    return [{
+      asset: f.asset,
+      description: f.description,
+      fciType,
+      currency: f.currency === "USD" ? "USD" : "ARS",
+      operable: f.operable,
+    } satisfies FciFund];
+  });
+}
+
+export function normalizePortfolio(data: unknown): Portfolio {
+  const p = parse(rawPortfolio, data, "get_portfolio");
+  const positions: Position[] = (p.positions ?? []).flatMap((pos) => {
+    const asset = pos.symbol ?? pos.asset ?? pos.ticker;
+    if (!asset) return [];
+    const quantity = pos.quantity ?? 0;
+    const valuation = pos.valuation ?? null;
+    const unitPrice = pos.last_price ?? pos.price ?? (valuation !== null && quantity > 0 ? valuation / quantity : null);
+    return [{ asset, description: pos.description ?? undefined, quantity, valuation: valuation === null ? null : round(valuation), unitPrice }];
+  });
+  return { totalValuation: round(p.total_valuation ?? 0), positions, raw: data };
+}
+
+/** Busca un número por varios nombres posibles (el formato de costos no está publicado). */
+function pickNumber(obj: Record<string, unknown>, keys: string[]): number | undefined {
+  for (const k of keys) {
+    const v = obj[k];
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+  }
+  return undefined;
+}
+function pickString(obj: Record<string, unknown>, keys: string[]): string | undefined {
+  for (const k of keys) {
+    const v = obj[k];
+    if (typeof v === "string" && v) return v;
+  }
+  return undefined;
+}
+
+export function normalizeValidation(data: unknown, tool: string): ValidationResult {
+  const v = parse(rawValidation, data, tool);
+  const obj = v as Record<string, unknown>;
+  if (v.requires_ddjj) {
+    throw new IolError("REQUIRES_DDJJ", "Esta operación requiere aceptar una declaración jurada en IOL.", {
+      ddjjUrl: v.ddjj_url ?? null,
+      raw: data,
+    });
+  }
+  const fees = pickNumber(obj, ["fees", "total_fees", "commission", "commissions", "costs", "total_costs"]);
+  const netAmount = pickNumber(obj, ["net_amount", "net", "total_amount", "amount_to_settle"]);
+  const settlement = pickString(obj, ["settlement_date", "settlement", "liquidation_date", "due_date"]);
+  const common = {
+    fees: fees === undefined ? undefined : round(fees),
+    netAmount: netAmount === undefined ? undefined : round(netAmount),
+    settlementDate: settlement ? toIsoDate(settlement) : undefined,
+    raw: data,
+  };
+  if (v.confirmation_url) {
+    return { flow: "confirmation", confirmationUrl: v.confirmation_url, expiresAt: v.expires_at ?? undefined, ...common };
+  }
+  if (v.validation_id !== undefined && v.validation_id !== null) {
+    return { flow: "standard", validationId: String(v.validation_id), ...common };
+  }
+  throw new IolError("IOL_REJECTED", `${tool} no devolvió validation_id ni confirmation_url`, data);
+}
+
+export function extractOrderId(data: unknown): number | undefined {
+  if (!data || typeof data !== "object") return undefined;
+  const n = pickNumber(data as Record<string, unknown>, ["order_id", "transaction_id", "id", "operation_id"]);
+  return n === undefined ? undefined : Math.trunc(n);
+}

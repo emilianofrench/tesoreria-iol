@@ -1,0 +1,83 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { CaucionQuote, ValidationResult } from "@/lib/contracts";
+import type { IolAdapter } from "./adapter";
+import { normalizeAccessMode, normalizeBalance, normalizeCaucionQuote, normalizeFciFunds } from "./normalize";
+
+/**
+ * Plan B (IOL_MOCK=true): misma interfaz, respuestas grabadas en data/fixtures/.
+ * Si el fixture trae rate: null (mercado cerrado), el mock simula una curva plausible
+ * marcada como tal, para que la demo muestre tasas. MOCK_BALANCE_T0 pisa el saldo.
+ */
+const FIXTURES = path.join(process.cwd(), "data", "fixtures");
+function fixture(name: string): unknown {
+  return JSON.parse(fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf8")) as unknown;
+}
+
+const MOCK_TNA_BY_DAYS = (days: number) => 0.29 + Math.min(days, 30) * 0.001; // 29 %…32 % TNA
+const DAY = 86_400_000;
+const today = () => new Date(Date.now() - 3 * 3_600_000); // aprox. hora de Buenos Aires
+const addDays = (n: number) => new Date(today().getTime() + n * DAY).toISOString().slice(0, 10);
+const in15m = () => new Date(Date.now() + 15 * 60_000).toISOString();
+
+function mockQuote(days: number): CaucionQuote {
+  const base = normalizeCaucionQuote(fixture("get_caucion_rate_7"));
+  return { days, dueDate: addDays(days), tna: MOCK_TNA_BY_DAYS(days), minAmount: base.minAmount };
+}
+
+function mockConfirmation(kind: string, params: Record<string, unknown>): ValidationResult {
+  const id = Math.random().toString(36).slice(2, 10);
+  return {
+    flow: "confirmation",
+    confirmationUrl: `https://mock.tesorero.local/confirmar/${kind}/${id}`,
+    expiresAt: in15m(),
+    fees: 0,
+    settlementDate: addDays(0),
+    raw: { mock: true, kind, params },
+  };
+}
+
+let mockFciQuantity = 0; // cuotapartes "suscriptas" en esta sesión del mock
+const MOCK_FCI_UNIT_PRICE = 100;
+
+export const mockAdapter: IolAdapter = {
+  mock: true,
+  async getStatus() {
+    return { connected: true, mock: true, accessMode: normalizeAccessMode({ mode: "confirm" }), balance: await this.getBalance() };
+  },
+  async getBalance() {
+    const b = normalizeBalance(fixture("get_balance"));
+    const override = Number(process.env.MOCK_BALANCE_T0);
+    return Number.isFinite(override) && override > 0 ? { ...b, t0: override, availableForWithdrawal: override } : b;
+  },
+  async getPortfolio() {
+    return {
+      totalValuation: mockFciQuantity * MOCK_FCI_UNIT_PRICE,
+      positions: mockFciQuantity > 0
+        ? [{ asset: process.env.MOCK_FCI_ASSET || "PRCPPEB", quantity: mockFciQuantity, valuation: mockFciQuantity * MOCK_FCI_UNIT_PRICE, unitPrice: MOCK_FCI_UNIT_PRICE }]
+        : [],
+      raw: { mock: true },
+    };
+  },
+  getCaucionQuote: async (days) => mockQuote(days),
+  getCaucionQuotesNext3: async () => [1, 2, 3].map(mockQuote),
+  getFciFunds: async (type) => {
+    const funds = normalizeFciFunds(fixture("get_fci_funds_plazo_fijo_pesos"));
+    return type && type !== "plazo_fijo_pesos" ? [] : funds;
+  },
+  getActivities: async () => [],
+  getOrderStatus: async (orderId) => ({ mock: true, order_id: orderId, status: "executed" }),
+
+  validateCaucion: async (a) => mockConfirmation("caucion", { ...a }),
+  validateFciSubscription: async (a) => mockConfirmation("fci-suscripcion", { ...a }),
+  validateFciRedemption: async (a) => mockConfirmation("fci-rescate", { ...a }),
+  placeCaucion: async (a) => ({ orderId: Date.now() % 1e9, raw: { mock: true, ...a } }),
+  subscribeFci: async (a) => {
+    mockFciQuantity += a.amount / MOCK_FCI_UNIT_PRICE;
+    return { orderId: Date.now() % 1e9, raw: { mock: true, ...a } };
+  },
+  redeemFci: async (a) => {
+    mockFciQuantity = a.isTotal ? 0 : Math.max(0, mockFciQuantity - (a.quantity ?? 0));
+    return { orderId: Date.now() % 1e9, raw: { mock: true, ...a } };
+  },
+};

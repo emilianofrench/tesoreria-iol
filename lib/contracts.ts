@@ -1,0 +1,324 @@
+/**
+ * CONTRATO COMPARTIDO front ↔ back. Fuente de verdad.
+ * Se copia tal cual a `lib/contracts.ts` (tarea B-0). Si se cambia, se cambia acá primero.
+ *
+ * Convenciones:
+ *  - Montos: pesos ENTEROS (number, sin decimales). `Ars` es solo un alias para documentar.
+ *  - Fechas: ISO `YYYY-MM-DD` (`IsoDate`), zona America/Argentina/Buenos_Aires.
+ *  - Tasas: TNA como decimal (0.32 = 32 %). `null` = IOL no informó tasa (mercado cerrado).
+ *  - Ningún número lo calcula el LLM. Los textos de Claude van en campos `explanation`.
+ */
+
+export type Ars = number;
+export type IsoDate = string;
+export type IsoDateTime = string;
+
+// ───────────────────────────── Errores ─────────────────────────────
+
+export type ApiErrorCode =
+  | "VALIDATION"          // input inválido (archivo, formulario)
+  | "IOL_UNAUTHORIZED"    // token vencido → repetir el flujo OAuth
+  | "IOL_UNAVAILABLE"     // MCP caído o timeout
+  | "IOL_REJECTED"        // IOL rechazó la validación/operación (ver message)
+  | "OVER_LIMIT"          // monto > MAX_OPERATION_ARS o > tope de la política
+  | "BELOW_MINIMUM"       // monto < mínimo de IOL (caución: min_amount)
+  | "REQUIRES_DDJJ"       // la operación pide declaración jurada: se frena
+  | "NOT_FOUND"
+  | "MISSING_DATA";       // falta onboarding / calendario para calcular
+
+export interface ApiError {
+  error: { code: ApiErrorCode; message: string; details?: unknown };
+}
+
+// ──────────────────────────── 1. Onboarding ────────────────────────────
+
+export type Instrument = "efectivo" | "caucion" | "fci_mm" | "fci_rf" | "bono";
+
+export interface CompanyProfile {
+  name: string;               // "Distribuidora del Sur SRL"
+  cuit?: string;
+  sector?: string;            // rubro, texto libre
+  declaredCash: Ars;          // caja fuera de IOL (banco). Saldo inicial = IOL T0 + esto
+}
+
+export interface TreasuryPolicy {
+  cushionDays: number;              // colchón en días de gasto (ej. 45 = 1,5 meses)
+  allowedInstruments: Instrument[]; // "efectivo" siempre se permite implícitamente
+  maxCaucionDays: number;           // plazo máximo de caución (1..120)
+  maxPerOperation: Ars;             // tope de la política; el server aplica min(esto, MAX_OPERATION_ARS)
+  fciMoneyMarketAsset?: string;     // ej. "PRCPPEB"; elegido de GET /api/market
+  fciEstimatedTna: number;          // TNA estimada para proyectar el FCI (ej. 0.28)
+  scenarioMargin: number;           // ± para los escenarios (ej. 0.05 = ±5 pp)
+}
+
+export interface Onboarding {
+  company: CompanyProfile;
+  policy: TreasuryPolicy;
+  completedAt: IsoDateTime;
+}
+
+// ──────────────────────────── 2. Carga de datos ────────────────────────────
+
+export type FlowType = "ingreso" | "egreso";
+export type Recurrence = "unica" | "mensual" | "quincenal";
+
+/** Una fila del calendario tal como la cargó el usuario. */
+export interface CalendarRow {
+  rowNumber: number;          // número de fila en el archivo (1 = primera fila de datos)
+  fecha: IsoDate;
+  concepto: string;
+  monto: Ars;                 // siempre positivo; el signo lo da `tipo`
+  tipo: FlowType;
+  recurrencia: Recurrence;
+}
+
+/** Una ocurrencia concreta dentro del horizonte (recurrencias ya expandidas). */
+export interface CashEvent {
+  id: string;                 // `${rowNumber}-${fecha}`
+  sourceRow: number;
+  date: IsoDate;              // fecha original del calendario
+  businessDate: IsoDate;      // corrida al día hábil anterior si cae en feriado o fin de semana (egresos) o al siguiente (ingresos)
+  concept: string;
+  amount: Ars;                // positivo
+  type: FlowType;
+}
+
+export interface RowError {
+  rowNumber: number;
+  column?: string;
+  message: string;            // en castellano, para mostrar tal cual
+}
+
+export interface CalendarUploadResult {
+  rows: CalendarRow[];
+  errors: RowError[];         // si hay errores, no se guarda nada
+  saved: boolean;
+}
+
+/** Flujo de caja mensual (flujo.xlsx), una fila por mes. */
+export interface MonthlyFlowRow {
+  mes: string;                // "2026-07"
+  ingresos: Ars;
+  gastos: Record<string, Ars>; // { sueldos, proveedores, impuestos, alquiler, otros, ... }
+}
+
+export type CanonicalColumn =
+  | "mes" | "ingresos" | "sueldos" | "proveedores" | "impuestos" | "alquiler" | "otros" | "ignorar";
+
+/** Si las columnas no coinciden, Claude propone el mapeo y el usuario lo confirma. */
+export interface ColumnMappingProposal {
+  sourceColumns: string[];
+  mapping: Record<string, CanonicalColumn>; // columna del archivo → columna canónica
+  confidence: Record<string, number>;       // 0..1, para resaltar dudas en la UI
+}
+
+export interface FlowUploadResult {
+  status: "ok" | "needs_mapping" | "error";
+  rows?: MonthlyFlowRow[];
+  proposal?: ColumnMappingProposal;         // cuando status = needs_mapping
+  uploadId?: string;                        // para confirmar el mapeo
+  errors: RowError[];
+  saved: boolean;
+}
+
+// ──────────────────────────── 3. Detección de flujos ────────────────────────────
+
+export interface DailyBalance {
+  date: IsoDate;
+  isBusinessDay: boolean;
+  inflow: Ars;
+  outflow: Ars;
+  balance: Ars;               // saldo proyectado al cierre del día SIN invertir nada
+}
+
+export interface CategorySummary {
+  category: string;           // "sueldos", "Proveedores", ...
+  type: FlowType;
+  monthlyAverage: Ars;
+  share: number;              // 0..1 sobre el total del tipo
+}
+
+export interface Analysis {
+  asOf: IsoDate;
+  horizonDays: number;              // 90
+  startingBalance: Ars;             // saldo T0 en ARS (IOL) + caja declarada
+  dailyAverageSpend: Ars;           // gasto diario promedio (flujo.xlsx; si no hay, el calendario)
+  events: CashEvent[];              // todos los eventos expandidos, ordenados
+  daily: DailyBalance[];
+  categories: CategorySummary[];
+  totals: { inflows: Ars; outflows: Ars; net: Ars };
+  minBalance: { date: IsoDate; amount: Ars }; // el peor día
+  shortfalls: { date: IsoDate; amount: Ars }[]; // días con saldo < 0 (si los hay)
+  bigOutflows: CashEvent[];         // egresos > 20 % del gasto mensual (aguinaldo, sueldos...)
+}
+
+// ──────────────────────────── 4. Mercado IOL ────────────────────────────
+
+export interface CaucionQuote {
+  days: number;
+  dueDate: IsoDate;
+  tna: number | null;         // null = IOL no informó tasa
+  minAmount: Ars;             // IOL: 100000 al 12/12
+}
+
+export interface FciFund {
+  asset: string;              // "PRCPPEB"
+  description: string;
+  fciType: "plazo_fijo_pesos" | "renta_fija_pesos" | "renta_fija_dolares" | "renta_mixta_pesos" | "renta_variable_pesos";
+  currency: "ARS" | "USD";
+  operable: boolean;
+}
+
+export interface MarketSnapshot {
+  fetchedAt: IsoDateTime;
+  caucion: CaucionQuote[];    // plazos consultados: 1, 7, 14, 30 y maxCaucionDays
+  fallbackTna: number;        // FALLBACK_CAUCION_TNA, se usa cuando tna === null
+  fci: FciFund[];
+}
+
+export interface IolStatus {
+  connected: boolean;
+  mock: boolean;                                      // IOL_MOCK=true
+  accessMode: "automatic" | "confirm" | "read_only" | "unknown"; // se normaliza lo que devuelva get_access_mode
+  balance?: { t0: Ars; t1: Ars; t2: Ars; t3: Ars; availableForWithdrawal: Ars };
+  error?: { code: ApiErrorCode; message: string };
+}
+
+// ──────────────────────────── 5. Plan y sugerencias ────────────────────────────
+
+export type Layer = "liquidez" | "reserva" | "excedente";
+
+export type ReasonCode =
+  | "CUSHION"                 // colchón de N días
+  | "COVERS_PAYMENT"          // caución que vence antes de un egreso
+  | "SURPLUS"                 // excedente a 90 días
+  | "BELOW_IOL_MINIMUM"       // no se cauciona: monto < mínimo IOL → queda en FCI/efectivo
+  | "INSTRUMENT_NOT_ALLOWED"  // la política no permite el instrumento ideal
+  | "SPLIT_BY_LIMIT";         // partida en varias operaciones por el tope
+
+export interface Suggestion {
+  id: string;
+  layer: Layer;
+  instrument: Instrument;
+  amount: Ars;
+  startDate: IsoDate;               // cuándo se coloca
+  endDate?: IsoDate;                // vencimiento (caución) o fecha estimada de rescate
+  days?: number;
+  tna: number | null;
+  tnaSource: "iol" | "fallback" | "estimada";
+  estimatedInterest: Ars;           // con la tna usada; 0 si es efectivo
+  covers: string[];                 // ids de CashEvent que cubre
+  reason: ReasonCode;
+  reasonText: string;               // texto determinístico armado por el motor (no LLM)
+  operationId?: string;             // si es ejecutable hoy → ProposedOperation.id
+}
+
+export interface ProjectionPoint {
+  months: 3 | 6 | 12;
+  pessimistic: Ars;
+  base: Ars;
+  optimistic: Ars;
+}
+
+export interface Plan {
+  id: string;
+  createdAt: IsoDateTime;
+  asOf: IsoDate;
+  coveredDays: number;              // "días de gastos cubiertos" (número grande en /plan)
+  layers: Record<Layer, Ars>;       // barra apilada
+  suggestions: Suggestion[];        // ordenadas por startDate
+  ladder: Suggestion[];             // subconjunto de cauciones (escalera, Gantt)
+  payments: CashEvent[];            // egresos que se marcan en el Gantt
+  projection: ProjectionPoint[];
+  projectionDisclaimer: "estimación, no garantía";
+  warnings: string[];               // ej. "Tasas de referencia: el mercado está cerrado"
+  operations: ProposedOperation[];  // lo ejecutable hoy (va a /operar)
+}
+
+// ──────────────────────────── 6. Operaciones ────────────────────────────
+
+export type OperationKind = "caucion" | "fci_subscription" | "fci_redemption";
+
+export type OperationStatus =
+  | "proposed"     // salió del plan / guardián
+  | "validated"    // validate_* OK (automatic: hay validationId)
+  | "awaiting_confirmation" // hay confirmationUrl: el usuario tiene que abrirlo
+  | "sent"         // place_*/subscribe/redeem llamado (solo en modo automatic)
+  | "executed"     // verificado en get_activities / get_order_status
+  | "rejected"
+  | "expired";     // venció el link
+
+export interface ProposedOperation {
+  id: string;
+  kind: OperationKind;
+  amount?: Ars;                     // caución y suscripción
+  days?: number;                    // caución
+  asset?: string;                   // FCI
+  quantity?: number;                // rescate parcial (cuotapartes)
+  isTotal?: boolean;                // rescate total
+  source: "plan" | "guardian";
+  suggestionId?: string;
+  status: OperationStatus;
+  validation?: ValidationResult;
+  confirmation?: { url: string; expiresAt: IsoDateTime };
+  iolTransactionId?: number;        // de get_activities, para get_order_status
+  history: { at: IsoDateTime; status: OperationStatus; note?: string }[];
+}
+
+export interface ValidationResult {
+  flow: "standard" | "confirmation";
+  validationId?: string;            // flow = standard
+  confirmationUrl?: string;         // flow = confirmation
+  expiresAt?: IsoDateTime;
+  /** Lo que IOL informe de costos/liquidación. El shape exacto se completa en iol-tools.md. */
+  fees?: Ars;
+  settlementDate?: IsoDate;
+  netAmount?: Ars;
+  raw: unknown;                     // respuesta completa de IOL, para mostrar/debug
+}
+
+// ──────────────────────────── 7. Guardián ────────────────────────────
+
+export interface GuardianRequest {
+  amount: Ars;
+  date: IsoDate;
+  concept?: string;
+}
+
+export interface GuardianAction {
+  order: number;                    // 1 = más barata
+  source: "efectivo_t0" | "fci_rescate" | "excedente_libre";
+  amount: Ars;
+  availableOn: IsoDate;             // cuándo llega la plata (liquidación)
+  arrivesInTime: boolean;
+  cost: Ars;                        // interés que se deja de ganar
+  operationId?: string;             // rescate ejecutable
+}
+
+export interface GuardianResult {
+  covered: boolean;
+  shortfall: Ars;                   // 0 si alcanza
+  actions: GuardianAction[];
+  newMinBalance: { date: IsoDate; amount: Ars };
+  untouchedCauciones: string[];     // ids de Suggestion: nunca se rompe una caución
+  message: string;                  // determinístico
+}
+
+// ──────────────────────────── 8. Explicación (Claude) ────────────────────────────
+
+export interface ExplainResponse {
+  planId: string;
+  explanation: string;              // markdown corto; no puede introducir números nuevos
+  model: string;
+}
+
+// ──────────────────────────── Audit log ────────────────────────────
+
+export interface AuditEntry {
+  at: IsoDateTime;
+  action: "propose" | "validate" | "send" | "status" | "guardian" | "upload" | "policy";
+  operationId?: string;
+  params: unknown;
+  response: unknown;
+  reason: string;
+}

@@ -1,0 +1,33 @@
+import type { Ars } from "@/lib/contracts";
+
+/** Configuración del servidor. Nunca importar desde componentes de cliente. */
+function num(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) throw new Error(`Variable ${name} inválida: ${raw}`);
+  return n;
+}
+
+export const config = {
+  get iolUrl(): string {
+    return process.env.IOL_MCP_URL || "https://mcp.invertironline.com";
+  },
+  get iolToken(): string | undefined {
+    return process.env.IOL_MCP_TOKEN || undefined;
+  },
+  get iolMock(): boolean {
+    return process.env.IOL_MOCK === "true";
+  },
+  /** Tope duro por operación (servidor). */
+  get maxOperationArs(): Ars {
+    return num("MAX_OPERATION_ARS", 50_000);
+  },
+  /** TNA de referencia (decimal) cuando IOL devuelve rate: null. */
+  get fallbackCaucionTna(): number {
+    return num("FALLBACK_CAUCION_TNA", 0.3);
+  },
+  get claudeModel(): string {
+    return process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
+  },
+};
