@@ -10,7 +10,7 @@ export function Brand({ onClick, compact = false }: { onClick?: () => void; comp
       <span className="leading-tight">
         <span className="text-silver-gradient block text-sm font-semibold tracking-wide">Tesorero</span>
         <span className={compact ? "hidden text-[10px] uppercase tracking-[0.18em] text-silver sm:block" : "block text-[10px] uppercase tracking-[0.18em] text-silver"}>
-          Premium · PyMEs
+          Premium · Empresas
         </span>
       </span>
     </Link>

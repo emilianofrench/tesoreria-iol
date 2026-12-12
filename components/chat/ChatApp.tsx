@@ -206,7 +206,7 @@ export function ChatApp() {
 
   const useExampleCompany = () =>
     work(async () => {
-      userSays("Usar la PyME de ejemplo");
+      userSays("Usar la empresa de ejemplo");
       const defaults = await api.getOnboardingDefaults({ silent: true });
       const res = await api.saveOnboarding(
         {
@@ -506,7 +506,7 @@ export function ChatApp() {
   const stageChips: Chip[] =
     stage === "onboarding"
       ? [
-          { label: "Usar la PyME de ejemplo", run: useExampleCompany, primary: true },
+          { label: "Usar la empresa de ejemplo", run: useExampleCompany, primary: true },
           { label: "Configurar mi empresa", run: () => configure("Configurar mi empresa") },
           { label: "¿Qué hacés vos?", run: whatDoYouDo },
         ]

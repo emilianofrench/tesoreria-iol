@@ -10,7 +10,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Tesorero IOL",
-  description: "Tesorero con IA para PyMEs, conectado a IOL Inversiones.",
+  description: "Tesorero con IA para empresas, conectado a IOL Inversiones.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

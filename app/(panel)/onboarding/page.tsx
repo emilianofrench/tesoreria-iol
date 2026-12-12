@@ -126,7 +126,7 @@ export default function OnboardingPage() {
               variant="ghost"
               onClick={() => setCompany({ name: "Distribuidora del Sur SRL", sector: "Distribución mayorista", declaredCash: 120_000_000 })}
             >
-              Completar con la PyME de ejemplo
+              Completar con la empresa de ejemplo
             </Button>
             <Button disabled={!companyValid} onClick={() => setStep(1)}>
               Siguiente
