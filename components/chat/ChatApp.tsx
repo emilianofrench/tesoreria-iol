@@ -157,7 +157,7 @@ export function ChatApp() {
       if (!ob) {
         setStage("onboarding");
         say(
-          `¡Hola! Soy tu tesorero. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación. Para empezar, contame de tu empresa.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
+          `¡Hola! Soy **Ioly**, tu tesorerIA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación. Para empezar, contame de tu empresa.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
         );
       } else if (!cal || cal.rows.length === 0) {
         setStage("datos");
@@ -611,7 +611,8 @@ export function ChatApp() {
           <div className="pointer-events-none absolute -bottom-24 left-1/2 size-[420px] -translate-x-1/2 rounded-full bg-silver/10 blur-3xl" />
           <TreasurerAvatar mood={mood} className="h-44 w-44 [mask-image:linear-gradient(to_bottom,black_88%,transparent)] sm:h-56 sm:w-56 lg:h-[440px] lg:w-full" />
           <div className="pr-5 text-white lg:pr-0 lg:pb-6 lg:text-center">
-            <p className="text-silver-gradient text-lg font-semibold tracking-wide">Tu tesorero</p>
+            <p className="text-silver-gradient text-lg font-semibold tracking-wide">Ioly</p>
+            <p className="text-xs tracking-wide text-silver">Tu tesorer<span className="font-semibold text-iol">IA</span></p>
             <div className="premium-hairline mx-auto my-1.5 hidden h-px w-24 lg:block" />
             <p className="flex items-center gap-1.5 text-sm text-white/70 lg:justify-center">
               <span className={cn("size-2 rounded-full", mood === "idle" ? "bg-emerald-400" : "animate-pulse bg-amber-300")} />
@@ -653,7 +654,7 @@ export function ChatApp() {
             )}
             {busy && (
               <div className="flex items-center gap-2 text-sm text-ink-muted">
-                <Spinner /> Tu tesorero está calculando…
+                <Spinner /> Ioly está calculando…
               </div>
             )}
           </div>
@@ -683,7 +684,7 @@ export function ChatApp() {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={stage === "listo" ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?" : "Escribile a tu tesorero…"}
+                placeholder={stage === "listo" ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?" : "Escribile a Ioly…"}
                 className="h-11 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
               />
               <Button type="submit" size="lg" disabled={!input.trim() || busy} className="h-11">

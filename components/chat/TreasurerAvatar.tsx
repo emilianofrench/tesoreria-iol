@@ -263,5 +263,5 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
     };
   }, []);
 
-  return <div ref={host} className={className} aria-label="Tu tesorero" role="img" />;
+  return <div ref={host} className={className} aria-label="Ioly, tu tesorerIA" role="img" />;
 }
