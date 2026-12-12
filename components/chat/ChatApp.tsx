@@ -9,6 +9,7 @@ import { Markdown } from "@/components/app/Markdown";
 import { MappingModal } from "@/components/app/MappingModal";
 import { OperationsPanel } from "@/components/app/OperationsPanel";
 import { IolStatusPill } from "@/components/layout/IolStatusPill";
+import { Icon, type IconName } from "@/components/layout/icons";
 import { Badge, Button, Spinner } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { ApiClientError, errorMessage } from "@/lib/api-errors";
@@ -63,7 +64,46 @@ interface Chip {
   label: string;
   run: () => void | Promise<void>;
   primary?: boolean;
+  /** Va detrás de "Más opciones". */
+  more?: boolean;
 }
+
+type ChipTone = "act" | "ask" | "warn" | "set";
+/** Ícono y familia de color de cada botón (por etiqueta). */
+const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
+  "Conectar con IOL": ["plug", "act"],
+  "Desconectar IOL": ["plug", "set"],
+  "Usar la empresa de ejemplo": ["sparkle", "act"],
+  "Configurar mi empresa": ["building", "set"],
+  "¿Qué hacés vos?": ["help", "ask"],
+  "Usar datos de ejemplo": ["sparkle", "act"],
+  "Subir calendario": ["upload", "set"],
+  "Subir flujo de caja": ["upload", "set"],
+  "Probar columnas con otros nombres": ["file", "set"],
+  "Armar el plan": ["layers", "act"],
+  "Ver el análisis": ["chart", "ask"],
+  "Operaciones de hoy": ["play", "act"],
+  "¿Cómo estoy?": ["shield", "ask"],
+  "Tengo un pago imprevisto": ["alert", "warn"],
+  "Comparar planes": ["scale", "ask"],
+  "Escalera de cauciones": ["stairs", "ask"],
+  "¿Cuánto voy a ganar?": ["coins", "ask"],
+  "Letras vs. caución": ["exchange", "ask"],
+  "Explicame el plan": ["chat", "ask"],
+  "Cambiar mis preferencias": ["sliders", "set"],
+  "Cambiar mi política": ["sliders", "set"],
+  "Recalcular plan": ["refresh", "set"],
+  Cancelar: ["x", "set"],
+};
+const TONE_ICON: Record<ChipTone, string> = {
+  act: "bg-emerald-100 text-emerald-700",
+  ask: "bg-[#ececff] text-[#5b5bd6]",
+  warn: "bg-amber-100 text-amber-700",
+  set: "bg-canvas text-ink-muted",
+};
+
+/** Tarjetas que esperan que el usuario las complete: mientras sean el último mensaje, el chat queda en pausa. */
+const INTERACTIVE: CardSpec["kind"][] = ["companyForm", "preferences", "compare", "guardianForm", "mapping"];
 
 const TOOL_LABEL: Record<string, string> = {
   ver_saldo_iol: "consultó el saldo en IOL",
@@ -83,6 +123,7 @@ export function ChatApp() {
   const [speakingId, setSpeakingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [input, setInput] = useState("");
+  const [showMore, setShowMore] = useState(false);
   const [mapping, setMapping] = useState<FlowUploadResult | null>(null);
   const [iol, setIol] = useState<IolStatus | null>(null);
   const onboarding = useRef<Onboarding | null>(null);
@@ -501,7 +542,7 @@ export function ChatApp() {
   const iolChips: Chip[] = needsIol
     ? [{ label: "Conectar con IOL", run: connectIol, primary: true }]
     : iol?.auth === "oauth"
-      ? [{ label: "Desconectar IOL", run: disconnectIol }]
+      ? [{ label: "Desconectar IOL", run: disconnectIol, more: true }]
       : [];
 
   const stageChips: Chip[] =
@@ -509,42 +550,53 @@ export function ChatApp() {
       ? [
           { label: "Usar la empresa de ejemplo", run: useExampleCompany, primary: true },
           { label: "Configurar mi empresa", run: () => configure("Configurar mi empresa") },
-          { label: "¿Qué hacés vos?", run: whatDoYouDo },
+          { label: "¿Qué hacés vos?", run: whatDoYouDo, more: true },
         ]
       : stage === "datos"
         ? [
             { label: "Usar datos de ejemplo", run: useSampleData, primary: true },
             { label: "Subir calendario", run: () => calendarInput.current?.click() },
-            { label: "Subir flujo de caja", run: () => flowInput.current?.click() },
-            { label: "Probar columnas con otros nombres", run: weirdColumns },
+            { label: "Subir flujo de caja", run: () => flowInput.current?.click(), more: true },
+            { label: "Probar columnas con otros nombres", run: weirdColumns, more: true },
           ]
         : stage === "plan"
           ? [
               { label: "Armar el plan", run: () => askPreferences(), primary: true },
               { label: "Ver el análisis", run: () => showAnalysis() },
-              { label: "Subir flujo de caja", run: () => flowInput.current?.click() },
-              { label: "Probar columnas con otros nombres", run: weirdColumns },
+              { label: "Subir flujo de caja", run: () => flowInput.current?.click(), more: true },
+              { label: "Probar columnas con otros nombres", run: weirdColumns, more: true },
             ]
           : stage === "listo"
             ? [
-                { label: "¿Cómo estoy?", run: () => summary() },
                 { label: "Operaciones de hoy", run: () => operations(), primary: true },
+                { label: "¿Cómo estoy?", run: () => summary() },
                 { label: "Tengo un pago imprevisto", run: () => guardianAsk() },
-                { label: "Escalera de cauciones", run: () => ladder() },
                 { label: "Comparar planes", run: () => compare("Comparar planes") },
-                { label: "¿Cuánto voy a ganar?", run: () => projection() },
-                { label: "Letras vs. caución", run: () => bonds() },
-                { label: "Explicame el plan", run: () => explain() },
-                { label: "Ver el análisis", run: () => showAnalysis() },
-                { label: "Cambiar mis preferencias", run: () => askPreferences("Cambiar mis preferencias") },
-                { label: "Cambiar mi política", run: () => configure("Cambiar mi política") },
-                { label: "Recalcular plan", run: () => buildPlan("Recalcular plan") },
+                { label: "Escalera de cauciones", run: () => ladder(), more: true },
+                { label: "¿Cuánto voy a ganar?", run: () => projection(), more: true },
+                { label: "Letras vs. caución", run: () => bonds(), more: true },
+                { label: "Explicame el plan", run: () => explain(), more: true },
+                { label: "Ver el análisis", run: () => showAnalysis(), more: true },
+                { label: "Cambiar mis preferencias", run: () => askPreferences("Cambiar mis preferencias"), more: true },
+                { label: "Cambiar mi política", run: () => configure("Cambiar mi política"), more: true },
+                { label: "Recalcular plan", run: () => buildPlan("Recalcular plan"), more: true },
               ]
             : [];
 
   const chips: Chip[] = needsIol
     ? [...iolChips, ...stageChips.map((c) => ({ ...c, primary: false }))]
     : [...stageChips, ...iolChips];
+
+  const last = msgs[msgs.length - 1];
+  const awaiting = !busy && last?.role === "assistant" && !!last.card && INTERACTIVE.includes(last.card.kind);
+  const cancelCard = () => {
+    userSays("Cancelar");
+    say("Listo, lo dejamos ahí. ¿Qué querés hacer?");
+  };
+  const visibleChips = awaiting
+    ? [{ label: "Cancelar", run: cancelCard }]
+    : chips.filter((c) => showMore || !c.more);
+  const hiddenCount = awaiting ? 0 : chips.filter((c) => c.more).length;
 
   const mood: AvatarMood = busy ? "thinking" : speakingId !== null ? "talking" : "idle";
 
@@ -666,32 +718,62 @@ export function ChatApp() {
 
         <div className="border-t border-line bg-white/80 backdrop-blur">
           <div className="mx-auto max-w-3xl px-4 pt-3 pb-2 sm:px-6">
-            {chips.length > 0 && (
+            {visibleChips.length > 0 && (
               <div className="mb-3 flex flex-wrap gap-2">
-                {chips.map((c) => (
+                {visibleChips.map((c) => (
                   <button
                     key={c.label}
                     type="button"
                     disabled={busy}
-                    onClick={() => void c.run()}
+                    onClick={() => {
+                      setShowMore(false);
+                      void c.run();
+                    }}
                     className={cn(
-                      "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors disabled:opacity-50",
-                      c.primary ? "bg-brand text-white shadow-sm ring-1 ring-silver/40 hover:bg-brand-hover" : "border border-silver-light bg-white text-ink hover:border-silver hover:bg-lavender",
+                      "group flex items-center gap-2 rounded-full py-1 pr-3.5 pl-1 text-sm font-medium shadow-sm transition disabled:opacity-50",
+                      c.primary
+                        ? "bg-brand text-white ring-1 ring-silver/40 hover:bg-brand-hover"
+                        : "border border-line bg-white text-ink hover:-translate-y-px hover:border-silver hover:shadow",
                     )}
                   >
+                    {(() => {
+                      const [icon, tone] = CHIP_STYLE[c.label] ?? (["sparkle", "ask"] as [IconName, ChipTone]);
+                      return (
+                        <span className={cn("flex size-6 items-center justify-center rounded-full", c.primary ? "bg-white/15 text-iol" : TONE_ICON[tone])}>
+                          <Icon name={icon} className="size-3.5" />
+                        </span>
+                      );
+                    })()}
                     {c.label}
                   </button>
                 ))}
+                {hiddenCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setShowMore(!showMore)}
+                    className="rounded-full px-3 py-1.5 text-sm font-medium text-ink-muted hover:text-ink disabled:opacity-50"
+                  >
+                    {showMore ? "Menos opciones ▴" : `Más opciones (${hiddenCount}) ▾`}
+                  </button>
+                )}
               </div>
             )}
             <form onSubmit={onSubmit} className="flex gap-2">
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={stage === "listo" ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?" : "Escribile a Ioly…"}
-                className="h-11 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                disabled={awaiting}
+                placeholder={
+                  awaiting
+                    ? "Completá la tarjeta de arriba para seguir"
+                    : stage === "listo"
+                      ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?"
+                      : "Escribile a Ioly…"
+                }
+                className="h-11 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
               />
-              <Button type="submit" size="lg" disabled={!input.trim() || busy} className="h-11">
+              <Button type="submit" size="lg" disabled={!input.trim() || busy || awaiting} className="h-11">
                 Enviar
               </Button>
             </form>
