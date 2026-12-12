@@ -1,0 +1,124 @@
+# Contrato HTTP (`app/api/*`)
+
+Tipos en [`types.ts`](types.ts). Todas las respuestas son JSON. Los errores siempre llegan
+como `ApiError` con un status HTTP coherente (400 VALIDATION, 401 IOL_UNAUTHORIZED,
+409 OVER_LIMIT/BELOW_MINIMUM/REQUIRES_DDJJ, 422 MISSING_DATA, 502 IOL_UNAVAILABLE/IOL_REJECTED).
+
+**Front, mientras el back no esté listo:** cada endpoint tiene un JSON de ejemplo en
+`data/samples/api/<endpoint>.json` (tarea B-0). Usar `NEXT_PUBLIC_USE_SAMPLES=true` para leerlos.
+
+Persistencia (back): `data/onboarding.json`, `data/calendar.json`, `data/flow.json`,
+`data/plan.json`, `data/operations.json`, `data/audit-log.jsonl`.
+
+---
+
+## IOL y mercado
+
+### `GET /api/iol/status` → `IolStatus`
+Llama a `get_access_mode` y `get_balance`. No falla si IOL está caído: devuelve
+`connected: false` y `error`. La usa `/` (inicio) y el header de todas las páginas.
+
+### `GET /api/market` → `MarketSnapshot`
+`get_caucion_rate` para los plazos 1, 7, 14, 30 y `policy.maxCaucionDays`, más
+`get_fci_funds` (`plazo_fijo_pesos` y `renta_fija_pesos`). Cache en memoria de 5 minutos.
+
+---
+
+## 1. Onboarding
+
+### `GET /api/onboarding` → `Onboarding | null`
+### `PUT /api/onboarding`
+Body: `{ company: CompanyProfile, policy: TreasuryPolicy }` → `Onboarding`.
+Validaciones: `cushionDays` de 0 a 180, `maxCaucionDays` de 1 a 120, `maxPerOperation > 0`.
+Si `maxPerOperation > MAX_OPERATION_ARS`, se guarda igual y la respuesta trae
+`warnings: ["Se aplicará el tope del servidor: $X"]`.
+
+Valores por defecto para precargar el formulario: `GET /api/onboarding/defaults` → `TreasuryPolicy`.
+
+---
+
+## 2. Carga de datos
+
+### `POST /api/upload/calendar` (multipart, campo `file`: `.xlsx` o `.csv`)
+→ `CalendarUploadResult`. Si `errors.length > 0`, `saved = false` y no se pisa lo anterior.
+
+### `GET /api/upload/calendar` → `{ rows: CalendarRow[] } | null`
+
+### `POST /api/upload/flow` (multipart, campo `file`)
+→ `FlowUploadResult`.
+- Si las columnas coinciden: `status: "ok"`, `saved: true`.
+- Si no: `status: "needs_mapping"` con la `proposal` de Claude y un `uploadId`. No se guarda nada.
+
+### `POST /api/upload/flow/mapping`
+Body: `{ uploadId: string, mapping: Record<string, CanonicalColumn> }` (el mapeo
+que confirmó o corrigió el usuario) → `FlowUploadResult` con `status: "ok"`.
+
+### `GET /api/samples/:name`
+Descarga los ejemplos (`calendario.xlsx`, `calendario.csv`, `flujo.xlsx`) para el botón
+"Usar datos de ejemplo" de la demo.
+
+---
+
+## 3. Detección
+
+### `GET /api/analysis` → `Analysis`
+422 `MISSING_DATA` si falta el onboarding o el calendario (el flujo es opcional). El
+saldo inicial sale de IOL (`get_balance`, `arg_ars.available.t0`) más
+`company.declaredCash`. En la demo, la caja de la PyME ficticia ($120 M) se declara en
+el onboarding, porque la cuenta real tiene unos pocos pesos.
+
+---
+
+## 4-5. Plan y sugerencias
+
+### `POST /api/plan` → `Plan`
+Recalcula con los datos actuales, el mercado y la política. Guarda `data/plan.json` y
+reemplaza las operaciones `proposed` (no toca las que ya avanzaron).
+
+### `GET /api/plan` → `Plan | null` (el último calculado)
+
+### `POST /api/plan/explain`
+Body: `{ planId }` → `ExplainResponse`. Claude recibe el JSON del plan y redacta la
+explicación. Si falla la API, devuelve un texto armado por plantillas (nunca un 500).
+
+---
+
+## 6. Operaciones
+
+Regla: **cada llamada a una herramienta operativa sale de un clic.** El server
+vuelve a chequear el tope (`min(policy.maxPerOperation, MAX_OPERATION_ARS)`) y el mínimo
+de IOL antes de llamar a cualquier `validate_*`.
+
+### `GET /api/operations` → `ProposedOperation[]`
+
+### `POST /api/operations/:id/prepare` → `ProposedOperation`
+Llama a `validate_caucion`, `validate_fci_subscription` o `validate_fci_redemption`.
+- En modo **Confirmar**: la respuesta trae `confirmation_url` → `status: "awaiting_confirmation"`
+  y `confirmation` completo. **No hay más llamadas operativas.**
+- En modo **automático**: trae `validation_id` → `status: "validated"`.
+- Si IOL pide DDJJ: 409 `REQUIRES_DDJJ` con `details: { ddjjUrl }`. Se frena; nunca se llama a `accept_ddjj`.
+
+### `POST /api/operations/:id/send` → `ProposedOperation`
+Solo si `status === "validated"` (modo automático): llama a `place_caucion`,
+`subscribe_fci` o `redeem_fci` con el `validation_id` y los **mismos argumentos**.
+Si `status === "awaiting_confirmation"`, devuelve la operación sin cambios (el front
+abre `confirmation.url`). **Recomendación: demo en modo Confirmar.**
+
+### `POST /api/operations/:id/check` → `ProposedOperation`
+Busca la operación en `get_activities` (del día) por monto o instrumento y, si encuentra
+`transaction_id`, llama a `get_order_status`. Pasa a `executed` o queda igual.
+
+---
+
+## 7. Guardián
+
+### `POST /api/guardian`
+Body: `GuardianRequest` → `GuardianResult`. Si hace falta un rescate, crea una
+`ProposedOperation` con `source: "guardian"` y la referencia en `actions[].operationId`;
+el front la ejecuta con los endpoints de operaciones.
+
+---
+
+## Audit
+
+### `GET /api/audit?limit=50` → `AuditEntry[]` (las más recientes primero)
