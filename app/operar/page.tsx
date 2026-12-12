@@ -204,7 +204,7 @@ function OperationCard({ op, plan, focused, busy, error, onPrepare, onSend, onCh
           {op.amount !== undefined && <MoneyText amount={op.amount} className="mt-1 block text-2xl font-semibold" />}
           {suggestion && <p className="mt-1 max-w-2xl text-sm text-ink-muted">{suggestion.reasonText}</p>}
           {op.source === "guardian" && !suggestion && (
-            <p className="mt-1 text-sm text-ink-muted">Rescate propuesto por el guardián para cubrir un pago imprevisto.</p>
+            <p className="mt-1 text-sm text-ink-muted">Rescate propuesto por el guardián para cubrir un pago imprevisto. Por el tope por operación, hoy se ejecuta este tramo.</p>
           )}
         </div>
 
