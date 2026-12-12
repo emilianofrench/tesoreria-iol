@@ -5,6 +5,7 @@ Todo lo que front y back tienen que acordar está acá. Si algo cambia, se cambi
 
 | Archivo | Qué tiene | Dueño |
 |---|---|---|
+| [`estado.md`](estado.md) | **Empezar acá:** qué está hecho, cómo se corre, qué falta y el guion de la demo | los dos |
 | [`tasks.md`](tasks.md) | Tareas divididas en Front (F) y Back/MCP (B), con horario y dependencias | los dos |
 | [`flujo.md`](flujo.md) | El flujo del producto, pantalla por pantalla, y qué endpoint usa cada una | los dos |
 | [`contracts/api.md`](contracts/api.md) | Endpoints HTTP (`app/api/*`): request, response y errores | Back |

@@ -20,6 +20,12 @@ Hora límite de la demo: **sábado 12/12, 19:00**. Hay que priorizar sin piedad.
 
 ---
 
+> **Estado actual (12/12):** el backend está completo y la demo corre 100 % simulada
+> (`npm run dev:mock`). Antes de seguir, leé `docs/estado.md`: qué está hecho, cómo se corre
+> y qué falta del front.
+
+---
+
 ## Stack
 
 - **Next.js (App Router) + TypeScript**, Tailwind y Recharts para los gráficos.

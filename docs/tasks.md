@@ -115,9 +115,7 @@ y después se cambia a la API real sin tocar componentes: `lib/api-client.ts` co
 
 - [ ] **I-1 (16:00)** · Pasar F a la API real (`NEXT_PUBLIC_USE_SAMPLES=false`). Recorrer el flujo completo con los datos de ejemplo.
 - [ ] **I-2 (17:45)** · Congelar el código. Probar con `IOL_MOCK=true` y con `false`.
-- [ ] **I-3** · Ensayar el guion (CLAUDE.md) y grabar el video de respaldo. Dado que es sábado,
-      **la caución real probablemente no se pueda validar hoy**: tener grabado o mostrado
-      desde Claude el `confirmation_url` de una operación (FCI o caución) y usar el mock en vivo.
+- [ ] **I-3** · Ensayar el guion de `docs/estado.md` (demo simulada) y grabar el video de respaldo.
 
 ## Puntos de sincronización
 
