@@ -79,7 +79,7 @@ Todo lo que se pueda se maqueta contra `data/samples/api/*.json` (`NEXT_PUBLIC_U
 y después se cambia a la API real sin tocar componentes: `lib/api-client.ts` con una función por endpoint.
 
 ### P0 (hasta las 16:00)
-- [ ] **F-1 · Layout y design system** → F-0. Paleta IOL (`#6A2BB8`, `#3B1A6B`, `#EDE5F9`,
+- [x] **F-1 · Layout y design system** → F-0. Paleta IOL (`#6A2BB8`, `#3B1A6B`, `#EDE5F9`,
       `#F4F2F7`, `#1C1426`), Inter, componentes `Card`, `Button`, `Badge`, `Kpi`,
       `Stepper`, `MoneyText` (formato `$ 1.234.567`) y `RateText` (TNA con el badge "referencia").
       Header con `IolStatusPill` y footer con el disclaimer.

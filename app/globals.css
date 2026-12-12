@@ -1,26 +1,32 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * Design system Tesorero IOL (estilo violeta tipo IOL).
+ * Usar los tokens como clases de Tailwind: bg-brand, text-ink, bg-lavender, etc.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #6a2bb8;        /* violeta IOL */
+  --color-brand-hover: #5a22a0;
+  --color-brand-deep: #3b1a6b;   /* violeta profundo */
+  --color-lavender: #ede5f9;     /* lavanda */
+  --color-canvas: #f4f2f7;       /* fondo */
+  --color-ink: #1c1426;          /* texto */
+  --color-ink-muted: #6b6178;    /* texto secundario */
+  --color-line: #e2dcea;         /* bordes */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+/* Números alineados en tablas y KPIs */
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
