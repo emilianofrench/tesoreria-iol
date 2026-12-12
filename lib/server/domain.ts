@@ -100,7 +100,9 @@ export async function computePlan(): Promise<{ plan: Plan; analysis: Analysis; o
   const { analysis, onboarding, t0, holidays } = await computeAnalysis();
   const market = await getMarket(onboarding.policy.maxCaucionDays);
   const plan = buildPlan({
-    analysis, policy: onboarding.policy, market, maxOperationArs: config.maxOperationArs, holidays, iolAvailableT0: t0,
+    analysis, policy: onboarding.policy, market, maxOperationArs: config.maxOperationArs, holidays,
+    // En modo simulado no se avisa por saldo real insuficiente: no se mueve plata.
+    iolAvailableT0: config.iolMock ? undefined : t0,
   });
   return { plan, analysis, onboarding };
 }

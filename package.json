@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
-    "list-tools": "tsx scripts/list-tools.ts"
+    "list-tools": "tsx scripts/list-tools.ts",
+    "dev:mock": "IOL_MOCK=true next dev"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

@@ -18,7 +18,7 @@ Formato: `[ ]` pendiente, `[~]` en curso, `[x]` hecho. Cada tarea tiene un crite
       por endpoint (`iol-status`, `market`, `onboarding`, `analysis`, `plan`,
       `operations`, `guardian`), coherentes con la Distribuidora del Sur.
       *Hecho:* F puede maquetar todo sin backend. **Bloquea a F-2 en adelante; prioridad máxima.**
-- [ ] **HUMANO · Cuenta IOL:** (1) pasar la cuenta a **Confirmar operaciones**; (2) decidir
+- [x] **HUMANO · Cuenta IOL:** decidido: demo 100 % simulada (`npm run dev:mock`), ver `README.md`. Lo que sigue aplica solo a una cuenta real: (1) pasar la cuenta a **Confirmar operaciones**; (2) decidir
       si se depositan ≥ $100.000 para la caución real (mínimo de IOL) y subir
       `MAX_OPERATION_ARS`; si no, la operación real es un FCI money market. Ver los hallazgos en `README.md`.
 

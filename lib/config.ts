@@ -19,9 +19,12 @@ export const config = {
   get iolMock(): boolean {
     return process.env.IOL_MOCK === "true";
   },
-  /** Tope duro por operación (servidor). */
+  /**
+   * Tope duro por operación (servidor). En modo simulado no hay plata real en juego,
+   * así que el default alcanza para el mínimo de caución de IOL ($100.000).
+   */
   get maxOperationArs(): Ars {
-    return num("MAX_OPERATION_ARS", 50_000);
+    return num("MAX_OPERATION_ARS", this.iolMock ? 150_000 : 50_000);
   },
   /** TNA de referencia (decimal) cuando IOL devuelve rate: null. */
   get fallbackCaucionTna(): number {

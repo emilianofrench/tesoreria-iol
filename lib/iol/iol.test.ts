@@ -70,7 +70,7 @@ describe("withSafety: topes no negociables", () => {
   it("una caución válida en el mock devuelve link de confirmación", async () => {
     const v = await iol.validateCaucion({ amount: 100_000, days: 7 });
     expect(v.flow).toBe("confirmation");
-    expect(v.confirmationUrl).toMatch(/^https:\/\/mock\./);
+    expect(v.confirmationUrl).toMatch(/^\/api\/mock\/confirmar\//);
   });
   it("rechaza montos inválidos", async () => {
     await expect(iol.validateFciSubscription({ asset: "PRCPPEB", amount: -5 })).rejects.toMatchObject({ code: "VALIDATION" });

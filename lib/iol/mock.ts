@@ -29,7 +29,7 @@ function mockConfirmation(kind: string, params: Record<string, unknown>): Valida
   const id = Math.random().toString(36).slice(2, 10);
   return {
     flow: "confirmation",
-    confirmationUrl: `https://mock.tesorero.local/confirmar/${kind}/${id}`,
+    confirmationUrl: `/api/mock/confirmar/${kind}/${id}`, // página propia: simula la de IOL
     expiresAt: in15m(),
     fees: 0,
     settlementDate: addDays(0),

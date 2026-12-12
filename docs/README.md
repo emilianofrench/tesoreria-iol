@@ -13,6 +13,16 @@ Todo lo que front y back tienen que acordar está acá. Si algo cambia, se cambi
 | [`iol-tools.md`](iol-tools.md) | Herramientas del MCP de IOL: `inputSchema` reales y respuestas observadas | Back |
 | `fixtures-iol/` | Respuestas reales de IOL para el mock (`IOL_MOCK=true`) | Back |
 
+## Decisión (12/12): demo 100 % simulada
+
+La demo corre con `IOL_MOCK=true` (`npm run dev:mock`). La plata de la PyME es ficticia: los
+$120 M se cargan como `declaredCash` en el onboarding, y **ninguna operación toca la cuenta real**.
+- En modo simulado, `MAX_OPERATION_ARS` vale 150.000 por defecto, así que pasan las cauciones (el mínimo de IOL es $100.000).
+- "Preparar" devuelve un link a `/api/mock/confirmar/...`, una página propia que imita la confirmación de IOL.
+- "Verificar estado" da la operación por ejecutada.
+- Las tasas simuladas van de 29 % a 32 % TNA.
+- Los hallazgos de abajo aplican solo si algún día se opera en la cuenta real.
+
 ## Hallazgos del 12/12 a las 12:40 (leer antes de arrancar)
 
 Se consultó el MCP real con herramientas de solo lectura. Los detalles están en `iol-tools.md`.
