@@ -83,7 +83,7 @@ y después se cambia a la API real sin tocar componentes: `lib/api-client.ts` co
       `#F4F2F7`, `#1C1426`), Inter, componentes `Card`, `Button`, `Badge`, `Kpi`,
       `Stepper`, `MoneyText` (formato `$ 1.234.567`) y `RateText` (TNA con el badge "referencia").
       Header con `IolStatusPill` y footer con el disclaimer.
-- [ ] **F-2 · `lib/api-client.ts`** → B-0. Fetch tipado con `lib/contracts.ts`, el switch de
+- [x] **F-2 · `lib/api-client.ts`** → B-0. Fetch tipado con `lib/contracts.ts`, el switch de
       samples y el manejo de `ApiError` (toast con `message`).
 - [ ] **F-3 · `/onboarding`**: wizard de 3 pasos (ver `flujo.md`). Precarga con `/defaults`.
 - [ ] **F-4 · `/datos`**: 2 dropzones, el botón "Usar datos de ejemplo", la tabla de vista previa con

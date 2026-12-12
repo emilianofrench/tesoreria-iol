@@ -6,4 +6,5 @@ export { Kpi } from "./Kpi";
 export { MoneyText } from "./MoneyText";
 export { RateText } from "./RateText";
 export { Skeleton, SkeletonText } from "./Skeleton";
+export { Toaster } from "./Toaster";
 export { Stepper, type Step, type StepState } from "./Stepper";

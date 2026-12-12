@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IolStatusPillView } from "@/components/layout/IolStatusPill";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ToastDemo } from "./ToastDemo";
 import {
   Alert,
   Badge,
@@ -23,7 +24,7 @@ export default function DesignSystemPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Design system"
-        subtitle="Componentes base en components/ui. Importar desde @/components/ui."
+        subtitle="Componentes base en components/ui (importar desde @/components/ui). El Stepper queda para pasos internos, como el wizard de onboarding."
         actions={<LinkButton href="/" variant="secondary">Volver</LinkButton>}
       />
 
@@ -115,7 +116,7 @@ export default function DesignSystemPage() {
       </Card>
 
       <Card>
-        <CardHeader title="Stepper" />
+        <CardHeader title="Stepper" subtitle="Para wizards (ej. los 3 pasos del onboarding)" />
         <Stepper
           steps={[
             { href: "/onboarding", label: "Empresa y política", state: "done" },
@@ -140,6 +141,11 @@ export default function DesignSystemPage() {
           </Alert>
           <Alert tone="success" title="Operación ejecutada">Caución a 7 días por $ 150.000.</Alert>
         </div>
+      </Card>
+
+      <Card>
+        <CardHeader title="Toast" subtitle="lib/toast.ts · el api-client muestra los errores automáticamente (salvo { silent: true })" />
+        <ToastDemo />
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
