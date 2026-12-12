@@ -43,8 +43,6 @@ next-env.d.ts
 
 # tesorero: datos locales del usuario (no commitear)
 /data/*.json
-!/data/fixtures/
-/data/*.json
-!/data/fixtures/l
+/data/*.jsonl
 /data/uploads/
 !/data/feriados.json
