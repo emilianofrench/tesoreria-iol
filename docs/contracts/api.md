@@ -118,6 +118,9 @@ Busca la operación en `get_activities` (del día) por monto o instrumento y, si
 Body: `GuardianRequest` → `GuardianResult`. Si hace falta un rescate, crea una
 `ProposedOperation` con `source: "guardian"` (por `min(rescate, tope)`) y la referencia en `actions[].operationId`;
 el front la ejecuta con los endpoints de operaciones.
+El rescate va en cuotapartes (`quantity`), calculadas con el valor de la cuotaparte de `get_portfolio`.
+Sin tenencia real del FCI: con el mock se usa el valor de cuotaparte simulado; con IOL real `quantity`
+queda vacía y `prepare` responde 400 `VALIDATION` (no hay nada que rescatar).
 
 ---
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { GuardianResult, Plan, ProposedOperation } from "@/lib/contracts";
 import { audit } from "@/lib/audit";
 import { getIol } from "@/lib/iol";
+import { MOCK_FCI_UNIT_PRICE } from "@/lib/iol/mock";
 import { guard } from "@/lib/engine/guardian";
 import { isValidIsoDate } from "@/lib/engine/businessDays";
 import { fail, handle } from "@/lib/server/http";
@@ -41,7 +42,10 @@ export const POST = handle(async (req: Request): Promise<GuardianResult> => {
     // Tramo ejecutable con el tope por operación; el resto se rescata en más operaciones.
     const cap = Math.min(onboarding.policy.maxPerOperation, config.maxOperationArs);
     const amount = Math.min(rescue.amount, cap);
-    const quantity = real?.unitPrice ? Math.ceil((amount / real.unitPrice) * 100) / 100 : undefined;
+    // IOL rescata en cuotapartes. Sin tenencia real (cuenta ficticia del mock) se usa el valor de cuotaparte del mock;
+    // con IOL real y sin tenencia queda undefined y el prepare lo rechaza (no hay qué rescatar).
+    const unitPrice = real?.unitPrice ?? (iol.mock ? MOCK_FCI_UNIT_PRICE : undefined);
+    const quantity = unitPrice ? Math.ceil((amount / unitPrice) * 100) / 100 : undefined;
     const op: ProposedOperation = {
       id: `op-guard-${Date.now().toString(36)}`,
       kind: "fci_redemption", asset, amount, quantity, isTotal: real ? (real.valuation ?? 0) <= amount : undefined,

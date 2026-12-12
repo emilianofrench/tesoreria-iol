@@ -7,7 +7,7 @@ falta. El detalle está en los otros archivos de `docs/`.
 
 - **El backend está completo** (P0, P1 y P2), con 48 tests en verde y subido a `main`.
 - **La demo es 100 % simulada:** `npm run dev:mock`, con plata ficticia y sin tocar la cuenta real de IOL.
-- **Falta el front:** de las páginas no hay ninguna hecha. El compañero de front dejó el design system, la sidebar, el cliente de API y el modo samples, y se fue. Las páginas se hacen en un chat nuevo.
+- **El front está completo** (F-3 a F-14): todas las páginas de P0, P1 y P2, probadas contra `npm run dev:mock` recorriendo el guion de punta a punta en Chromium.
 - **Los contratos** son `docs/contracts/types.ts`, que se copia a `lib/contracts.ts`, y `docs/contracts/api.md`.
 
 ## Cómo correrlo
@@ -71,24 +71,25 @@ Lo que **no** se probó contra el servicio real:
 - La conexión real al MCP de IOL desde Node, porque no hay token y la demo no lo necesita.
 - Las llamadas a Claude, porque no hay clave. Cuando se cargue `ANTHROPIC_API_KEY`, probar una vez la explicación, el mapeo (`flujo-columnas-raras.xlsx`) y el chat.
 
-## Front: qué hay y qué falta
+## Front: qué hay
 
-Hecho por el compañero de front antes de irse. El resto del front queda para el próximo chat:
-- F-1, el design system: `components/ui/*`, `components/layout/*` y `/ui` para verlo.
-- F-2, `lib/api-client.ts` (una función por endpoint), `lib/api-samples.ts` (modo samples) y los toasts.
-- La sidebar con los módulos (`components/layout/nav.ts`).
+| Página | Qué muestra |
+|---|---|
+| `/` | Redirige a `/onboarding` (sin onboarding) o a `/plan` |
+| `/onboarding` | Wizard: empresa, conexión IOL (modo y saldo), política |
+| `/datos` | Dropzones, "Usar datos de ejemplo", vista previa con errores y el modal de mapeo ("Probar con columnas con otros nombres" sube `flujo-columnas-raras.xlsx`) |
+| `/analisis` | KPIs, saldo diario con los egresos grandes, movimientos y gasto por categoría → "Armar plan" |
+| `/plan` | Días cubiertos, tres capas, Gantt de la escalera (hover = pagos que cubre), sugerencias, proyección, explicación y letras |
+| `/operar` | Preparar (con modal) → Confirmar en IOL (link + cuenta regresiva) → Verificar estado. `?op=<id>` resalta una operación |
+| `/guardian` | Imprevisto → semáforo, acciones, cauciones que no se tocan, "Preparar rescate" → `/operar?op=…` |
+| `/chat` | Chat de solo lectura; sin `ANTHROPIC_API_KEY` muestra un aviso |
+| `/audit` | Registro con el detalle de parámetros y respuesta |
 
-Pendiente, en orden de prioridad (detalle en `tasks.md` y `flujo.md`):
-1. **F-3 `/onboarding`**, **F-4 `/datos`**, **F-5 `/analisis`**, **F-6 `/plan`** y **F-7 `/operar`** (P0).
-2. **F-8 `/guardian`**, **F-9** el modal de mapeo, **F-10** la proyección, **F-11** la explicación y **F-12 `/audit`** (P1).
-3. **F-13** bonos en `/plan` y **F-14 `/chat`** (P2). Para estos dos hay que:
-   - agregar `getBonds()` y `chat(messages)` a `lib/api-client.ts`;
-   - agregar los casos en `lib/api-samples.ts` (`data/samples/api/bonds.json` y `chat.json`);
-   - sumar `/chat` a `components/layout/nav.ts`.
-4. **I-1:** pasar a la API real (`npm run dev:mock` sin `NEXT_PUBLIC_USE_SAMPLES`) y recorrer el guion.
+Piezas compartidas nuevas: `lib/use-api.ts`, `components/ui/Modal.tsx`, `components/ui/Disclaimer.tsx`,
+`components/app/*` (`FlowSteps`, `MissingData`, `Markdown`). El cliente suma `getBonds()` y `chat()`.
 
-Ojo con los samples: los JSON que se generaron al principio (`plan.json`, `market.json`, etc.)
-traen tasas de 29 % a 32 %. El mock ahora usa de 23 % a 25 %. Solo cambian los números, no la forma.
+Fix de back hecho desde el front: el rescate del guardián no se podía preparar en mock (faltaba
+`quantity`); ver `app/api/guardian/route.ts` y la nota en `docs/contracts/api.md`.
 
 ## Guion de la demo (simulada)
 

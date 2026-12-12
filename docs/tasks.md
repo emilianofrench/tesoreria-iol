@@ -85,29 +85,29 @@ y después se cambia a la API real sin tocar componentes: `lib/api-client.ts` co
       Header con `IolStatusPill` y footer con el disclaimer.
 - [x] **F-2 · `lib/api-client.ts`** → B-0. Fetch tipado con `lib/contracts.ts`, el switch de
       samples y el manejo de `ApiError` (toast con `message`).
-- [ ] **F-3 · `/onboarding`**: wizard de 3 pasos (ver `flujo.md`). Precarga con `/defaults`.
-- [ ] **F-4 · `/datos`**: 2 dropzones, el botón "Usar datos de ejemplo", la tabla de vista previa con
+- [x] **F-3 · `/onboarding`**: wizard de 3 pasos (ver `flujo.md`). Precarga con `/defaults`.
+- [x] **F-4 · `/datos`**: 2 dropzones, el botón "Usar datos de ejemplo", la tabla de vista previa con
       las filas con error resaltadas y el CTA "Analizar".
-- [ ] **F-5 · `/analisis`**: KPIs, línea de saldo diario (Recharts) con los egresos grandes
+- [x] **F-5 · `/analisis`**: KPIs, línea de saldo diario (Recharts) con los egresos grandes
       marcados, lista de flujos detectados y alerta de faltante.
-- [ ] **F-6 · `/plan`**: días cubiertos, barra apilada de capas, **Gantt de la escalera** con
+- [x] **F-6 · `/plan`**: días cubiertos, barra apilada de capas, **Gantt de la escalera** con
       los pagos marcados (Recharts `BarChart` horizontal con `[start, end]` y `ReferenceLine`
       por pago), tarjetas de sugerencias y warnings.
-- [ ] **F-7 · `/operar`**: tarjetas con la máquina de estados (ver la tabla en `flujo.md`): Preparar →
+- [x] **F-7 · `/operar`**: tarjetas con la máquina de estados (ver la tabla en `flujo.md`): Preparar →
       resultado de la validación → Confirmar en IOL (link y cuenta regresiva) → Verificar estado.
       Modal de confirmación antes de cada acción operativa.
 
 ### P1 (hasta las 17:45)
-- [ ] **F-8 · `/guardian`**: formulario, semáforo, acciones ordenadas, cauciones que no se tocan y
+- [x] **F-8 · `/guardian`**: formulario, semáforo, acciones ordenadas, cauciones que no se tocan y
       el botón "Preparar rescate" que lleva a `/operar`.
-- [ ] **F-9 · Modal de mapeo de columnas** en `/datos` (`needs_mapping`).
-- [ ] **F-10 · Proyección** en `/plan`: rango pesimista/base/optimista a 3, 6 y 12 meses, con la leyenda.
-- [ ] **F-11 · Explicación de Claude** en `/plan`, con skeleton.
-- [ ] **F-12 · `/audit`**: tabla simple.
+- [x] **F-9 · Modal de mapeo de columnas** en `/datos` (`needs_mapping`).
+- [x] **F-10 · Proyección** en `/plan`: rango pesimista/base/optimista a 3, 6 y 12 meses, con la leyenda.
+- [x] **F-11 · Explicación de Claude** en `/plan`, con skeleton.
+- [x] **F-12 · `/audit`**: tabla simple.
 
 ### P2 (el back ya está)
-- [ ] **F-13 · Bonos en `/plan`**: sección "Alternativas con letras" (`GET /api/bonds`) con ticker, vencimiento, TIR, ganancia frente a la caución (`extraGain` en verde o gris), `reasonText`, `note` y el disclaimer. Si `allowedByPolicy` es false, mostrarla atenuada con "Habilitá bonos en la política".
-- [ ] **F-14 · `/chat`**: chat "Preguntale a tu tesorero" (`POST /api/chat`). Manda el historial completo y muestra el markdown de la respuesta y los `toolCalls` como chips ("consultó el plan"). Preguntas sugeridas: "¿Cuántos días tengo cubiertos?", "¿Y si mañana pago $5 M?", "¿Me conviene una LECAP?".
+- [x] **F-13 · Bonos en `/plan`**: sección "Alternativas con letras" (`GET /api/bonds`) con ticker, vencimiento, TIR, ganancia frente a la caución (`extraGain` en verde o gris), `reasonText`, `note` y el disclaimer. Si `allowedByPolicy` es false, mostrarla atenuada con "Habilitá bonos en la política".
+- [x] **F-14 · `/chat`**: chat "Preguntale a tu tesorero" (`POST /api/chat`). Manda el historial completo y muestra el markdown de la respuesta y los `toolCalls` como chips ("consultó el plan"). Preguntas sugeridas: "¿Cuántos días tengo cubiertos?", "¿Y si mañana pago $5 M?", "¿Me conviene una LECAP?".
 
 ---
 

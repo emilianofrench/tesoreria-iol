@@ -40,7 +40,7 @@ function mockConfirmation(kind: string, params: Record<string, unknown>): Valida
 }
 
 let mockFciQuantity = 0; // cuotapartes "suscriptas" en esta sesión del mock
-const MOCK_FCI_UNIT_PRICE = 100;
+export const MOCK_FCI_UNIT_PRICE = 100;
 
 export const mockAdapter: IolAdapter = {
   mock: true,
