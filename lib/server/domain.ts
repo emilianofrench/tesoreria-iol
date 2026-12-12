@@ -19,7 +19,9 @@ export const HORIZON_DAYS = 90;
 
 export const DEFAULT_POLICY: TreasuryPolicy = {
   cushionDays: 45,
-  allowedInstruments: ["efectivo", "caucion", "fci_mm"],
+  allowedInstruments: ["efectivo", "caucion", "fci_mm", "acciones"],
+  sectors: ["energia", "tecnologia"],
+  horizonMonths: 12,
   maxCaucionDays: 30,
   maxPerOperation: 150_000,
   fciMoneyMarketAsset: "PRCPPEB",

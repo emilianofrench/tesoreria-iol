@@ -161,8 +161,12 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
     api.getOnboarding({ silent: true }).then((o) => {
       setOb(o);
       if (o) {
-        setSel(o.policy.allowedInstruments.filter((i) => OPTIONAL.some((x) => x.id === i)));
-        setSectors(o.policy.sectors ?? []);
+        // La primera vez (todavía no eligió plan) acciones viene tildado, con energía y tecnología.
+        const first = !o.policy.profile;
+        const chosen = o.policy.allowedInstruments.filter((i) => OPTIONAL.some((x) => x.id === i));
+        const h = o.policy.horizonMonths ?? 12;
+        setSel(first && h >= 12 && !chosen.includes("acciones") ? [...chosen, "acciones"] : chosen);
+        setSectors(o.policy.sectors?.length ? o.policy.sectors : first ? ["energia", "tecnologia"] : []);
         setHorizon(o.policy.horizonMonths ?? 12);
       }
     }).catch(() => undefined);
