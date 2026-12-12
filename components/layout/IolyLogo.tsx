@@ -46,21 +46,21 @@ export function AiSparkle({ className }: { className?: string }) {
 export function TesorerIALogo({ tone = "light", className, sparkle = true }: { tone?: "light" | "dark"; className?: string; sparkle?: boolean }) {
   const ink = tone === "light" ? "text-white" : "text-[#1e0069]";
   return (
-    <span className={`inline-flex items-center font-extrabold lowercase leading-none tracking-[-0.04em] ${ink} ${className ?? ""}`} aria-label="TesorerIA">
+    <span className={`inline-flex items-baseline font-extrabold lowercase leading-none tracking-[-0.04em] ${ink} ${className ?? ""}`} aria-label="TesorerIA">
       <span aria-hidden>tes</span>
-      <svg viewBox="0 0 32 32" className="mx-[0.02em] h-[0.72em] w-[0.72em] translate-y-[0.06em]" aria-hidden>
+      <svg viewBox="0 0 32 32" className="mx-[0.01em] h-[0.56em] w-[0.56em] translate-y-[0.01em]" aria-hidden>
         <defs>
           <linearGradient id="tia-q" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#b4b4ff" />
             <stop offset="1" stopColor="#6c5ce7" />
           </linearGradient>
         </defs>
-        <circle cx="16" cy="16" r="11.5" fill="none" stroke="currentColor" strokeWidth="7" />
-        <path d="M4.5 16 A11.5 11.5 0 0 1 16 4.5" fill="none" stroke="url(#tia-q)" strokeWidth="7" />
+        <circle cx="16" cy="16" r="12.3" fill="none" stroke="currentColor" strokeWidth="7.4" />
+        <path d="M3.7 16 A12.3 12.3 0 0 1 16 3.7" fill="none" stroke="url(#tia-q)" strokeWidth="7.4" />
       </svg>
       <span aria-hidden>rer</span>
       <span aria-hidden className="ml-[0.03em] bg-gradient-to-br from-[#b4b4ff] to-[#6c5ce7] bg-clip-text uppercase text-transparent">IA</span>
-      {sparkle && <AiSparkle className="ml-[0.08em] h-[0.6em] w-[0.6em] -translate-y-[0.35em] text-iol" />}
+      {sparkle && <AiSparkle className="ml-[0.08em] h-[0.5em] w-[0.5em] self-start text-iol" />}
     </span>
   );
 }
