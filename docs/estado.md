@@ -6,7 +6,7 @@ falta. El detalle está en los otros archivos de `docs/`.
 ## TL;DR
 
 - **El backend está completo** (P0, P1 y P2), con 48 tests en verde y subido a `main`.
-- **La demo es 100 % simulada:** `npm run dev:mock`, con plata ficticia y sin tocar la cuenta real de IOL.
+- **Dos modos:** `npm run dev:mock` (100 % simulado) o `npm run dev` con el botón **Conectar con IOL** (cuenta real, OAuth).
 - **El front está completo** (F-3 a F-14): todas las páginas de P0, P1 y P2, probadas contra `npm run dev:mock` recorriendo el guion de punta a punta en Chromium.
 - **Los contratos** son `docs/contracts/types.ts`, que se copia a `lib/contracts.ts`, y `docs/contracts/api.md`.
 
@@ -100,24 +100,29 @@ Piezas compartidas nuevas: `lib/use-api.ts`, `components/ui/Modal.tsx`, `compone
 Fix de back hecho desde el front: el rescate del guardián no se podía preparar en mock (faltaba
 `quantity`); ver `app/api/guardian/route.ts` y la nota en `docs/contracts/api.md`.
 
-## Ejecución real desde Claude (decisión 12/12)
+## IOL real en local: botón "Conectar con IOL"
 
-La app queda 100 % simulada (`/api/mock/confirmar/...`). La operación **real** se muestra en vivo desde Claude
-(claude.ai) con el conector de IOL, después del paso 5 del guion. No usa la app ni el token.
+La app puede operar la cuenta real con OAuth (registro dinámico + PKCE), sin el Inspector:
 
-Antes de la demo: que la cuenta siga en modo **Confirmar operaciones** y ensayar los prompts una vez, porque no
-sabemos si IOL valida en fin de semana ni cuál es el mínimo del FCI. Sin plata nueva, el saldo alcanza solo para un
-FCI chico: la caución pide $100.000 como mínimo.
+```bash
+# .env.local (no se commitea)
+IOL_MOCK=false
+MAX_OPERATION_ARS=3000          # tope duro con plata real
+SESSION_SECRET=<openssl rand -base64 32>
+npm run dev                     # ojo: dev, no dev:mock
+```
 
-Prompts, en este orden:
-1. "¿En qué modo está mi cuenta de IOL y cuánto saldo tengo disponible en pesos?" (`get_access_mode`, `get_balance`)
-2. "Validá una suscripción de $1.000 al FCI PRCPPEB y mostrame costos y fecha de liquidación, sin ejecutar nada." (`validate_fci_subscription`)
-3. "Dale, generame el link de confirmación." (`subscribe_fci`: en modo Confirmar devuelve un link de IOL de un solo uso)
-4. Abrir el link y confirmar en la página de IOL.
-5. "¿Se ejecutó? Fijate en mis movimientos de hoy." (`get_activities` / `get_order_status`)
+En el chat (o en el paso 2 del onboarding del panel) se toca **Conectar con IOL** → login oficial de IOL → la app
+guarda el token en una cookie httpOnly cifrada y lo renueva sola. "Preparar" llama al `validate_*` real y "Confirmar
+en IOL" abre el link real de un solo uso. **Probado de punta a punta el 12/12.**
 
-Frase para el jurado: "La app hace exactamente esto, con las mismas herramientas del MCP; para la demo la corremos
-simulada porque el plan usa la caja ficticia de la PyME".
+Con la cuenta real (~$3.500) solo entra un FCI chico: poner el tope por operación en $1.000 en la política y
+recalcular el plan. Las cauciones las frena la app por el mínimo de IOL ($100.000).
+`npm run dev:mock` sigue siendo el respaldo 100 % simulado.
+
+Plan C, si falla la conexión desde la app: mostrar la operación real desde Claude (claude.ai) con el conector de IOL:
+"¿En qué modo está mi cuenta y cuánto saldo tengo?" → "Validá una suscripción de $1.000 al FCI PRCPPEB" →
+"Generame el link de confirmación" → confirmar en IOL → "¿Se ejecutó? Fijate en mis movimientos de hoy".
 
 ## Guion de la demo (simulada)
 
