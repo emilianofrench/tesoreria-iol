@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { audit } from "@/lib/audit";
+import { publicOrigin } from "@/lib/server/origin";
 import { finishIolLogin } from "@/lib/iol/oauth";
 
 /** GET /api/iol/callback?code&state → guarda la sesión de IOL (cookie cifrada) y vuelve a la app. */
@@ -14,10 +15,10 @@ export async function GET(req: NextRequest) {
     if (!code || !state) throw new Error("IOL no devolvió el código de autorización.");
     returnTo = await finishIolLogin(code, state);
     await audit({ action: "policy", params: { step: "callback" }, response: { ok: true }, reason: "conectado con IOL (OAuth)" }).catch(() => undefined);
-    return NextResponse.redirect(new URL(`${returnTo}?iol=conectado`, req.nextUrl.origin));
+    return NextResponse.redirect(new URL(`${returnTo}?iol=conectado`, publicOrigin(req)));
   } catch (err) {
     const message = err instanceof Error ? err.message : "No se pudo completar la conexión con IOL.";
     await audit({ action: "policy", params: { step: "callback" }, response: { error: message }, reason: "conexión con IOL fallida" }).catch(() => undefined);
-    return NextResponse.redirect(new URL(`${returnTo}?iol_error=${encodeURIComponent(message)}`, req.nextUrl.origin));
+    return NextResponse.redirect(new URL(`${returnTo}?iol_error=${encodeURIComponent(message)}`, publicOrigin(req)));
   }
 }
