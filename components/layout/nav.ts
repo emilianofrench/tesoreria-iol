@@ -37,6 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/operar", label: "Operaciones", icon: "exchange", hint: "Preparar y confirmar en IOL" },
       { href: "/guardian", label: "Guardián", icon: "shield", hint: "Pagos imprevistos" },
+      { href: "/chat", label: "Preguntale al tesorero", icon: "chat", hint: "Chat de solo lectura" },
     ],
   },
   {
