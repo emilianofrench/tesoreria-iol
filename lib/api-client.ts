@@ -134,6 +134,10 @@ export const api = {
   disconnectIol: (o?: CallOptions) =>
     call<{ ok: boolean }>(() => request("POST", "/api/iol/disconnect", undefined, o ?? {}), async () => ({ ok: true }), o),
 
+  /** "Empezar de cero": borra el estado de este navegador en el servidor. */
+  resetSession: (o?: CallOptions) =>
+    call<{ ok: boolean }>(() => request("POST", "/api/session/reset", undefined, o ?? {}), async () => ({ ok: true }), o),
+
   getMarket: (o?: CallOptions) =>
     call<MarketSnapshot>(() => request("GET", "/api/market", undefined, o ?? {}), async () => (await loadSamples()).getMarket(), o),
 

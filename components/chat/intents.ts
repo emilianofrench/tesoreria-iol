@@ -15,6 +15,8 @@ export type Intent =
   | { kind: "analysis" }
   | { kind: "policy" }
   | { kind: "help" }
+  | { kind: "demo" }
+  | { kind: "reset" }
   | { kind: "unknown" };
 
 const WEEKDAYS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
@@ -83,6 +85,8 @@ export function parseAmount(text: string): number | undefined {
 
 export function detectIntent(text: string, today: IsoDate): Intent {
   const t = norm(text);
+  if (/empezar de cero|desde cero|reinici|borr(a|ar) todo|resetea/.test(t)) return { kind: "reset" };
+  if (/\bdemo\b|ejemplo/.test(t)) return { kind: "demo" };
   if (/imprevist|tengo que pagar|hay que pagar|\bpagar\b|\bpago\b|me alcanza|si .*pag/.test(t)) {
     return { kind: "guardian", amount: parseAmount(text), date: parseDate(text, today) };
   }

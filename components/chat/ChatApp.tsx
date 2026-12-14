@@ -9,6 +9,7 @@ import { BondsSection } from "@/components/app/BondsSection";
 import { Markdown } from "@/components/app/Markdown";
 import { MappingModal } from "@/components/app/MappingModal";
 import { OperationsPanel } from "@/components/app/OperationsPanel";
+import { DemoBanner } from "@/components/layout/DemoBanner";
 import { IolStatusPill } from "@/components/layout/IolStatusPill";
 import { Icon, type IconName } from "@/components/layout/icons";
 import { Badge, Button, Spinner } from "@/components/ui";
@@ -51,7 +52,8 @@ type CardSpec =
   | { kind: "guardianForm"; amount?: number; date: string }
   | { kind: "guardian"; result: GuardianResult }
   | { kind: "preferences" }
-  | { kind: "compare"; comparison: PlanComparison };
+  | { kind: "compare"; comparison: PlanComparison }
+  | { kind: "suggestions"; items: string[] };
 
 interface Msg {
   id: number;
@@ -74,7 +76,9 @@ type ChipTone = "act" | "ask" | "warn" | "set";
 const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
   "Conectar con IOL": ["plug", "act"],
   "Desconectar IOL": ["plug", "set"],
+  "Ver la demo completa": ["play", "act"],
   "Usar la empresa de ejemplo": ["sparkle", "act"],
+  "Empezar de cero": ["refresh", "set"],
   "Configurar mi empresa": ["building", "set"],
   "¿Qué hacés vos?": ["help", "ask"],
   "Usar datos de ejemplo": ["sparkle", "act"],
@@ -247,19 +251,53 @@ export function ChatApp() {
     [say],
   );
 
+  const saveExampleCompany = async () => {
+    const defaults = await api.getOnboardingDefaults({ silent: true });
+    const res = await api.saveOnboarding(
+      {
+        company: { name: "Distribuidora del Sur SRL", sector: "Distribución mayorista", declaredCash: 120_000_000 },
+        policy: { ...defaults, cushionDays: 45, allowedInstruments: ["efectivo", "caucion", "fci_mm", "bono"] },
+      },
+      { silent: true },
+    );
+    onboarding.current = res;
+    return res;
+  };
+
   const useExampleCompany = () =>
     work(async () => {
       userSays("Usar la empresa de ejemplo");
-      const defaults = await api.getOnboardingDefaults({ silent: true });
-      const res = await api.saveOnboarding(
-        {
-          company: { name: "Distribuidora del Sur SRL", sector: "Distribución mayorista", declaredCash: 120_000_000 },
-          policy: { ...defaults, cushionDays: 45, allowedInstruments: ["efectivo", "caucion", "fci_mm", "bono"] },
-        },
-        { silent: true },
-      );
-      onboarding.current = res;
+      const res = await saveExampleCompany();
       afterOnboarding(res.company.name, res.policy.cushionDays, res.warnings ?? []);
+    });
+
+  /** Un clic: empresa de ejemplo + calendario + flujo + plan. Para quien llega por el link y quiere ver el resultado. */
+  const fullDemo = (label = "Ver la demo completa") =>
+    work(async () => {
+      userSays(label);
+      const ob = await saveExampleCompany();
+      const cal = await api.loadSampleCalendar({ silent: true });
+      const flow = await api.loadSampleFlow({ silent: true });
+      if (!cal.saved) throw new Error("No se pudo cargar el calendario de ejemplo.");
+      const p = await api.createPlan({ silent: true });
+      announcePlan(
+        p,
+        `Cargué una empresa de ejemplo, **${ob.company.name}**, con ${formatArsCompact(ob.company.declaredCash)} en el banco, su calendario de pagos (${cal.rows.length} filas) y ${flow.rows?.length ?? 0} meses de flujo de caja. Con eso armé el plan:`,
+        true,
+      );
+    });
+
+  /** Borra el estado de este navegador y vuelve al saludo inicial. */
+  const startOver = (label = "Empezar de cero") =>
+    work(async () => {
+      await api.resetSession({ silent: true });
+      onboarding.current = null;
+      plan.current = null;
+      setMapping(null);
+      setMsgs([]);
+      setStage("onboarding");
+      userSays(label);
+      say("Listo, borré todo y empezamos de cero. Podés ver **la demo completa** con una empresa de ejemplo o configurar la tuya.");
     });
 
   const configure = (label: string) => {
@@ -496,14 +534,33 @@ export function ChatApp() {
         return showAnalysis(text);
       case "policy":
         return configure(text);
+      case "demo":
+        return fullDemo(text);
+      case "reset":
+        return startOver(text);
       case "help":
         userSays(text);
-        return say("Puedo mostrarte cómo estás, la escalera de cauciones, las operaciones de hoy, cuánto vas a ganar o qué pasa con un pago imprevisto. Usá los botones o preguntame.");
+        return say(
+          stage === "listo"
+            ? "Puedo mostrarte cómo estás, la escalera de cauciones, las operaciones de hoy, cuánto vas a ganar o qué pasa con un pago imprevisto. Probá con alguna de estas:"
+            : "Soy tu tesorero: armo un plan para que la plata de tu empresa rinda sin que falte para ningún pago. La forma más rápida de verlo:",
+          { kind: "suggestions", items: suggestionsFor() },
+        );
       default:
         userSays(text);
-        return say("No te entendí del todo. Probá con los botones de abajo, o preguntame algo como *“¿y si el lunes tengo que pagar $5 M?”*.");
+        return say(
+          stage === "listo"
+            ? "Esa no la entendí. En esta demo entiendo preguntas como estas (tocá una):"
+            : "Esa no la entendí. Para arrancar, probá con alguna de estas:",
+          { kind: "suggestions", items: suggestionsFor() },
+        );
     }
   };
+
+  const suggestionsFor = (): string[] =>
+    stage === "listo"
+      ? ["¿Cómo estoy?", "¿Y si el lunes tengo que pagar $5 M?", "¿Cuánto voy a ganar?", "Mostrame la escalera de cauciones", "Explicame el plan"]
+      : ["Ver la demo completa", "Configurar mi empresa"];
 
   const ask = (text: string) => {
     const t = text.trim();
@@ -549,7 +606,8 @@ export function ChatApp() {
   const stageChips: Chip[] =
     stage === "onboarding"
       ? [
-          { label: "Usar la empresa de ejemplo", run: useExampleCompany, primary: true },
+          { label: "Ver la demo completa", run: () => fullDemo(), primary: true },
+          { label: "Usar la empresa de ejemplo", run: useExampleCompany },
           { label: "Configurar mi empresa", run: () => configure("Configurar mi empresa") },
           { label: "¿Qué hacés vos?", run: whatDoYouDo, more: true },
         ]
@@ -559,6 +617,7 @@ export function ChatApp() {
             { label: "Subir calendario", run: () => calendarInput.current?.click() },
             { label: "Subir flujo de caja", run: () => flowInput.current?.click(), more: true },
             { label: "Probar columnas con otros nombres", run: weirdColumns, more: true },
+            { label: "Empezar de cero", run: () => startOver(), more: true },
           ]
         : stage === "plan"
           ? [
@@ -566,6 +625,7 @@ export function ChatApp() {
               { label: "Ver el análisis", run: () => showAnalysis() },
               { label: "Subir flujo de caja", run: () => flowInput.current?.click(), more: true },
               { label: "Probar columnas con otros nombres", run: weirdColumns, more: true },
+              { label: "Empezar de cero", run: () => startOver(), more: true },
             ]
           : stage === "listo"
             ? [
@@ -581,6 +641,7 @@ export function ChatApp() {
                 { label: "Cambiar mis preferencias", run: () => askPreferences("Cambiar mis preferencias"), more: true },
                 { label: "Cambiar mi política", run: () => configure("Cambiar mi política"), more: true },
                 { label: "Recalcular plan", run: () => buildPlan("Recalcular plan"), more: true },
+                { label: "Empezar de cero", run: () => startOver(), more: true },
               ]
             : [];
 
@@ -647,6 +708,22 @@ export function ChatApp() {
         return <OperationsPanel compact focusId={card.focusId} onChange={onOperationChange} />;
       case "guardianForm":
         return <GuardianFormCard initial={{ amount: card.amount, date: card.date }} onResult={guardianResult} />;
+      case "suggestions":
+        return (
+          <div className="flex flex-wrap gap-2">
+            {card.items.map((q) => (
+              <button
+                key={q}
+                type="button"
+                disabled={busy}
+                onClick={() => ask(q)}
+                className="rounded-full border border-line bg-white px-3 py-1.5 text-sm text-ink shadow-sm transition hover:-translate-y-px hover:border-silver hover:shadow disabled:opacity-50"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        );
       case "guardian":
         return <GuardianCard result={card.result} plan={plan.current} onPrepare={(id) => operations("Preparar rescate", id)} />;
     }
@@ -688,6 +765,7 @@ export function ChatApp() {
 
       {/* Chat */}
       <main className="flex min-h-0 flex-1 flex-col">
+        {iol?.mock && <DemoBanner />}
         <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
             {stage === "loading" && (

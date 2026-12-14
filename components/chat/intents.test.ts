@@ -36,4 +36,12 @@ describe("intents del chat (sin LLM)", () => {
     expect(detectIntent("cuánto voy a ganar", SAT).kind).toBe("projection");
     expect(detectIntent("hola", SAT).kind).toBe("help");
   });
+
+  it("detecta la demo completa y empezar de cero", () => {
+    expect(detectIntent("Ver la demo completa", SAT).kind).toBe("demo");
+    expect(detectIntent("quiero probar con un ejemplo", SAT).kind).toBe("demo");
+    expect(detectIntent("Empezar de cero", SAT).kind).toBe("reset");
+    expect(detectIntent("borrá todo", SAT).kind).toBe("reset");
+    expect(detectIntent("Configurar mi empresa", SAT).kind).toBe("policy");
+  });
 });

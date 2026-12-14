@@ -1,11 +1,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { AuditEntry } from "@/lib/contracts";
+import { sessionId } from "@/lib/server/session";
 import { supabaseEnv, supabaseRest } from "@/lib/server/supabase";
 
 /**
  * Registro de auditoría.
- * - Con SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY: tabla public.audit_log (deploy en Vercel).
+ * - Con SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY: tabla public.audit_log, con la sesión del visitante
+ *   dentro de `entry` (cada uno ve solo lo suyo).
  * - Sin eso: data/audit-log.jsonl (desarrollo local).
  */
 const FILE = () => path.join(process.cwd(), "data", process.env.AUDIT_FILE || "audit-log.jsonl");
@@ -26,7 +28,7 @@ export async function audit(entry: Omit<AuditEntry, "at">): Promise<void> {
   try {
     const sb = supabaseEnv();
     if (sb) {
-      await supabaseRest(sb, "audit_log", { method: "POST", body: { at: line.at, entry: line }, prefer: "return=minimal" });
+      await supabaseRest(sb, "audit_log", { method: "POST", body: { at: line.at, entry: { ...line, session: await sessionId() } }, prefer: "return=minimal" });
       return;
     }
     await fs.mkdir(path.dirname(FILE()), { recursive: true });
@@ -40,8 +42,15 @@ export async function readAudit(limit = 50): Promise<AuditEntry[]> {
   try {
     const sb = supabaseEnv();
     if (sb) {
-      const rows = (await supabaseRest(sb, `audit_log?select=entry&order=id.desc&limit=${limit}`)) as { entry: AuditEntry }[];
-      return rows.map((r) => r.entry);
+      const sid = encodeURIComponent(await sessionId());
+      const rows = (await supabaseRest(sb, `audit_log?entry->>session=eq.${sid}&select=entry&order=id.desc&limit=${limit}`)) as {
+        entry: AuditEntry & { session?: string };
+      }[];
+      return rows.map(({ entry }) => {
+        const e = { ...entry };
+        delete e.session;
+        return e;
+      });
     }
     const text = await fs.readFile(FILE(), "utf8");
     return text.trim().split("\n").filter(Boolean).slice(-limit).reverse().map((l) => JSON.parse(l) as AuditEntry);

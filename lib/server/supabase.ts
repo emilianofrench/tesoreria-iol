@@ -16,7 +16,7 @@ export function supabaseEnv(): SupabaseEnv | null {
 export async function supabaseRest(
   env: SupabaseEnv,
   pathAndQuery: string,
-  init: { method?: "GET" | "POST"; body?: unknown; prefer?: string } = {},
+  init: { method?: "GET" | "POST" | "DELETE"; body?: unknown; prefer?: string } = {},
 ): Promise<unknown> {
   const res = await fetch(`${env.url}/rest/v1/${pathAndQuery}`, {
     method: init.method ?? "GET",
