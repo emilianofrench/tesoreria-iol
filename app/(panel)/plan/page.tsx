@@ -115,17 +115,18 @@ export default function PlanPage() {
 }
 
 function ExplanationCard({ planId }: { planId: string }) {
-  const [res, setRes] = useState<ExplainResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // El resultado queda asociado al plan que lo pidió (con un plan nuevo vuelve a "cargando" solo).
+  const [state, setState] = useState<{ planId: string; res?: ExplainResponse; error?: string } | null>(null);
+  const current = state?.planId === planId ? state : null;
+  const res = current?.res ?? null;
+  const error = current?.error ?? null;
 
   useEffect(() => {
     let active = true;
-    setRes(null);
-    setError(null);
     api
       .explainPlan(planId, { silent: true })
-      .then((r) => active && setRes(r))
-      .catch((e: unknown) => active && setError(errorMessage(e)));
+      .then((r) => active && setState({ planId, res: r }))
+      .catch((e: unknown) => active && setState({ planId, error: errorMessage(e) }));
     return () => {
       active = false;
     };

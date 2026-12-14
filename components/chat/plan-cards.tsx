@@ -282,7 +282,6 @@ const LINE_COLOR: Record<string, string> = {
 };
 
 
-const fmtPct = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1).replace(".", ",")} %`;
 
 export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (profile: PlanProfile) => void }) {
   const [chosen, setChosen] = useState<PlanProfile | null>(null);
@@ -320,7 +319,6 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
         {c.options.map((o) => {
           const p = at(o);
           const vsNone = quieta ? p.base - at(quieta).base : p.base;
-          const isStocks = o.lines.some((l) => l.instrument === "acciones");
           const legend = o.lines.slice(0, 3).map((l) => l.label.replace(/^FCI /, "FCI ").split(" ").slice(0, 3).join(" "));
           return (
             <div key={o.profile} className="row-span-8 grid min-w-0 grid-rows-subgrid gap-2 rounded-xl border border-line bg-white p-3">

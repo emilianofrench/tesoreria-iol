@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { FlowSteps } from "@/components/app/FlowSteps";
 import { OperationsPanel } from "@/components/app/OperationsPanel";
 import { PageHeader } from "@/components/layout/PageHeader";
 
+const noSubscribe = () => () => {};
+
 export default function OperarPage() {
-  const [focus, setFocus] = useState<string | null>(null);
-  useEffect(() => {
-    setFocus(new URLSearchParams(window.location.search).get("op"));
-  }, []);
+  // ?op=<id> resalta una operación. En el servidor no hay URL: null (sin desajuste de hidratación).
+  const focus = useSyncExternalStore(
+    noSubscribe,
+    () => new URLSearchParams(window.location.search).get("op"),
+    () => null,
+  );
   return (
     <div className="flex flex-col gap-6">
       <FlowSteps current={4} />

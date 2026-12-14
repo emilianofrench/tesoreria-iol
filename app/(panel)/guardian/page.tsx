@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert, Badge, Button, Card, CardHeader, Disclaimer, LinkButton, MoneyText } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -25,11 +25,16 @@ function nextWeekday(): string {
   return dt.toISOString().slice(0, 10);
 }
 
+const noSubscribe = () => () => {};
+
 export default function GuardianPage() {
   const plan = useApi(() => api.getPlan({ silent: true }));
   const [amount, setAmount] = useState(5_000_000);
-  const [date, setDate] = useState("");
-  useEffect(() => setDate(nextWeekday()), []);
+  // Fecha por defecto: el próximo día hábil según el reloj del navegador ("" en el servidor, sin desajuste
+  // de hidratación). Si el usuario la cambia, manda lo suyo.
+  const defaultDate = useSyncExternalStore(noSubscribe, nextWeekday, () => "");
+  const [pickedDate, setDate] = useState<string | null>(null);
+  const date = pickedDate ?? defaultDate;
   const [concept, setConcept] = useState("Pago imprevisto a proveedor");
   const [result, setResult] = useState<GuardianResult | null>(null);
   const [loading, setLoading] = useState(false);

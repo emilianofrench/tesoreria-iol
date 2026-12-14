@@ -10,17 +10,18 @@ import { formatDate, formatTna } from "@/lib/format";
 
 /** F-13 · Alternativas con LECAP/BONCAP a las cauciones del plan. Solo simulación: la app no compra bonos. */
 export function BondsSection({ planId }: { planId: string }) {
-  const [data, setData] = useState<BondsResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // El resultado queda asociado al plan que lo pidió: con un plan nuevo se muestra "cargando" sin resetear a mano.
+  const [state, setState] = useState<{ planId: string; data?: BondsResponse; error?: string } | null>(null);
+  const current = state?.planId === planId ? state : null;
+  const data = current?.data ?? null;
+  const error = current?.error ?? null;
 
   useEffect(() => {
     let active = true;
-    setData(null);
-    setError(null);
     api
       .getBonds({ silent: true })
-      .then((r) => active && setData(r))
-      .catch((e: unknown) => active && setError(errorMessage(e)));
+      .then((r) => active && setState({ planId, data: r }))
+      .catch((e: unknown) => active && setState({ planId, error: errorMessage(e) }));
     return () => {
       active = false;
     };

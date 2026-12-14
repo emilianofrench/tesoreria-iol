@@ -31,7 +31,7 @@ import type {
   ProposedOperation,
   RowError,
 } from "@/lib/contracts";
-import { formatArs, formatArsCompact, formatDate, formatDateShort, formatTna } from "@/lib/format";
+import { formatArs, formatArsCompact, formatDate, formatDateShort } from "@/lib/format";
 import { AnalysisCard, CalendarCard, ChatCard, CompanyFormCard, GuardianCard, GuardianFormCard, LadderCard, ProjectionChatCard, SummaryCard } from "./cards";
 import { CompareCard, PreferencesCard } from "./plan-cards";
 import { detectIntent, nextWeekday, todayBA, type Intent } from "./intents";
@@ -50,7 +50,7 @@ type CardSpec =
   | { kind: "bonds"; planId: string }
   | { kind: "operations"; focusId?: string }
   | { kind: "guardianForm"; amount?: number; date: string }
-  | { kind: "guardian"; result: GuardianResult }
+  | { kind: "guardian"; result: GuardianResult; plan: Plan | null }
   | { kind: "preferences" }
   | { kind: "compare"; comparison: PlanComparison }
   | { kind: "suggestions"; items: string[] };
@@ -65,7 +65,6 @@ interface Msg {
 
 interface Chip {
   label: string;
-  run: () => void | Promise<void>;
   primary?: boolean;
   /** Va detrás de "Más opciones". */
   more?: boolean;
@@ -122,6 +121,11 @@ const TOOL_LABEL: Record<string, string> = {
 
 let nextId = 1;
 
+/** Inputs de archivo ocultos: los botones los abren por id (sin leer refs durante el render). */
+const CALENDAR_INPUT = "tesoreria-calendar-input";
+const FLOW_INPUT = "tesoreria-flow-input";
+const pickFile = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.click();
+
 export function ChatApp() {
   const [stage, setStage] = useState<Stage>("loading");
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -135,8 +139,6 @@ export function ChatApp() {
   const plan = useRef<Plan | null>(null);
   const llmAvailable = useRef(true);
   const scroller = useRef<HTMLDivElement>(null);
-  const calendarInput = useRef<HTMLInputElement>(null);
-  const flowInput = useRef<HTMLInputElement>(null);
 
   const scrollDown = useCallback(() => {
     const el = scroller.current;
@@ -474,7 +476,7 @@ export function ChatApp() {
     const rescue = r.actions.find((a) => a.operationId);
     say(
       `${r.covered ? "**Te alcanza.**" : `**No te alcanza: faltan ${formatArs(r.shortfall)}.**`} ${r.message}${rescue ? ` La plata llega el ${formatDate(rescue.availableOn)}, a tiempo para el pago del ${formatDate(req.date)}.` : ""}`,
-      { kind: "guardian", result: r },
+      { kind: "guardian", result: r, plan: plan.current },
     );
   };
 
@@ -597,51 +599,84 @@ export function ChatApp() {
 
   // ─────────── Botones según la etapa ───────────
 
+  /** Qué hace cada botón (se busca por etiqueta recién al hacer clic). */
+  const chipActions: Record<string, () => void | Promise<void>> = {
+    "Conectar con IOL": connectIol,
+    "Desconectar IOL": disconnectIol,
+    "Ver la demo completa": () => fullDemo(),
+    "Usar la empresa de ejemplo": useExampleCompany,
+    "Configurar mi empresa": () => configure("Configurar mi empresa"),
+    "¿Qué hacés vos?": whatDoYouDo,
+    "Usar datos de ejemplo": useSampleData,
+    "Subir calendario": () => pickFile(CALENDAR_INPUT),
+    "Subir flujo de caja": () => pickFile(FLOW_INPUT),
+    "Probar columnas con otros nombres": weirdColumns,
+    "Empezar de cero": () => startOver(),
+    "Armar el plan": () => askPreferences(),
+    "Ver el análisis": () => showAnalysis(),
+    "Operaciones de hoy": () => operations(),
+    "¿Cómo estoy?": () => summary(),
+    "Tengo un pago imprevisto": () => guardianAsk(),
+    "Comparar planes": () => compare("Comparar planes"),
+    "Escalera de cauciones": () => ladder(),
+    "¿Cuánto voy a ganar?": () => projection(),
+    "Letras vs. caución": () => bonds(),
+    "Explicame el plan": () => explain(),
+    "Cambiar mis preferencias": () => askPreferences("Cambiar mis preferencias"),
+    "Cambiar mi política": () => configure("Cambiar mi política"),
+    "Recalcular plan": () => buildPlan("Recalcular plan"),
+    Cancelar: () => {
+      userSays("Cancelar");
+      say("Listo, lo dejamos ahí. ¿Qué querés hacer?");
+    },
+  };
+  const runChip = (label: string) => void chipActions[label]?.();
+
   const iolChips: Chip[] = needsIol
-    ? [{ label: "Conectar con IOL", run: connectIol, primary: true }]
+    ? [{ label: "Conectar con IOL", primary: true }]
     : iol?.auth === "oauth"
-      ? [{ label: "Desconectar IOL", run: disconnectIol, more: true }]
+      ? [{ label: "Desconectar IOL", more: true }]
       : [];
 
   const stageChips: Chip[] =
     stage === "onboarding"
       ? [
-          { label: "Ver la demo completa", run: () => fullDemo(), primary: true },
-          { label: "Usar la empresa de ejemplo", run: useExampleCompany },
-          { label: "Configurar mi empresa", run: () => configure("Configurar mi empresa") },
-          { label: "¿Qué hacés vos?", run: whatDoYouDo, more: true },
+          { label: "Ver la demo completa", primary: true },
+          { label: "Usar la empresa de ejemplo" },
+          { label: "Configurar mi empresa" },
+          { label: "¿Qué hacés vos?", more: true },
         ]
       : stage === "datos"
         ? [
-            { label: "Usar datos de ejemplo", run: useSampleData, primary: true },
-            { label: "Subir calendario", run: () => calendarInput.current?.click() },
-            { label: "Subir flujo de caja", run: () => flowInput.current?.click(), more: true },
-            { label: "Probar columnas con otros nombres", run: weirdColumns, more: true },
-            { label: "Empezar de cero", run: () => startOver(), more: true },
+            { label: "Usar datos de ejemplo", primary: true },
+            { label: "Subir calendario" },
+            { label: "Subir flujo de caja", more: true },
+            { label: "Probar columnas con otros nombres", more: true },
+            { label: "Empezar de cero", more: true },
           ]
         : stage === "plan"
           ? [
-              { label: "Armar el plan", run: () => askPreferences(), primary: true },
-              { label: "Ver el análisis", run: () => showAnalysis() },
-              { label: "Subir flujo de caja", run: () => flowInput.current?.click(), more: true },
-              { label: "Probar columnas con otros nombres", run: weirdColumns, more: true },
-              { label: "Empezar de cero", run: () => startOver(), more: true },
+              { label: "Armar el plan", primary: true },
+              { label: "Ver el análisis" },
+              { label: "Subir flujo de caja", more: true },
+              { label: "Probar columnas con otros nombres", more: true },
+              { label: "Empezar de cero", more: true },
             ]
           : stage === "listo"
             ? [
-                { label: "Operaciones de hoy", run: () => operations(), primary: true },
-                { label: "¿Cómo estoy?", run: () => summary() },
-                { label: "Tengo un pago imprevisto", run: () => guardianAsk() },
-                { label: "Comparar planes", run: () => compare("Comparar planes") },
-                { label: "Escalera de cauciones", run: () => ladder(), more: true },
-                { label: "¿Cuánto voy a ganar?", run: () => projection(), more: true },
-                { label: "Letras vs. caución", run: () => bonds(), more: true },
-                { label: "Explicame el plan", run: () => explain(), more: true },
-                { label: "Ver el análisis", run: () => showAnalysis(), more: true },
-                { label: "Cambiar mis preferencias", run: () => askPreferences("Cambiar mis preferencias"), more: true },
-                { label: "Cambiar mi política", run: () => configure("Cambiar mi política"), more: true },
-                { label: "Recalcular plan", run: () => buildPlan("Recalcular plan"), more: true },
-                { label: "Empezar de cero", run: () => startOver(), more: true },
+                { label: "Operaciones de hoy", primary: true },
+                { label: "¿Cómo estoy?" },
+                { label: "Tengo un pago imprevisto" },
+                { label: "Comparar planes" },
+                { label: "Escalera de cauciones", more: true },
+                { label: "¿Cuánto voy a ganar?", more: true },
+                { label: "Letras vs. caución", more: true },
+                { label: "Explicame el plan", more: true },
+                { label: "Ver el análisis", more: true },
+                { label: "Cambiar mis preferencias", more: true },
+                { label: "Cambiar mi política", more: true },
+                { label: "Recalcular plan", more: true },
+                { label: "Empezar de cero", more: true },
               ]
             : [];
 
@@ -651,13 +686,7 @@ export function ChatApp() {
 
   const last = msgs[msgs.length - 1];
   const awaiting = !busy && last?.role === "assistant" && !!last.card && INTERACTIVE.includes(last.card.kind);
-  const cancelCard = () => {
-    userSays("Cancelar");
-    say("Listo, lo dejamos ahí. ¿Qué querés hacer?");
-  };
-  const visibleChips = awaiting
-    ? [{ label: "Cancelar", run: cancelCard }]
-    : chips.filter((c) => showMore || !c.more);
+  const visibleChips: Chip[] = awaiting ? [{ label: "Cancelar" }] : chips.filter((c) => showMore || !c.more);
   const hiddenCount = awaiting ? 0 : chips.filter((c) => c.more).length;
 
   const mood: AvatarMood = busy ? "thinking" : speakingId !== null ? "talking" : "idle";
@@ -725,7 +754,7 @@ export function ChatApp() {
           </div>
         );
       case "guardian":
-        return <GuardianCard result={card.result} plan={plan.current} onPrepare={(id) => operations("Preparar rescate", id)} />;
+        return <GuardianCard result={card.result} plan={card.plan} onPrepare={(id) => operations("Preparar rescate", id)} />;
     }
   };
 
@@ -810,7 +839,7 @@ export function ChatApp() {
                     disabled={busy}
                     onClick={() => {
                       setShowMore(false);
-                      void c.run();
+                      runChip(c.label);
                     }}
                     className={cn(
                       "group flex items-center gap-2 rounded-full py-1 pr-3.5 pl-1 text-sm font-medium shadow-sm transition disabled:opacity-50",
@@ -871,7 +900,7 @@ export function ChatApp() {
       </main>
 
       <input
-        ref={calendarInput}
+        id={CALENDAR_INPUT}
         type="file"
         accept=".xlsx,.csv"
         className="hidden"
@@ -882,7 +911,7 @@ export function ChatApp() {
         }}
       />
       <input
-        ref={flowInput}
+        id={FLOW_INPUT}
         type="file"
         accept=".xlsx,.csv"
         className="hidden"
@@ -923,14 +952,13 @@ function AssistantBubble({
   onTick: () => void;
   onDone: () => void;
 }) {
-  const [shown, setShown] = useState(animate ? 0 : msg.text.length);
+  const [typed, setShown] = useState(animate ? 0 : msg.text.length);
   const total = msg.text.length;
+  // Cuando deja de "hablar", el texto se ve completo (sin setState en el efecto).
+  const shown = animate ? typed : total;
 
   useEffect(() => {
-    if (!animate) {
-      setShown(total);
-      return;
-    }
+    if (!animate) return;
     const t = setInterval(() => {
       setShown((s) => {
         const next = Math.min(total, s + 3);

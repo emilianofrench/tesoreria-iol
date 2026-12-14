@@ -20,24 +20,38 @@ export function useApi<T>(load: () => Promise<T>): ApiState<T> {
   const [error, setError] = useState<ApiClientError | Error | undefined>(undefined);
   const [loading, setLoading] = useState(true);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const run = useCallback(load, []);
+  // La función de carga del primer render (como antes con useCallback(load, [])).
+  const [run] = useState(() => load);
+
+  const settle = useCallback((p: Promise<T>, isActive: () => boolean = () => true) => {
+    return p.then(
+      (d) => {
+        if (!isActive()) return;
+        setData(d);
+        setError(undefined);
+        setLoading(false);
+      },
+      (err: unknown) => {
+        if (!isActive()) return;
+        setError(err instanceof Error ? err : new Error(String(err)));
+        setLoading(false);
+      },
+    );
+  }, []);
 
   const reload = useCallback(async () => {
     setLoading(true);
-    try {
-      setData(await run());
-      setError(undefined);
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error(String(err)));
-    } finally {
-      setLoading(false);
-    }
-  }, [run]);
+    await settle(run());
+  }, [run, settle]);
 
+  // Carga inicial: `loading` ya arranca en true, así que el efecto no toca el estado de forma síncrona.
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let active = true;
+    void settle(run(), () => active);
+    return () => {
+      active = false;
+    };
+  }, [run, settle]);
 
   return { data, error, loading, reload, setData };
 }
