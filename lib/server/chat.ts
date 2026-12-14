@@ -146,6 +146,12 @@ export async function chat(messages: ChatMessage[]): Promise<ChatResponse> {
       return fail("MISSING_DATA", "Falta configurar ANTHROPIC_API_KEY en el servidor para usar el chat.");
     }
     if (err instanceof Anthropic.RateLimitError) return fail("IOL_UNAVAILABLE", "Claude está saturado; probá en unos segundos.");
+    // Sin saldo, modelo caído u otro error de la API: el chat sigue con respuestas armadas
+    // y el detalle queda solo en el log del servidor.
+    if (err instanceof Anthropic.APIError) {
+      console.error("[chat] Claude no disponible:", err.status, err.message);
+      return fail("MISSING_DATA", "La IA no está disponible en este momento.");
+    }
     throw err;
   } finally {
     if (usages.length) await recordClaudeUsage(config.claudeModel, usages);
