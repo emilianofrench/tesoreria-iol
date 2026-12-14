@@ -388,6 +388,19 @@ export interface GuardianAction {
   operationId?: string;             // rescate ejecutable
 }
 
+/** "¿Y si me pagan tarde?": un ingreso del calendario se atrasa `delayDays` días corridos. */
+export interface LateCollectionRequest {
+  eventId?: string;                 // id de CashEvent (ingreso); si falta, el próximo ingreso
+  delayDays: number;                // 1-90
+}
+
+export interface LateCollectionResult extends GuardianResult {
+  event: { id: string; concept: string; amount: Ars; date: IsoDate };
+  newDate: IsoDate;                 // día hábil en que entraría la plata
+  /** Primer día en que el efectivo no alcanza sin rescatar (si lo hay). */
+  firstShortDate?: IsoDate;
+}
+
 export interface GuardianResult {
   covered: boolean;
   shortfall: Ars;                   // 0 si alcanza
@@ -409,7 +422,7 @@ export interface ExplainResponse {
 
 export interface AuditEntry {
   at: IsoDateTime;
-  action: "propose" | "validate" | "send" | "status" | "guardian" | "upload" | "policy";
+  action: "propose" | "validate" | "send" | "status" | "guardian" | "guardian_late_collection" | "upload" | "policy";
   operationId?: string;
   params: unknown;
   response: unknown;

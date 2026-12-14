@@ -27,13 +27,14 @@ import type {
   PlanComparison,
   PlanProfile,
   GuardianResult,
+  LateCollectionResult,
   Onboarding,
   Plan,
   ProposedOperation,
   RowError,
 } from "@/lib/contracts";
 import { formatArs, formatArsCompact, formatDate, formatDateShort } from "@/lib/format";
-import { AnalysisCard, CalendarCard, ChatCard, CompanyFormCard, GuardianCard, GuardianFormCard, LadderCard, ProjectionChatCard, SummaryCard } from "./cards";
+import { AnalysisCard, CalendarCard, ChatCard, CompanyFormCard, GuardianCard, GuardianFormCard, LadderCard, LateFormCard, ProjectionChatCard, SummaryCard } from "./cards";
 import { CompareCard, PreferencesCard } from "./plan-cards";
 import { detectIntent, nextWeekday, todayBA, type Intent } from "./intents";
 import { TreasurerAvatar, type AvatarMood } from "./TreasurerAvatar";
@@ -52,6 +53,7 @@ type CardSpec =
   | { kind: "operations"; focusId?: string }
   | { kind: "guardianForm"; amount?: number; date: string }
   | { kind: "guardian"; result: GuardianResult; plan: Plan | null }
+  | { kind: "lateForm"; delayDays?: number }
   | { kind: "preferences" }
   | { kind: "compare"; comparison: PlanComparison }
   | { kind: "suggestions"; items: string[] };
@@ -108,7 +110,7 @@ const TONE_ICON: Record<ChipTone, string> = {
 };
 
 /** Tarjetas que esperan que el usuario las complete: mientras sean el último mensaje, el chat queda en pausa. */
-const INTERACTIVE: CardSpec["kind"][] = ["companyForm", "preferences", "compare", "guardianForm", "mapping"];
+const INTERACTIVE: CardSpec["kind"][] = ["companyForm", "preferences", "compare", "guardianForm", "lateForm", "mapping"];
 
 const TOOL_LABEL: Record<string, string> = {
   ver_saldo_iol: "consultó el saldo en IOL",
@@ -488,6 +490,23 @@ export function ChatApp() {
     );
   };
 
+  const lateAsk = (label = "¿Y si me pagan tarde?", delayDays?: number) => {
+    userSays(label);
+    say("Elegí qué cobranza se atrasa y cuántos días. Me fijo día por día si la caja aguanta hasta que entre:", { kind: "lateForm", delayDays });
+  };
+
+  const lateResult = (r: LateCollectionResult) => {
+    trackEvent("imprevisto");
+    say(`${r.covered ? "**Aguantás.**" : `**No aguantás: faltan ${formatArs(r.shortfall)}.**`} ${r.message}`, { kind: "guardian", result: r, plan: plan.current });
+  };
+
+  const lateRun = (label: string, delayDays: number) =>
+    work(async () => {
+      userSays(label);
+      if (!(await needPlan())) return;
+      lateResult(await api.runLateCollection({ delayDays }, { silent: true }));
+    });
+
   const guardianRun = (label: string, amount: number, date: string) =>
     work(async () => {
       userSays(label);
@@ -528,6 +547,8 @@ export function ChatApp() {
       case "guardian":
         if (intent.amount) return guardianRun(text, intent.amount, intent.date ?? nextWeekday(todayBA()));
         return guardianAsk(text, undefined, intent.date);
+      case "late":
+        return intent.delayDays ? lateRun(text, intent.delayDays) : lateAsk(text);
       case "summary":
         return summary(text);
       case "ladder":
@@ -569,7 +590,7 @@ export function ChatApp() {
 
   const suggestionsFor = (): string[] =>
     stage === "listo"
-      ? ["¿Cómo estoy?", "¿Y si el lunes tengo que pagar $5 M?", "¿Cuánto voy a ganar?", "Mostrame la escalera de cauciones", "Explicame el plan"]
+      ? ["¿Cómo estoy?", "¿Y si el lunes tengo que pagar $5 M?", "¿Y si el cliente me paga 15 días tarde?", "¿Cuánto voy a ganar?", "Mostrame la escalera de cauciones", "Explicame el plan"]
       : ["Ver la demo completa", "Configurar mi empresa"];
 
   const ask = (text: string) => {
@@ -579,7 +600,7 @@ export function ChatApp() {
     const today = todayBA();
     const intent = detectIntent(t, today);
     // Un imprevisto con monto se resuelve con el guardián (crea el rescate ejecutable), con o sin LLM.
-    if ((intent.kind === "guardian" && intent.amount) || !llmAvailable.current || stage !== "listo") {
+    if ((intent.kind === "guardian" && intent.amount) || intent.kind === "late" || !llmAvailable.current || stage !== "listo") {
       void runIntent(t, intent);
       return;
     }
@@ -625,6 +646,7 @@ export function ChatApp() {
     "Operaciones de hoy": () => operations(),
     "¿Cómo estoy?": () => summary(),
     "Tengo un pago imprevisto": () => guardianAsk(),
+    "¿Y si me pagan tarde?": () => lateAsk(),
     "Comparar planes": () => compare("Comparar planes"),
     "Escalera de cauciones": () => ladder(),
     "¿Cuánto voy a ganar?": () => projection(),
@@ -675,6 +697,7 @@ export function ChatApp() {
                 { label: "Operaciones de hoy", primary: true },
                 { label: "¿Cómo estoy?" },
                 { label: "Tengo un pago imprevisto" },
+                { label: "¿Y si me pagan tarde?" },
                 { label: "Comparar planes" },
                 { label: "Escalera de cauciones", more: true },
                 { label: "¿Cuánto voy a ganar?", more: true },
@@ -761,6 +784,8 @@ export function ChatApp() {
             ))}
           </div>
         );
+      case "lateForm":
+        return <LateFormCard delayDays={card.delayDays} onResult={lateResult} />;
       case "guardian":
         return <GuardianCard result={card.result} plan={card.plan} onPrepare={(id) => operations("Preparar rescate", id)} />;
     }

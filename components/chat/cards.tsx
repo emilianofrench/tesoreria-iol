@@ -13,6 +13,7 @@ import type {
   CompanyProfile,
   GuardianAction,
   GuardianResult,
+  LateCollectionResult,
   MarketSnapshot,
   Plan,
   RowError,
@@ -362,6 +363,73 @@ export function GuardianFormCard({
           ¿Me alcanza?
         </Button>
       </form>
+    </ChatCard>
+  );
+}
+
+/** "¿Y si me pagan tarde?": elegir una cobranza del calendario y cuántos días se atrasa. */
+export function LateFormCard({ delayDays, onResult }: { delayDays?: number; onResult: (r: LateCollectionResult) => void }) {
+  const [ingresos, setIngresos] = useState<Analysis["events"] | null>(null);
+  const [eventId, setEventId] = useState("");
+  const [days, setDays] = useState(delayDays ?? 15);
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getAnalysis({ silent: true })
+      .then((a) => {
+        if (!active) return;
+        const next = a.events.filter((e) => e.type === "ingreso" && e.businessDate >= a.asOf).slice(0, 12);
+        setIngresos(next);
+        // La de mayor monto entre las próximas: es la que más duele si se atrasa.
+        const biggest = next.slice(0, 6).reduce<(typeof next)[number] | undefined>((m, e) => (!m || e.amount > m.amount ? e : m), undefined);
+        setEventId(biggest?.id ?? "");
+      })
+      .catch(() => active && setIngresos([]));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const r = await api.runLateCollection({ eventId: eventId || undefined, delayDays: days });
+      setDone(true);
+      onResult(r);
+    } catch {
+      /* toast */
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <ChatCard title="¿Y si me pagan tarde?">
+      {ingresos && ingresos.length === 0 ? (
+        <p className="text-sm text-ink-muted">No hay cobranzas futuras en tu calendario.</p>
+      ) : (
+        <form onSubmit={submit} className={cn("grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end", done && "pointer-events-none opacity-60")}>
+          <Field label="Cobranza">
+            <select className={inputCls} value={eventId} onChange={(e) => setEventId(e.target.value)} disabled={!ingresos}>
+              {(ingresos ?? []).map((e) => (
+                <option key={e.id} value={e.id}>
+                  {formatDateShort(e.businessDate)} · {e.concept} · {formatArsCompact(e.amount)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Días de atraso">
+            <input className={inputCls} type="number" min={1} max={90} required value={days} onChange={(e) => setDays(Math.min(90, Math.max(1, Math.round(Number(e.target.value)))))} />
+          </Field>
+          <Button type="submit" loading={loading} disabled={!ingresos || done} className="sm:mb-[18px]">
+            ¿Aguanto?
+          </Button>
+        </form>
+      )}
     </ChatCard>
   );
 }

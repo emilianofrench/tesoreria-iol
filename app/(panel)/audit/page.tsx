@@ -15,6 +15,7 @@ const ACTION: Record<AuditEntry["action"], { label: string; tone: BadgeTone }> =
   send: { label: "Envío", tone: "warning" },
   status: { label: "Estado", tone: "success" },
   guardian: { label: "Guardián", tone: "brand" },
+  guardian_late_collection: { label: "Cobranza atrasada", tone: "brand" },
   upload: { label: "Carga", tone: "neutral" },
   policy: { label: "Política", tone: "neutral" },
 };

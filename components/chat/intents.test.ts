@@ -45,3 +45,13 @@ describe("intents del chat (sin LLM)", () => {
     expect(detectIntent("Configurar mi empresa", SAT).kind).toBe("policy");
   });
 });
+
+describe("cobranza atrasada", () => {
+  it("detecta la intención y el atraso", () => {
+    expect(detectIntent("¿Y si me pagan tarde?", "2026-12-14")).toEqual({ kind: "late", delayDays: undefined });
+    expect(detectIntent("y si el cliente A me paga 2 semanas tarde", "2026-12-14")).toEqual({ kind: "late", delayDays: 14 });
+    expect(detectIntent("se atrasa la cobranza 10 días", "2026-12-14")).toEqual({ kind: "late", delayDays: 10 });
+    expect(detectIntent("no me pagan por un mes", "2026-12-14")).toEqual({ kind: "late", delayDays: 30 });
+    expect(detectIntent("mañana tengo que pagar $5 M", "2026-12-14").kind).toBe("guardian");
+  });
+});

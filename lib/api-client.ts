@@ -23,6 +23,8 @@ import type {
   FlowUploadResult,
   GuardianRequest,
   GuardianResult,
+  LateCollectionRequest,
+  LateCollectionResult,
   IolStatus,
   MarketSnapshot,
   Onboarding,
@@ -241,6 +243,16 @@ export const api = {
   // 7. Guardián
   runGuardian: (req: GuardianRequest, o?: CallOptions) =>
     call<GuardianResult>(() => request("POST", "/api/guardian", req, o ?? {}), async () => (await loadSamples()).runGuardian(), o),
+
+  /** "¿Y si me pagan tarde?": atrasa una cobranza del calendario `delayDays` días. */
+  runLateCollection: (req: LateCollectionRequest, o?: CallOptions) =>
+    call<LateCollectionResult>(
+      () => request("POST", "/api/guardian/late", req, o ?? {}),
+      async () => {
+        throw new Error("La cobranza atrasada necesita el servidor (no está en los datos de ejemplo).");
+      },
+      o,
+    ),
 
   /** Dos planes (Prudente / Más rendimiento) contra plazo fijo y "dejarla quieta". */
   getComparison: (o?: CallOptions) =>

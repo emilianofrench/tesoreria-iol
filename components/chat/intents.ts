@@ -6,6 +6,7 @@ import type { IsoDate } from "@/lib/contracts";
 
 export type Intent =
   | { kind: "guardian"; amount?: number; date?: IsoDate }
+  | { kind: "late"; delayDays?: number }
   | { kind: "summary" }
   | { kind: "ladder" }
   | { kind: "operations" }
@@ -83,10 +84,28 @@ export function parseAmount(text: string): number | undefined {
   return best;
 }
 
+/** "10 días", "2 semanas", "una quincena", "un mes" → días corridos de atraso. */
+export function parseDelay(t: string): number | undefined {
+  const n = (s: string) => (/^\d+$/.test(s) ? Number(s) : ({ un: 1, una: 1, dos: 2, tres: 3, cuatro: 4 } as Record<string, number>)[s]);
+  const m = t.match(/(\d+|un|una|dos|tres|cuatro)\s*(dias?|semanas?|quincenas?|mes(es)?)/);
+  if (m) {
+    const k = n(m[1]) ?? 1;
+    const unit = m[2].startsWith("dia") ? 1 : m[2].startsWith("semana") ? 7 : m[2].startsWith("quincena") ? 15 : 30;
+    return Math.min(90, k * unit);
+  }
+  if (/quincena/.test(t)) return 15;
+  if (/\bmes\b/.test(t)) return 30;
+  if (/semana/.test(t)) return 7;
+  return undefined;
+}
+
 export function detectIntent(text: string, today: IsoDate): Intent {
   const t = norm(text);
   if (/empezar de cero|desde cero|reinici|borr(a|ar) todo|resetea/.test(t)) return { kind: "reset" };
   if (/\bdemo\b|ejemplo/.test(t)) return { kind: "demo" };
+  if (/(pag|cobr)\w*\b.{0,25}\btarde|cobranza atrasad|se atras|atras\w* (el|la|un|una|los) (pago|cobr|client)|no me paga|me deja\w* de pagar|demora\w* (el|la|un) (pago|cobr)/.test(t)) {
+    return { kind: "late", delayDays: parseDelay(t) };
+  }
   if (/imprevist|tengo que pagar|hay que pagar|\bpagar\b|\bpago\b|me alcanza|si .*pag/.test(t)) {
     return { kind: "guardian", amount: parseAmount(text), date: parseDate(text, today) };
   }
