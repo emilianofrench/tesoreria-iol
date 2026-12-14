@@ -23,3 +23,5 @@ alter table public.audit_log enable row level security;
 
 -- Que la API (PostgREST) vea las tablas nuevas sin esperar.
 notify pgrst, 'reload schema';
+
+-- Contadores (límite por IP, tope diario de Claude): ver supabase/002_counters.sql.

@@ -14,6 +14,7 @@ import { IolStatusPill } from "@/components/layout/IolStatusPill";
 import { Icon, type IconName } from "@/components/layout/icons";
 import { Badge, Button, Spinner } from "@/components/ui";
 import { api } from "@/lib/api-client";
+import { trackEvent } from "@/lib/events";
 import { ApiClientError, errorMessage } from "@/lib/api-errors";
 import { cn } from "@/lib/cn";
 import type {
@@ -276,6 +277,7 @@ export function ChatApp() {
   /** Un clic: empresa de ejemplo + calendario + flujo + plan. Para quien llega por el link y quiere ver el resultado. */
   const fullDemo = (label = "Ver la demo completa") =>
     work(async () => {
+      trackEvent("demo_completa");
       userSays(label);
       const ob = await saveExampleCompany();
       const cal = await api.loadSampleCalendar({ silent: true });
@@ -292,6 +294,7 @@ export function ChatApp() {
   /** Borra el estado de este navegador y vuelve al saludo inicial. */
   const startOver = (label = "Empezar de cero") =>
     work(async () => {
+      trackEvent("empezar_de_cero");
       await api.resetSession({ silent: true });
       onboarding.current = null;
       plan.current = null;
@@ -381,6 +384,7 @@ export function ChatApp() {
     });
 
   const announcePlan = (p: Plan, intro: string, calendar = false) => {
+    if (plan.current?.id !== p.id) trackEvent("plan_armado");
     plan.current = p;
     setStage("listo");
     const cauciones = p.ladder.filter((s) => s.layer === "reserva").length;
@@ -463,7 +467,10 @@ export function ChatApp() {
   const onOperationChange = (op: ProposedOperation) => {
     const what = op.kind === "caucion" ? `la caución a ${op.days} días` : op.kind === "fci_subscription" ? "la suscripción al FCI" : op.kind === "stock_buy" ? `la compra de ${op.asset}` : "el rescate del FCI";
     if (op.status === "awaiting_confirmation") say(`IOL validó ${what} y generó un link de un solo uso. Tocá **Confirmar en IOL** y después **Verificar estado**.`);
-    else if (op.status === "executed") say(`¡Listo! IOL confirmó ${what}${op.amount ? ` por ${formatArs(op.amount)}` : ""}: **ejecutada**.`);
+    else if (op.status === "executed") {
+      trackEvent("operacion_ejecutada");
+      say(`¡Listo! IOL confirmó ${what}${op.amount ? ` por ${formatArs(op.amount)}` : ""}: **ejecutada**.`);
+    }
     else if (op.status === "rejected") say(`IOL rechazó ${what}. Revisá el detalle en la tarjeta.`);
   };
 
@@ -473,6 +480,7 @@ export function ChatApp() {
   };
 
   const guardianResult = (r: GuardianResult, req: { amount: number; date: string }) => {
+    trackEvent("imprevisto");
     const rescue = r.actions.find((a) => a.operationId);
     say(
       `${r.covered ? "**Te alcanza.**" : `**No te alcanza: faltan ${formatArs(r.shortfall)}.**`} ${r.message}${rescue ? ` La plata llega el ${formatDate(rescue.availableOn)}, a tiempo para el pago del ${formatDate(req.date)}.` : ""}`,
