@@ -20,3 +20,6 @@ create index if not exists audit_log_at_idx on public.audit_log (at desc);
 -- la anon key pública no puede leer ni escribir.
 alter table public.kv_store  enable row level security;
 alter table public.audit_log enable row level security;
+
+-- Que la API (PostgREST) vea las tablas nuevas sin esperar.
+notify pgrst, 'reload schema';
