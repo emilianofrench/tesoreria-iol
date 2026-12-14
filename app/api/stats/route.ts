@@ -13,7 +13,13 @@ export async function GET(req: Request): Promise<Response> {
   const sb = supabaseEnv();
   if (!sb) return Response.json({ error: "Sin Supabase no hay estadísticas." }, { status: 422 });
 
-  const rows = (await supabaseRest(sb, "usage_counters?key=like.ev:*&select=key,count&order=key.asc")) as { key: string; count: number }[];
+  let rows: { key: string; count: number }[];
+  try {
+    rows = (await supabaseRest(sb, "usage_counters?key=like.ev:*&select=key,count&order=key.asc")) as typeof rows;
+  } catch (err) {
+    console.error("[stats]", err instanceof Error ? err.message : err);
+    return Response.json({ error: "No se pudieron leer los contadores. ¿Corriste supabase/002_counters.sql?" }, { status: 503 });
+  }
   const out: Record<string, { label: string; total: number; byDay: Record<string, number> }> = {};
   for (const [name, label] of Object.entries(EVENTS)) out[name] = { label, total: 0, byDay: {} };
   for (const { key, count } of rows) {
