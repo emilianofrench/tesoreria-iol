@@ -92,6 +92,9 @@ const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
   "Operaciones de hoy": ["play", "act"],
   "¿Cómo estoy?": ["shield", "ask"],
   "Tengo un pago imprevisto": ["alert", "warn"],
+  "¿Y si me pagan tarde?": ["alert", "warn"],
+  "Ver el recorrido": ["play", "ask"],
+  "Detener el recorrido": ["x", "warn"],
   "Comparar planes": ["scale", "ask"],
   "Escalera de cauciones": ["stairs", "ask"],
   "¿Cuánto voy a ganar?": ["coins", "ask"],
@@ -134,6 +137,13 @@ export function ChatApp() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  // Modo presentación: el recorrido automático corre mientras touring.current sea true.
+  const [tourOn, setTourOn] = useState(false);
+  const touring = useRef(false);
+  const speaking = useRef<number | null>(null);
+  useEffect(() => {
+    speaking.current = speakingId;
+  }, [speakingId]);
   const [input, setInput] = useState("");
   const [showMore, setShowMore] = useState(false);
   const [mapping, setMapping] = useState<FlowUploadResult | null>(null);
@@ -292,6 +302,51 @@ export function ChatApp() {
         true,
       );
     });
+
+  /** Espera a que el tesorero termine de "hablar" y deja `ms` para leer. Devuelve false si se frenó el recorrido. */
+  const beat = async (ms: number): Promise<boolean> => {
+    const sleep = (t: number) => new Promise((r) => setTimeout(r, t));
+    await sleep(300);
+    while (touring.current && speaking.current !== null) await sleep(150);
+    await sleep(ms);
+    return touring.current;
+  };
+
+  const stopTour = () => {
+    touring.current = false;
+    setTourOn(false);
+  };
+
+  /** "Ver el recorrido": el guion de la demo (3 minutos) en piloto automático, con pausas para leer. */
+  const tour = async (label = "Ver el recorrido") => {
+    if (touring.current) return;
+    trackEvent("recorrido");
+    touring.current = true;
+    setTourOn(true);
+    try {
+      userSays(label);
+      say("Te muestro TesorerIA en un par de minutos, con una PyME de ejemplo. Podés frenarlo cuando quieras con **Detener el recorrido**.");
+      const steps: [() => Promise<unknown> | void, number][] = [
+        [() => fullDemo("1 · Cargá una empresa con su calendario y su flujo de caja"), 6000],
+        [() => ladder("2 · ¿Cómo cubrís cada pago?"), 5000],
+        [() => projection("3 · ¿Cuánto rinde?"), 5000],
+        [() => operations("4 · ¿Qué hago hoy?"), 5000],
+        [() => guardianRun("5 · ¿Y si mañana tengo que pagar $5 M?", 5_000_000, nextWeekday(todayBA())), 5500],
+        [() => lateRun("6 · ¿Y si un cliente me paga 15 días tarde?", 15), 5500],
+      ];
+      if (!(await beat(1500))) return;
+      for (const [step, ms] of steps) {
+        await step();
+        if (!(await beat(ms))) return;
+      }
+      say(
+        "Eso es TesorerIA: **la IA propone y explica, el código calcula y vos aprobás**. Ahora probá vos, por ejemplo:",
+        { kind: "suggestions", items: suggestionsFor("listo") },
+      );
+    } finally {
+      stopTour();
+    }
+  };
 
   /** Borra el estado de este navegador y vuelve al saludo inicial. */
   const startOver = (label = "Empezar de cero") =>
@@ -547,6 +602,8 @@ export function ChatApp() {
       case "guardian":
         if (intent.amount) return guardianRun(text, intent.amount, intent.date ?? nextWeekday(todayBA()));
         return guardianAsk(text, undefined, intent.date);
+      case "tour":
+        return tour(text);
       case "late":
         return intent.delayDays ? lateRun(text, intent.delayDays) : lateAsk(text);
       case "summary":
@@ -588,14 +645,15 @@ export function ChatApp() {
     }
   };
 
-  const suggestionsFor = (): string[] =>
-    stage === "listo"
+  const suggestionsFor = (s: Stage = stage): string[] =>
+    s === "listo"
       ? ["¿Cómo estoy?", "¿Y si el lunes tengo que pagar $5 M?", "¿Y si el cliente me paga 15 días tarde?", "¿Cuánto voy a ganar?", "Mostrame la escalera de cauciones", "Explicame el plan"]
       : ["Ver la demo completa", "Configurar mi empresa"];
 
   const ask = (text: string) => {
     const t = text.trim();
     if (!t || busy) return;
+    if (touring.current) stopTour(); // si el usuario escribe, toma el control
     setInput("");
     const today = todayBA();
     const intent = detectIntent(t, today);
@@ -633,6 +691,11 @@ export function ChatApp() {
     "Conectar con IOL": connectIol,
     "Desconectar IOL": disconnectIol,
     "Ver la demo completa": () => fullDemo(),
+    "Ver el recorrido": () => tour(),
+    "Detener el recorrido": () => {
+      stopTour();
+      say("Listo, frené el recorrido. Seguí vos desde acá.");
+    },
     "Usar la empresa de ejemplo": useExampleCompany,
     "Configurar mi empresa": () => configure("Configurar mi empresa"),
     "¿Qué hacés vos?": whatDoYouDo,
@@ -672,6 +735,7 @@ export function ChatApp() {
     stage === "onboarding"
       ? [
           { label: "Ver la demo completa", primary: true },
+          { label: "Ver el recorrido" },
           { label: "Usar la empresa de ejemplo" },
           { label: "Configurar mi empresa" },
           { label: "¿Qué hacés vos?", more: true },
@@ -703,6 +767,7 @@ export function ChatApp() {
                 { label: "¿Cuánto voy a ganar?", more: true },
                 { label: "Letras vs. caución", more: true },
                 { label: "Explicame el plan", more: true },
+                { label: "Ver el recorrido", more: true },
                 { label: "Ver el análisis", more: true },
                 { label: "Cambiar mis preferencias", more: true },
                 { label: "Cambiar mi política", more: true },
@@ -717,8 +782,12 @@ export function ChatApp() {
 
   const last = msgs[msgs.length - 1];
   const awaiting = !busy && last?.role === "assistant" && !!last.card && INTERACTIVE.includes(last.card.kind);
-  const visibleChips: Chip[] = awaiting ? [{ label: "Cancelar" }] : chips.filter((c) => showMore || !c.more);
-  const hiddenCount = awaiting ? 0 : chips.filter((c) => c.more).length;
+  const visibleChips: Chip[] = tourOn
+    ? [{ label: "Detener el recorrido", primary: true }]
+    : awaiting
+      ? [{ label: "Cancelar" }]
+      : chips.filter((c) => showMore || !c.more);
+  const hiddenCount = awaiting || tourOn ? 0 : chips.filter((c) => c.more).length;
 
   const mood: AvatarMood = busy ? "thinking" : speakingId !== null ? "talking" : "idle";
 
