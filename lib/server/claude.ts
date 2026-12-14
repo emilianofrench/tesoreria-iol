@@ -7,10 +7,12 @@ import { config } from "@/lib/config";
 import { CANONICAL } from "@/lib/engine/flow";
 import { normHeader } from "@/lib/engine/calendar";
 import { ars, fecha, pct } from "@/lib/engine/format";
+import { claudeGate, recordClaudeUsage } from "@/lib/server/claude-budget";
 
 /**
  * Claude solo (1) propone el mapeo de columnas y (2) redacta la explicación del plan.
- * Nunca calcula montos, fechas ni tasas. Si la API falla, hay fallback determinístico.
+ * Nunca calcula montos, fechas ni tasas. Si la API falla o se pasa un tope de uso (claude-budget.ts),
+ * hay fallback determinístico.
  */
 let client: Anthropic | null = null;
 const anthropic = () => (client ??= new Anthropic());
@@ -47,7 +49,7 @@ export function heuristicMapping(headers: string[]): ColumnMappingProposal {
 }
 
 export async function proposeMapping(headers: string[], sampleRows: unknown[][]): Promise<ColumnMappingProposal> {
-  if (!process.env.ANTHROPIC_API_KEY) return heuristicMapping(headers);
+  if (!(await claudeGate()).ok) return heuristicMapping(headers);
   try {
     const res = await anthropic().messages.parse({
       model: config.claudeModel,
@@ -60,6 +62,7 @@ export async function proposeMapping(headers: string[], sampleRows: unknown[][])
         "confidence entre 0 y 1. Devolvé una entrada por cada columna de origen, con el nombre exacto.",
       messages: [{ role: "user", content: JSON.stringify({ columnas: headers, filasDeEjemplo: sampleRows.slice(0, 3) }) }],
     });
+    await recordClaudeUsage(res.model, [res.usage]);
     const out = res.parsed_output;
     if (res.stop_reason === "refusal" || !out) return heuristicMapping(headers);
     const fallback = heuristicMapping(headers);
@@ -98,7 +101,7 @@ export function templateExplanation(plan: Plan): string {
 
 export async function explainPlan(plan: Plan): Promise<{ explanation: string; model: string }> {
   const facts = templateExplanation(plan);
-  if (!process.env.ANTHROPIC_API_KEY) return { explanation: facts, model: "plantilla" };
+  if (!(await claudeGate()).ok) return { explanation: facts, model: "plantilla" };
   try {
     const slim = {
       coveredDays: plan.coveredDays, layers: plan.layers, warnings: plan.warnings, projection: plan.projection,
@@ -118,6 +121,7 @@ export async function explainPlan(plan: Plan): Promise<{ explanation: string; mo
         'Mencioná las advertencias si hay. Terminá con: "Esto no es asesoramiento financiero; las proyecciones son estimaciones, no garantías."',
       messages: [{ role: "user", content: JSON.stringify(slim) }],
     });
+    await recordClaudeUsage(res.model, [res.usage]);
     if (res.stop_reason === "refusal") return { explanation: facts, model: "plantilla" };
     const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n").trim();
     return text ? { explanation: text, model: res.model } : { explanation: facts, model: "plantilla" };

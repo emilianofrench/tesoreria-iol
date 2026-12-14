@@ -13,6 +13,7 @@ import { computeBonds } from "./bonds";
 import { listOperations } from "./operations";
 import { readJson } from "./store";
 import { fail } from "./http";
+import { GATE_MESSAGE, claudeGate, recordClaudeUsage } from "./claude-budget";
 
 /**
  * "Preguntale a tu tesorero": Claude con herramientas de SOLO LECTURA (allowlist).
@@ -119,25 +120,37 @@ function tools(log: { name: string; input: unknown }[]) {
 }
 
 export async function chat(messages: ChatMessage[]): Promise<ChatResponse> {
+  // Sin key, con CLAUDE_PROVIDER=off o pasado un tope: MISSING_DATA y el chat sigue con respuestas armadas.
+  const gate = await claudeGate();
+  if (!gate.ok) return fail("MISSING_DATA", GATE_MESSAGE[gate.reason]);
   const log: { name: string; input: unknown }[] = [];
-  let final: Anthropic.Beta.BetaMessage;
+  let final: Anthropic.Beta.BetaMessage | undefined;
+  const usages: Anthropic.Beta.BetaUsage[] = [];
   try {
-    final = await anthropic().beta.messages.toolRunner({
-    model: config.claudeModel,
-    max_tokens: 4000,
-    max_iterations: 6,
-    output_config: { effort: "medium" },
-    system: `${SYSTEM}\nHoy es ${todayBA()}.`,
-    tools: tools(log),
-    messages: messages.map((m) => ({ role: m.role, content: m.content })),
+    const runner = anthropic().beta.messages.toolRunner({
+      model: config.claudeModel,
+      max_tokens: 4000,
+      max_iterations: 6,
+      output_config: { effort: "low" },
+      system: `${SYSTEM}\nHoy es ${todayBA()}.`,
+      tools: tools(log),
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
     });
+    // Cada vuelta del loop es una respuesta facturada: se suman todas para el tope diario.
+    for await (const message of runner) {
+      usages.push(message.usage);
+      final = message;
+    }
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError || (err instanceof Error && /api key|apiKey|authentication/i.test(err.message))) {
       return fail("MISSING_DATA", "Falta configurar ANTHROPIC_API_KEY en el servidor para usar el chat.");
     }
     if (err instanceof Anthropic.RateLimitError) return fail("IOL_UNAVAILABLE", "Claude está saturado; probá en unos segundos.");
     throw err;
+  } finally {
+    if (usages.length) await recordClaudeUsage(config.claudeModel, usages);
   }
+  if (!final) return fail("MISSING_DATA", "Claude no respondió.");
   if (final.stop_reason === "refusal") {
     return { reply: "No puedo ayudarte con eso. Probá preguntarme por tu plan, tus pagos o tus cauciones.", toolCalls: log, model: final.model };
   }

@@ -35,6 +35,6 @@ export const config = {
     return num("EXPECTED_DEVALUATION", 0.2);
   },
   get claudeModel(): string {
-    return process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
+    return process.env.CLAUDE_MODEL || "claude-haiku-5-5";
   },
 };
