@@ -100,6 +100,7 @@ const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
   "¿Cuánto voy a ganar?": ["coins", "ask"],
   "Letras vs. caución": ["exchange", "ask"],
   "Explicame el plan": ["chat", "ask"],
+  "Descargar el plan en PDF": ["file", "ask"],
   "Cambiar mis preferencias": ["sliders", "set"],
   "Cambiar mi política": ["sliders", "set"],
   "Recalcular plan": ["refresh", "set"],
@@ -604,6 +605,12 @@ export function ChatApp() {
         return guardianAsk(text, undefined, intent.date);
       case "tour":
         return tour(text);
+      case "pdf":
+        userSays(text);
+        if (!plan.current) return say("Para exportar primero necesito armar el plan.");
+        trackEvent("pdf");
+        window.open("/informe?print=1", "_blank", "noopener");
+        return say("Te abrí el informe del plan en otra pestaña: elegí **Guardar como PDF** en el diálogo de impresión.");
       case "late":
         return intent.delayDays ? lateRun(text, intent.delayDays) : lateAsk(text);
       case "summary":
@@ -715,6 +722,10 @@ export function ChatApp() {
     "¿Cuánto voy a ganar?": () => projection(),
     "Letras vs. caución": () => bonds(),
     "Explicame el plan": () => explain(),
+    "Descargar el plan en PDF": () => {
+      trackEvent("pdf");
+      window.open("/informe?print=1", "_blank", "noopener");
+    },
     "Cambiar mis preferencias": () => askPreferences("Cambiar mis preferencias"),
     "Cambiar mi política": () => configure("Cambiar mi política"),
     "Recalcular plan": () => buildPlan("Recalcular plan"),
@@ -767,6 +778,7 @@ export function ChatApp() {
                 { label: "¿Cuánto voy a ganar?", more: true },
                 { label: "Letras vs. caución", more: true },
                 { label: "Explicame el plan", more: true },
+                { label: "Descargar el plan en PDF", more: true },
                 { label: "Ver el recorrido", more: true },
                 { label: "Ver el análisis", more: true },
                 { label: "Cambiar mis preferencias", more: true },

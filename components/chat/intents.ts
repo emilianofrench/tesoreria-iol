@@ -18,6 +18,7 @@ export type Intent =
   | { kind: "help" }
   | { kind: "demo" }
   | { kind: "tour" }
+  | { kind: "pdf" }
   | { kind: "reset" }
   | { kind: "unknown" };
 
@@ -103,6 +104,7 @@ export function parseDelay(t: string): number | undefined {
 export function detectIntent(text: string, today: IsoDate): Intent {
   const t = norm(text);
   if (/empezar de cero|desde cero|reinici|borr(a|ar) todo|resetea/.test(t)) return { kind: "reset" };
+  if (/\bpdf\b|imprimi|exporta|descarga\w* (el|mi) plan/.test(t)) return { kind: "pdf" };
   if (/recorrido|presentaci|\btour\b|mostrame todo/.test(t)) return { kind: "tour" };
   if (/\bdemo\b|ejemplo/.test(t)) return { kind: "demo" };
   if (/(pag|cobr)\w*\b.{0,25}\btarde|cobranza atrasad|se atras|atras\w* (el|la|un|una|los) (pago|cobr|client)|no me paga|me deja\w* de pagar|demora\w* (el|la|un) (pago|cobr)/.test(t)) {

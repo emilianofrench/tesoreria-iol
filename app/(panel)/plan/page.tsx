@@ -59,6 +59,9 @@ export default function PlanPage() {
             <Button variant="secondary" loading={recalculating} onClick={recalc}>
               Recalcular
             </Button>
+            <LinkButton href="/informe" variant="secondary">
+              Exportar PDF
+            </LinkButton>
             <LinkButton href="/operar">Ir a operar ({p.operations.length} de hoy)</LinkButton>
           </>
         }
