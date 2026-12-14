@@ -4,27 +4,30 @@ import type { CaucionQuote, ValidationResult } from "@/lib/contracts";
 import type { IolAdapter } from "./adapter";
 import { normalizeAccessMode, normalizeBalance, normalizeCaucionQuote, normalizeFciFunds, normalizePriceHistory, normalizeYieldCurve, normalizeYieldCurves } from "./normalize";
 import { IolError } from "./errors";
+import { caucionReferenceTna, referenceRates } from "./reference-rates";
 
 /**
  * Plan B (IOL_MOCK=true): misma interfaz, respuestas grabadas en data/fixtures/.
- * Si el fixture trae rate: null (mercado cerrado), el mock simula una curva plausible
- * marcada como tal, para que la demo muestre tasas. MOCK_BALANCE_T0 pisa el saldo.
+ * Las tasas de caución se simulan con una curva anclada en tasas reales del día (FCI money market
+ * y plazo fijo, ver reference-rates.ts); si esa fuente no responde, con una curva fija plausible.
+ * MOCK_BALANCE_T0 pisa el saldo.
  */
 const FIXTURES = path.join(process.cwd(), "data", "fixtures");
 function fixture(name: string): unknown {
   return JSON.parse(fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf8")) as unknown;
 }
 
-// Curva simulada en línea con las LECAP reales del 11/12 (≈24-25 % TNA a 30 días).
+// Curva fija de respaldo, en línea con las LECAP reales del 11/12 (≈24-25 % TNA a 30 días).
 const MOCK_TNA_BY_DAYS = (days: number) => 0.23 + Math.min(days, 30) * 0.0007; // 23,1 %…25,1 % TNA
 const DAY = 86_400_000;
 const today = () => new Date(Date.now() - 3 * 3_600_000); // aprox. hora de Buenos Aires
 const addDays = (n: number) => new Date(today().getTime() + n * DAY).toISOString().slice(0, 10);
 const in15m = () => new Date(Date.now() + 15 * 60_000).toISOString();
 
-function mockQuote(days: number): CaucionQuote {
+async function mockQuote(days: number): Promise<CaucionQuote> {
   const base = normalizeCaucionQuote(fixture("get_caucion_rate_7"));
-  return { days, dueDate: addDays(days), tna: MOCK_TNA_BY_DAYS(days), minAmount: base.minAmount };
+  const ref = await referenceRates();
+  return { days, dueDate: addDays(days), tna: ref ? caucionReferenceTna(days, ref) : MOCK_TNA_BY_DAYS(days), minAmount: base.minAmount };
 }
 
 function mockConfirmation(kind: string, params: Record<string, unknown>): ValidationResult {
@@ -61,8 +64,8 @@ export const mockAdapter: IolAdapter = {
       raw: { mock: true },
     };
   },
-  getCaucionQuote: async (days) => mockQuote(days),
-  getCaucionQuotesNext3: async () => [1, 2, 3].map(mockQuote),
+  getCaucionQuote: (days) => mockQuote(days),
+  getCaucionQuotesNext3: () => Promise.all([1, 2, 3].map(mockQuote)),
   getFciFunds: async (type) => {
     const mm = normalizeFciFunds(fixture("get_fci_funds_plazo_fijo_pesos"));
     const rf = normalizeFciFunds(fixture("get_fci_funds_renta_fija_pesos"));

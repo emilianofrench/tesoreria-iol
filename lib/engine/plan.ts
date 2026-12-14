@@ -181,6 +181,10 @@ export function buildPlan(input: PlanInput): Plan {
   }
 
   // Advertencias.
+  if (market.reference) {
+    const r = market.reference;
+    warnings.push(`Demo: la caución es simulada a partir de tasas reales del ${fecha(r.asOf)} (FCI money market ${pct(r.fciMmTna)} y plazo fijo ${pct(r.plazoFijoTna)} TNA, medianas; fuente ${r.source}).`);
+  }
   if (usedFallback) warnings.push(`Tasas de referencia (${pct(market.fallbackTna)} TNA): IOL no informó tasa (mercado cerrado).`);
   if (!isBusinessDay(asOf, holidays)) warnings.push(`Hoy no es día hábil: las operaciones se liquidan el ${fecha(start)}.`);
   if (B[0] < cushion) warnings.push(`El saldo (${ars(B[0])}) no alcanza para el colchón de ${ars(cushion)}.`);

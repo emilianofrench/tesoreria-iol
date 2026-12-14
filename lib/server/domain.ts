@@ -8,6 +8,7 @@ import { ars } from "@/lib/engine/format";
 import { getFundStats, SECTOR_TICKERS } from "./funds";
 import { config } from "@/lib/config";
 import { getIol } from "@/lib/iol";
+import { referenceRates } from "@/lib/iol/reference-rates";
 import { getHolidays, todayBA, yearsFor } from "@/lib/holidays";
 import { expandRecurrences } from "@/lib/engine/calendar";
 import { analyze } from "@/lib/engine/cashflow";
@@ -70,11 +71,13 @@ export async function getMarket(maxCaucionDays: number): Promise<MarketSnapshot>
     iol.getFciFunds("plazo_fijo_pesos"),
     iol.getFciFunds("renta_fija_pesos").catch(() => []),
   ]);
+  const reference = config.iolMock ? await referenceRates() : null;
   const value: MarketSnapshot = {
     fetchedAt: new Date().toISOString(),
     caucion,
     fallbackTna: config.fallbackCaucionTna,
     fci: [...mm, ...rf],
+    ...(reference ? { reference } : {}),
   };
   g.__market = { at: Date.now(), key, value };
   return value;
@@ -122,7 +125,8 @@ export async function planContext() {
       // En modo simulado no se avisa por saldo real insuficiente: no se mueve plata.
       iolAvailableT0: config.iolMock ? undefined : t0,
       policy,
-      fciTna: mm?.tna,
+      // En modo simulado, la TNA real de hoy de los money market (si se pudo leer); si no, la de la cuotaparte.
+      fciTna: market.reference?.fciMmTna ?? mm?.tna,
       surplusFund: profile === "rendimiento" && useRf ? { asset: surplus!.asset, name: surplus!.description, tna: surplus!.tna } : undefined,
     });
   return { analysis, onboarding, holidays, funds, mm, surplus, canRendimiento, build, market };

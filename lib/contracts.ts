@@ -195,11 +195,22 @@ export interface FundStats {
   source: "iol";
 }
 
+/** Tasas reales de referencia del modo simulado (ver lib/iol/reference-rates.ts). */
+export interface ReferenceRates {
+  asOf: IsoDate;              // fecha del último valor de cuotaparte usado
+  fciMmTna: number;           // mediana de los FCI money market en pesos
+  plazoFijoTna: number;       // mediana del plazo fijo (clientes) de los bancos
+  funds: number;              // cuántos fondos entraron en la mediana
+  source: string;
+}
+
 export interface MarketSnapshot {
   fetchedAt: IsoDateTime;
   caucion: CaucionQuote[];    // plazos consultados: 1, 7, 14, 30 y maxCaucionDays
   fallbackTna: number;        // FALLBACK_CAUCION_TNA, se usa cuando tna === null
   fci: FciFund[];
+  /** Solo en modo simulado: las tasas reales con las que se armó la curva de caución. */
+  reference?: ReferenceRates;
 }
 
 export interface IolStatus {
