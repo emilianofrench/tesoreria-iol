@@ -745,9 +745,11 @@ export function ChatApp() {
         </div>
         <div className="flex flex-1 items-center justify-center lg:flex-col">
           <div className="pointer-events-none absolute -bottom-24 left-1/2 size-[420px] -translate-x-1/2 rounded-full bg-silver/10 blur-3xl" />
-          <TreasurerAvatar mood={mood} className="h-44 w-44 [mask-image:linear-gradient(to_bottom,black_88%,transparent)] sm:h-56 sm:w-56 lg:h-[440px] lg:w-full" />
+          <TreasurerAvatar mood={mood} className="h-28 w-28 [mask-image:linear-gradient(to_bottom,black_88%,transparent)] sm:h-56 sm:w-56 lg:h-[440px] lg:w-full" />
           <div className="pr-5 text-white lg:pr-0 lg:pb-6 lg:text-center">
-            <TesorerIALogo className="text-2xl" />
+            <span className="hidden sm:block">
+              <TesorerIALogo className="text-2xl" />
+            </span>
             <p className="mt-1 text-xs tracking-wide text-silver">Tu tesorero con IA</p>
             <div className="premium-hairline mx-auto my-1.5 hidden h-px w-24 lg:block" />
             <p className="flex items-center gap-1.5 text-sm text-white/70 lg:justify-center">
@@ -859,7 +861,7 @@ export function ChatApp() {
               </Button>
             </form>
             <p className="mt-2 flex flex-wrap justify-between gap-2 text-[11px] text-ink-muted">
-              <span>No es asesoramiento financiero. Las proyecciones son una estimación, no garantía.</span>
+              <span className={cn(iol?.mock && "hidden sm:inline")}>No es asesoramiento financiero. Las proyecciones son una estimación, no garantía.</span>
               <Link href="/audit" className="text-brand hover:underline">
                 Registro de auditoría
               </Link>

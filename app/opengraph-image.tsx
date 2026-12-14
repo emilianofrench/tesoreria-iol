@@ -41,9 +41,9 @@ export default function OpengraphImage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ display: "flex", alignItems: "baseline", fontSize: 140, fontWeight: 800, letterSpacing: -6, lineHeight: 1 }}>
             <span>tesorer</span>
-            <span style={{ color: "#9696ff" }}>IA</span>
+            <span style={{ color: "#9696ff", marginLeft: -22 }}>IA</span>
           </div>
-          <div style={{ display: "flex", fontSize: 44, color: "#e6e7ea", maxWidth: 960, lineHeight: 1.25 }}>
+          <div style={{ display: "flex", fontSize: 40, color: "#e6e7ea", maxWidth: 1040, lineHeight: 1.25 }}>
             El tesorero con IA para PyMEs: que la caja rinda en IOL sin que falte plata para ningún pago.
           </div>
         </div>

@@ -92,12 +92,12 @@ export default function AnalisisPage() {
         <BalanceChart a={a} />
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3" padding="none">
           <div className="px-5 pt-5">
             <CardHeader title="Ingresos y egresos detectados" subtitle={`${a.events.length} movimientos con las recurrencias expandidas`} />
           </div>
-          <div className="max-h-[420px] overflow-y-auto">
+          <div className="max-h-[420px] overflow-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-canvas">
                 <tr className="text-left text-xs uppercase tracking-wide text-ink-muted">
