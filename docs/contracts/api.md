@@ -92,6 +92,10 @@ máximo 3: el colchón en FCI, la primera caución de la escalera y el excedente
 
 ### `GET /api/plan` → `Plan | null` (el último calculado)
 
+### `GET /api/plan/scenario?sales=-20&spend=0&cushionDays=45` → `ScenarioComparison`
+Compara la situación actual con otros supuestos (% de ingresos, % de egresos y días de colchón).
+Solo lectura: no guarda nada. Los límites están en `lib/engine/scenario.ts`.
+
 ### `GET /api/plan/ics` → `text/calendar`
 Pagos y vencimientos de cauciones del último plan, para importar en Google Calendar u Outlook.
 422 `MISSING_DATA` si todavía no hay plan.

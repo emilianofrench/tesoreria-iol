@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Badge, Button, Modal } from "@/components/ui";
 import type { CanonicalColumn, ColumnMappingProposal } from "@/lib/contracts";
+import { formatPct } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 const CANONICAL: { id: CanonicalColumn; label: string }[] = [
   { id: "mes", label: "Mes" },
@@ -47,28 +49,27 @@ export function MappingModal({ proposal, onCancel, onConfirm }: Props) {
       open
       size="lg"
       onClose={onCancel}
-      title="Revisá cómo leímos tu flujo de caja"
+      title={tr("Revisá cómo leímos tu flujo de caja")}
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>
-            Cancelar
+            {tr("Cancelar")}
           </Button>
           <Button loading={saving} disabled={!hasMes} onClick={confirm}>
-            Confirmar mapeo
+            {tr("Confirmar mapeo")}
           </Button>
         </>
       }
     >
       <p className="mb-4 text-ink-muted">
-        Las columnas no tienen los nombres esperados. La IA propuso a qué corresponde cada una; corregí lo que haga falta. Las
-        cuentas las hace el código con el mapeo que confirmes.
+        {tr("Las columnas no tienen los nombres esperados. La IA propuso a qué corresponde cada una; corregí lo que haga falta. Las cuentas las hace el código con el mapeo que confirmes.")}
       </p>
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
-            <th className="py-2 pr-3 font-medium">Columna del archivo</th>
-            <th className="py-2 pr-3 font-medium">Corresponde a</th>
-            <th className="py-2 font-medium">Confianza</th>
+            <th className="py-2 pr-3 font-medium">{tr("Columna del archivo")}</th>
+            <th className="py-2 pr-3 font-medium">{tr("Corresponde a")}</th>
+            <th className="py-2 font-medium">{tr("Confianza")}</th>
           </tr>
         </thead>
         <tbody>
@@ -76,7 +77,7 @@ export function MappingModal({ proposal, onCancel, onConfirm }: Props) {
             const c = confidenceTone(proposal.confidence[col] ?? 0);
             return (
               <tr key={col} className="border-b border-line/60">
-                <td className="py-2 pr-3 font-medium">{col}</td>
+                <td className="py-2 pr-3 font-medium">{tr(col)}</td>
                 <td className="py-2 pr-3">
                   <select
                     className="h-9 w-full rounded-lg border border-line bg-white px-2 text-sm focus:border-brand focus:outline-none"
@@ -85,14 +86,14 @@ export function MappingModal({ proposal, onCancel, onConfirm }: Props) {
                   >
                     {CANONICAL.map((o) => (
                       <option key={o.id} value={o.id}>
-                        {o.label}
+                        {tr(o.label)}
                       </option>
                     ))}
                   </select>
                 </td>
                 <td className="py-2">
                   <Badge tone={c.tone} dot>
-                    {c.label} · {Math.round((proposal.confidence[col] ?? 0) * 100)} %
+                    {tr(c.label)} · {formatPct(Math.round((proposal.confidence[col] ?? 0) * 100))}
                   </Badge>
                 </td>
               </tr>
@@ -100,7 +101,7 @@ export function MappingModal({ proposal, onCancel, onConfirm }: Props) {
           })}
         </tbody>
       </table>
-      {!hasMes && <p className="mt-3 text-sm text-red-700">Falta indicar qué columna es el mes.</p>}
+      {!hasMes && <p className="mt-3 text-sm text-red-700">{tr("Falta indicar qué columna es el mes.")}</p>}
     </Modal>
   );
 }

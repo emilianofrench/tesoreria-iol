@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { LANG_SCRIPT, LangRoot } from "@/components/layout/LangRoot";
 import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { Toaster } from "@/components/ui/Toaster";
 import "./globals.css";
@@ -16,6 +17,7 @@ const DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  alternates: { languages: { "es-AR": "/", en: "/en" } },
   title: TITLE,
   description: DESCRIPTION,
   openGraph: { type: "website", locale: "es_AR", url: "/", siteName: "TesorerIA", title: TITLE, description: DESCRIPTION },
@@ -24,10 +26,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-AR" className={`${inter.variable} h-full antialiased`}>
+    <html lang="es-AR" suppressHydrationWarning className={`${inter.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
+      </head>
       <body className="min-h-full font-sans">
-        {children}
-        <Toaster />
+        <LangRoot>
+          {children}
+          <Toaster />
+        </LangRoot>
         <SiteAnalytics />
       </body>
     </html>

@@ -26,6 +26,11 @@ html {
   color-scheme: light;
 }
 
+/* Mientras carga el inglés, no mostrar el HTML en español (ver LangRoot). */
+html.lang-wait body {
+  visibility: hidden;
+}
+
 body {
   background: var(--color-canvas);
   color: var(--color-ink);

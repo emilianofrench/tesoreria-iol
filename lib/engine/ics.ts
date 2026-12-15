@@ -34,7 +34,7 @@ interface Entry {
   detail: string;
 }
 
-export function planEntries(plan: Pick<Plan, "payments" | "ladder">): Entry[] {
+export function planEntries(plan: Pick<Plan, "payments" | "ladder">, say: (s: string) => string = (s) => s): Entry[] {
   const payments = plan.payments.map((p) => ({
     uid: `pago-${slug(p.concept)}-${day(p.date)}`,
     date: p.businessDate,
@@ -58,11 +58,11 @@ export function planEntries(plan: Pick<Plan, "payments" | "ladder">): Entry[] {
     .map((e) => {
       const n = (seen.get(e.uid) ?? 0) + 1;
       seen.set(e.uid, n);
-      return { ...e, uid: n > 1 ? `${e.uid}-${n}` : e.uid };
+      return { ...e, title: say(e.title), detail: say(e.detail), uid: n > 1 ? `${e.uid}-${n}` : e.uid };
     });
 }
 
-export function buildIcs(plan: Pick<Plan, "payments" | "ladder" | "createdAt">): string {
+export function buildIcs(plan: Pick<Plan, "payments" | "ladder" | "createdAt">, say?: (s: string) => string): string {
   const stamp = new Date(plan.createdAt).toISOString().replace(/[-:]|\.\d{3}/g, "");
   const lines = [
     "BEGIN:VCALENDAR",
@@ -71,7 +71,7 @@ export function buildIcs(plan: Pick<Plan, "payments" | "ladder" | "createdAt">):
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "X-WR-CALNAME:Vencimientos · TesorerIA",
-    ...planEntries(plan).flatMap((e) => [
+    ...planEntries(plan, say).flatMap((e) => [
       "BEGIN:VEVENT",
       `UID:${e.uid}@tesoreria-iol`,
       `DTSTAMP:${stamp}`,

@@ -10,7 +10,7 @@ import { supabaseEnv, supabaseRest } from "@/lib/server/supabase";
  *   dentro de `entry` (cada uno ve solo lo suyo).
  * - Sin eso: data/audit-log.jsonl (desarrollo local).
  */
-const FILE = () => path.join(process.cwd(), "data", process.env.AUDIT_FILE || "audit-log.jsonl");
+const FILE = () => path.join(process.cwd(), process.env.STATE_DIR || "data", process.env.AUDIT_FILE || "audit-log.jsonl");
 const SECRET_KEYS = /token|authorization|api[_-]?key|secret|password/i;
 
 function redact(v: unknown): unknown {

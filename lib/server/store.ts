@@ -10,7 +10,8 @@ import { supabaseEnv, supabaseRest } from "@/lib/server/supabase";
  *   ("<sesión>:<clave>"), así cada navegador tiene su propia demo (deploy en Vercel).
  * - Sin eso: archivos JSON dentro de data/ (desarrollo local, un solo usuario).
  */
-const DIR = path.join(process.cwd(), "data");
+/** STATE_DIR: otra carpeta para el estado (las pruebas de navegador, para no pisar los datos locales). */
+const DIR = path.join(process.cwd(), process.env.STATE_DIR || "data");
 
 export const STORE_KEYS = ["onboarding", "calendar", "flow", "flow-pending", "plan", "operations"] as const;
 export type StoreKey = (typeof STORE_KEYS)[number];

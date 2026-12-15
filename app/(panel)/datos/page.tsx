@@ -15,6 +15,7 @@ import { MappingModal } from "@/components/app/MappingModal";
 import { PaymentsEditor } from "@/components/app/PaymentsEditor";
 import { todayBA } from "@/components/chat/intents";
 import { trackEvent } from "@/lib/events";
+import { tr, tx } from "@/lib/i18n";
 
 const RECURRENCE_LABEL: Record<CalendarRow["recurrencia"], string> = { unica: "única", mensual: "mensual", quincenal: "quincenal" };
 
@@ -50,7 +51,7 @@ export default function DatosPage() {
       setCalRows(res.rows);
       setCalErrors(res.errors);
       setCalSaved(res.saved);
-      if (res.saved) toast.success(`Calendario cargado: ${res.rows.length} filas.`);
+      if (res.saved) toast.success(tx`Calendario cargado: ${res.rows.length} filas.`);
     } catch {
       /* toast */
     } finally {
@@ -65,7 +66,7 @@ export default function DatosPage() {
       return;
     }
     if (res.rows) setFlowRows(res.rows);
-    if (res.saved) toast.success(`Flujo de caja cargado: ${res.rows?.length ?? 0} meses.`);
+    if (res.saved) toast.success(tx`Flujo de caja cargado: ${res.rows?.length ?? 0} meses.`);
   }
 
   async function uploadFlow(file: File) {
@@ -128,11 +129,11 @@ export default function DatosPage() {
     <div className="flex flex-col gap-6">
       <FlowSteps current={1} />
       <PageHeader
-        title="Datos de la empresa"
-        subtitle="Subí o cargá a mano el calendario de pagos (obligatorio) y el flujo de caja mensual (opcional, mejora el gasto promedio)."
+        title={tr("Datos de la empresa")}
+        subtitle={tr("Subí o cargá a mano el calendario de pagos (obligatorio) y el flujo de caja mensual (opcional, mejora el gasto promedio).")}
         actions={
           <Button variant="secondary" loading={busy === "sample"} onClick={useSamples}>
-            Usar datos de ejemplo
+            {tr("Usar datos de ejemplo")}
           </Button>
         }
       />
@@ -140,13 +141,13 @@ export default function DatosPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader
-            title="Calendario de pagos"
+            title={tr("Calendario de pagos")}
             subtitle="fecha · concepto · monto · tipo · recurrencia"
-            action={calSaved ? <Badge tone="success" dot>Guardado</Badge> : <Badge tone="warning">Obligatorio</Badge>}
+            action={calSaved ? <Badge tone="success" dot>{tr("Guardado")}</Badge> : <Badge tone="warning">{tr("Obligatorio")}</Badge>}
           />
           <Dropzone accept=".xlsx,.csv" busy={busy === "cal"} onFile={uploadCalendar} />
           <p className="mt-2 text-xs text-ink-muted">
-            Plantillas:{" "}
+            {tr("Plantillas:")}{" "}
             <a className="text-brand hover:underline" href={api.sampleFileUrl("calendario.xlsx")}>
               calendario.xlsx
             </a>{" "}
@@ -157,39 +158,39 @@ export default function DatosPage() {
           </p>
           {!calRows?.length && !editing && (
             <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={() => setEditing(todayBA())}>
-              No tengo Excel: cargar los pagos a mano
+              {tr("No tengo Excel: cargar los pagos a mano")}
             </Button>
           )}
         </Card>
 
         <Card>
           <CardHeader
-            title="Flujo de caja mensual"
+            title={tr("Flujo de caja mensual")}
             subtitle="mes · ingresos · sueldos · proveedores · impuestos · alquiler · otros"
-            action={flowRows ? <Badge tone="success" dot>Guardado</Badge> : <Badge>Opcional</Badge>}
+            action={flowRows ? <Badge tone="success" dot>{tr("Guardado")}</Badge> : <Badge>{tr("Opcional")}</Badge>}
           />
           <Dropzone accept=".xlsx,.csv" busy={busy === "flow"} onFile={uploadFlow} />
           <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
-            Plantilla:{" "}
+            {tr("Plantilla:")}{" "}
             <a className="text-brand hover:underline" href={api.sampleFileUrl("flujo.xlsx")}>
               flujo.xlsx
             </a>
             <span>·</span>
             <button type="button" className="text-brand hover:underline disabled:opacity-50" disabled={busy !== null} onClick={tryWeirdColumns}>
-              {busy === "raras" ? "Leyendo…" : "Probar con columnas con otros nombres"}
+              {tr(busy === "raras" ? "Leyendo…" : "Probar con columnas con otros nombres")}
             </button>
           </p>
         </Card>
       </div>
 
       {calErrors.length > 0 && (
-        <Alert tone="danger" title={`El calendario tiene ${calErrors.length} error(es); no se guardó.`}>
-          Corregí las filas marcadas y volvé a subirlo.
+        <Alert tone="danger" title={tx`El calendario tiene ${calErrors.length} error(es); no se guardó.`}>
+          {tr("Corregí las filas marcadas y volvé a subirlo.")}
           <ul className="mt-2 list-disc pl-5">
             {calErrors.map((e, i) => (
               <li key={i}>
-                Fila {e.rowNumber}
-                {e.column ? ` (${e.column})` : ""}: {e.message}
+                {tr("Fila")} {e.rowNumber}
+                {tr(e.column ? ` (${e.column})` : "")}: {tr(e.message)}
               </li>
             ))}
           </ul>
@@ -198,7 +199,7 @@ export default function DatosPage() {
 
       {editing && (
         <Card>
-          <CardHeader title="Pagos y cobranzas" subtitle="Lo mensual y lo quincenal se repite solo a partir de su fecha." />
+          <CardHeader title={tr("Pagos y cobranzas")} subtitle={tr("Lo mensual y lo quincenal se repite solo a partir de su fecha.")} />
           <PaymentsEditor
             rows={calSaved ? (calRows ?? []) : []}
             today={editing}
@@ -219,12 +220,12 @@ export default function DatosPage() {
         <Card padding="none">
           <div className="px-5 pt-5">
             <CardHeader
-              title="Vista previa del calendario"
-              subtitle={`${calRows.length} filas leídas`}
+              title={tr("Vista previa del calendario")}
+              subtitle={tx`${calRows.length} filas leídas`}
               action={
                 calSaved && (
                   <Button variant="secondary" size="sm" onClick={() => setEditing(todayBA())}>
-                    Editar
+                    {tr("Editar")}
                   </Button>
                 )
               }
@@ -235,11 +236,11 @@ export default function DatosPage() {
               <thead>
                 <tr className="border-y border-line bg-canvas text-left text-xs uppercase tracking-wide text-ink-muted">
                   <th className="px-5 py-2 font-medium">#</th>
-                  <th className="px-3 py-2 font-medium">Fecha</th>
-                  <th className="px-3 py-2 font-medium">Concepto</th>
-                  <th className="px-3 py-2 text-right font-medium">Monto</th>
-                  <th className="px-3 py-2 font-medium">Tipo</th>
-                  <th className="px-3 py-2 font-medium">Recurrencia</th>
+                  <th className="px-3 py-2 font-medium">{tr("Fecha")}</th>
+                  <th className="px-3 py-2 font-medium">{tr("Concepto")}</th>
+                  <th className="px-3 py-2 text-right font-medium">{tr("Monto")}</th>
+                  <th className="px-3 py-2 font-medium">{tr("Tipo")}</th>
+                  <th className="px-3 py-2 font-medium">{tr("Recurrencia")}</th>
                   <th className="px-5 py-2 font-medium" />
                 </tr>
               </thead>
@@ -250,17 +251,17 @@ export default function DatosPage() {
                     <tr key={r.rowNumber} className={cn("border-b border-line/60", errs && "bg-red-50")}>
                       <td className="px-5 py-2 text-ink-muted">{r.rowNumber}</td>
                       <td className="tabular px-3 py-2">{formatDate(r.fecha)}</td>
-                      <td className="px-3 py-2">{r.concepto}</td>
+                      <td className="px-3 py-2">{tr(r.concepto)}</td>
                       <td className="px-3 py-2 text-right">
                         <MoneyText amount={r.tipo === "egreso" ? -r.monto : r.monto} signed />
                       </td>
                       <td className="px-3 py-2">
-                        <Badge tone={r.tipo === "ingreso" ? "success" : "danger"}>{r.tipo}</Badge>
+                        <Badge tone={r.tipo === "ingreso" ? "success" : "danger"}>{tr(r.tipo)}</Badge>
                       </td>
                       <td className="px-3 py-2">
-                        <Badge tone="brand">{RECURRENCE_LABEL[r.recurrencia]}</Badge>
+                        <Badge tone="brand">{tr(RECURRENCE_LABEL[r.recurrencia])}</Badge>
                       </td>
-                      <td className="px-5 py-2 text-xs text-red-700">{errs?.map((e) => e.message).join(" · ")}</td>
+                      <td className="px-5 py-2 text-xs text-red-700">{tr(errs?.map((e) => e.message).join(" · "))}</td>
                     </tr>
                   );
                 })}
@@ -271,12 +272,12 @@ export default function DatosPage() {
       )}
 
       {flowErrors.length > 0 && (
-        <Alert tone="danger" title="El flujo de caja tiene errores">
+        <Alert tone="danger" title={tr("El flujo de caja tiene errores")}>
           <ul className="list-disc pl-5">
             {flowErrors.map((e, i) => (
               <li key={i}>
-                Fila {e.rowNumber}
-                {e.column ? ` (${e.column})` : ""}: {e.message}
+                {tr("Fila")} {e.rowNumber}
+                {tr(e.column ? ` (${e.column})` : "")}: {tr(e.message)}
               </li>
             ))}
           </ul>
@@ -286,9 +287,9 @@ export default function DatosPage() {
       {flowRows && flowRows.length > 0 && <FlowPreview rows={flowRows} />}
 
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {!calSaved && <span className="text-sm text-ink-muted">Cargá el calendario para seguir.</span>}
+        {!calSaved && <span className="text-sm text-ink-muted">{tr("Cargá el calendario para seguir.")}</span>}
         <Button size="lg" disabled={!calSaved} onClick={() => router.push("/analisis")}>
-          Analizar
+          {tr("Analizar")}
         </Button>
       </div>
 
@@ -304,17 +305,17 @@ function FlowPreview({ rows }: { rows: MonthlyFlowRow[] }) {
   return (
     <Card padding="none">
       <div className="px-5 pt-5">
-        <CardHeader title="Vista previa del flujo de caja" subtitle={`${rows.length} meses`} />
+        <CardHeader title={tr("Vista previa del flujo de caja")} subtitle={tx`${rows.length} meses`} />
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-y border-line bg-canvas text-left text-xs uppercase tracking-wide text-ink-muted">
-              <th className="px-5 py-2 font-medium">Mes</th>
-              <th className="px-3 py-2 text-right font-medium">Ingresos</th>
+              <th className="px-5 py-2 font-medium">{tr("Mes")}</th>
+              <th className="px-3 py-2 text-right font-medium">{tr("Ingresos")}</th>
               {categories.map((c) => (
                 <th key={c} className="px-3 py-2 text-right font-medium capitalize">
-                  {c}
+                  {tr(c)}
                 </th>
               ))}
             </tr>
@@ -322,7 +323,7 @@ function FlowPreview({ rows }: { rows: MonthlyFlowRow[] }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.mes} className="border-b border-line/60">
-                <td className="tabular px-5 py-2">{r.mes}</td>
+                <td className="tabular px-5 py-2">{tr(r.mes)}</td>
                 <td className="px-3 py-2 text-right">
                   <MoneyText amount={r.ingresos} compact />
                 </td>
@@ -365,8 +366,8 @@ function Dropzone({ accept, busy, onFile }: { accept: string; busy: boolean; onF
         over ? "border-brand bg-lavender" : "border-line bg-canvas hover:border-brand/50",
       )}
     >
-      <span className="text-sm font-medium text-ink">{busy ? "Leyendo archivo…" : "Arrastrá el archivo o hacé clic"}</span>
-      <span className="text-xs text-ink-muted">.xlsx o .csv</span>
+      <span className="text-sm font-medium text-ink">{tr(busy ? "Leyendo archivo…" : "Arrastrá el archivo o hacé clic")}</span>
+      <span className="text-xs text-ink-muted">{tr(".xlsx o .csv")}</span>
       <input
         ref={input}
         type="file"

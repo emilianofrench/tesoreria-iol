@@ -2,6 +2,7 @@ import type { Suggestion } from "@/lib/contracts";
 import { cn } from "@/lib/cn";
 import { formatTna } from "@/lib/format";
 import { Badge } from "./Badge";
+import { tr, tx } from "@/lib/i18n";
 
 interface RateTextProps {
   /** TNA decimal (0.32 = 32 %). `null` = IOL no informó tasa. */
@@ -24,16 +25,16 @@ export function RateText({ tna, source, fallbackTna, className }: RateTextProps)
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)}>
       <span className="tabular whitespace-nowrap font-medium">
-        {value === null ? "—" : `TNA ${formatTna(value)}`}
+        {tr(value === null ? "—" : tx`TNA ${formatTna(value)}`)}
       </span>
       {resolvedSource === "fallback" && (
-        <Badge tone="warning" title="IOL no informó tasa (mercado cerrado). Se usa una TNA de referencia.">
-          referencia
+        <Badge tone="warning" title={tr("IOL no informó tasa (mercado cerrado). Se usa una TNA de referencia.")}>
+          {tr("referencia")}
         </Badge>
       )}
       {resolvedSource === "estimada" && (
-        <Badge tone="info" title="TNA estimada según la política de tesorería.">
-          estimada
+        <Badge tone="info" title={tr("TNA estimada según la política de tesorería.")}>
+          {tr("estimada")}
         </Badge>
       )}
     </span>

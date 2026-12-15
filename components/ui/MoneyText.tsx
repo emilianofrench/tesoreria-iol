@@ -1,6 +1,7 @@
 import type { Ars } from "@/lib/contracts";
 import { cn } from "@/lib/cn";
 import { formatArs, formatArsCompact } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 interface MoneyTextProps {
   amount: Ars;
@@ -16,7 +17,7 @@ export function MoneyText({ amount, compact = false, signed = false, className }
   const text = compact ? formatArsCompact(amount) : formatArs(amount);
   return (
     <span
-      title={compact ? formatArs(amount) : undefined}
+      title={tr(compact ? formatArs(amount) : undefined)}
       className={cn(
         "tabular whitespace-nowrap",
         signed && amount > 0 && "text-emerald-700",
@@ -24,8 +25,8 @@ export function MoneyText({ amount, compact = false, signed = false, className }
         className,
       )}
     >
-      {signed && amount > 0 ? "+" : ""}
-      {text}
+      {tr(signed && amount > 0 ? "+" : "")}
+      {tr(text)}
     </span>
   );
 }

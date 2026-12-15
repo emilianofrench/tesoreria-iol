@@ -7,6 +7,7 @@ export const EVENTS = {
   recorrido: "Reprodujo el recorrido automático",
   plan_armado: "Llegó a un plan",
   imprevisto: "Probó un imprevisto (pago o cobranza atrasada)",
+  escenario: "Comparó un escenario",
   operacion_ejecutada: "Ejecutó una operación (simulada)",
   pagos_a_mano: "Cargó o editó pagos a mano",
   calendario_ics: "Descargó los vencimientos para su calendario",

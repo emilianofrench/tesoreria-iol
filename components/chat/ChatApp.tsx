@@ -13,6 +13,7 @@ import { PaymentsEditor } from "@/components/app/PaymentsEditor";
 import { OperationsPanel } from "@/components/app/OperationsPanel";
 import { DemoBanner } from "@/components/layout/DemoBanner";
 import { IolStatusPill } from "@/components/layout/IolStatusPill";
+import { LangToggle } from "@/components/layout/LangRoot";
 import { Icon, type IconName } from "@/components/layout/icons";
 import { Badge, Button, Spinner } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -30,6 +31,8 @@ import type {
   IolStatus,
   PlanComparison,
   PlanProfile,
+  ScenarioChange,
+  ScenarioComparison,
   GuardianResult,
   LateCollectionResult,
   Onboarding,
@@ -40,9 +43,13 @@ import type {
 import { formatArs, formatArsCompact, formatDate, formatDateShort } from "@/lib/format";
 import { AnalysisCard, CalendarCard, ChatCard, CompanyFormCard, GuardianCard, GuardianFormCard, LadderCard, LateFormCard, ProjectionChatCard, SummaryCard } from "./cards";
 import { CompareCard, PreferencesCard } from "./plan-cards";
+import { ScenarioCard } from "./ScenarioCard";
+import { StartCards } from "./StartCards";
+import { hush, setVoice, speak, useVoice } from "./voice";
 import { detectIntent, nextWeekday, todayBA, type Intent } from "./intents";
 import type { Gesture, GestureKind } from "./avatar-gestures";
 import { TreasurerAvatar, type AvatarMood } from "./TreasurerAvatar";
+import { langReady, tr, tx } from "@/lib/i18n";
 
 type Stage = "loading" | "onboarding" | "datos" | "plan" | "listo";
 
@@ -61,6 +68,8 @@ type CardSpec =
   | { kind: "guardian"; result: GuardianResult; plan: Plan | null }
   | { kind: "lateForm"; delayDays?: number }
   | { kind: "preferences" }
+  | { kind: "start" }
+  | { kind: "scenario"; comparison: ScenarioComparison }
   | { kind: "compare"; comparison: PlanComparison }
   | { kind: "suggestions"; items: string[] };
 
@@ -106,6 +115,7 @@ const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
   "Ver el recorrido": ["play", "ask"],
   "Detener el recorrido": ["x", "warn"],
   "Comparar planes": ["scale", "ask"],
+  "¿Y si vendo menos?": ["sliders", "ask"],
   "Escalera de cauciones": ["stairs", "ask"],
   "¿Cuánto voy a ganar?": ["coins", "ask"],
   "Letras vs. caución": ["exchange", "ask"],
@@ -155,6 +165,8 @@ export function ChatApp() {
   const [tourOn, setTourOn] = useState(false);
   const touring = useRef(false);
   const speaking = useRef<number | null>(null);
+  const voice = useVoice();
+  useEffect(() => hush, []); // al salir de la página, deja de hablar
   useEffect(() => {
     speaking.current = speakingId;
   }, [speakingId]);
@@ -176,9 +188,11 @@ export function ChatApp() {
     const id = nextId++;
     setMsgs((m) => [...m, { id, role: "assistant", text, card, tools }]);
     setSpeakingId(id);
+    speak(tr(text));
   }, []);
 
   const userSays = useCallback((text: string) => {
+    hush();
     setMsgs((m) => [...m, { id: nextId++, role: "user", text }]);
   }, []);
 
@@ -195,7 +209,7 @@ export function ChatApp() {
         say("Necesito que me conectes con tu cuenta de IOL (o la conexión venció). Tocá **Conectar con IOL**.");
         return;
       }
-      say(`Uy, algo falló: ${errorMessage(err)}`);
+      say(tx`Uy, algo falló: ${errorMessage(err)}`);
     } finally {
       setBusy(false);
     }
@@ -204,6 +218,14 @@ export function ChatApp() {
   // ─────────── Estado inicial ───────────
 
   const started = useRef(false);
+  // Al cambiar de idioma la página se vuelve a montar: solo sigue la última.
+  const alive = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (started.current) return; // en dev, StrictMode monta dos veces
     started.current = true;
@@ -213,7 +235,9 @@ export function ChatApp() {
         api.getCalendar({ silent: true }).catch(() => null),
         api.getPlan({ silent: true }).catch(() => null),
         api.getIolStatus({ silent: true }).catch(() => null),
+        langReady,
       ]);
+      if (!alive.current) return;
       onboarding.current = ob;
       plan.current = pl;
       setIol(st);
@@ -225,34 +249,35 @@ export function ChatApp() {
       if (params.has("iol") || params.has("iol_error")) {
         window.history.replaceState(null, "", window.location.pathname);
         const err = params.get("iol_error");
-        if (err) say(`No pude conectarme con IOL: ${err}`);
+        if (err) say(tx`No pude conectarme con IOL: ${err}`);
         else if (st?.connected) {
           say(
-            `¡Listo, estoy conectado con tu cuenta de IOL! Modo **${st.accessMode === "confirm" ? "Confirmar operaciones" : st.accessMode}**${st.balance ? ` y ${formatArs(st.balance.t0)} disponibles hoy (T0)` : ""}.${st.accessMode !== "confirm" ? " Te recomiendo pasar la cuenta a *Confirmar operaciones*." : " Cada operación la vas a confirmar en IOL con un link de un solo uso."}`,
+            tx`¡Listo, estoy conectado con tu cuenta de IOL! Modo **${st.accessMode === "confirm" ? "Confirmar operaciones" : st.accessMode}**${st.balance ? tx` y ${formatArs(st.balance.t0)} disponibles hoy (T0)` : ""}.${st.accessMode !== "confirm" ? " Te recomiendo pasar la cuenta a *Confirmar operaciones*." : " Cada operación la vas a confirmar en IOL con un link de un solo uso."}`,
           );
         }
       }
       if (!ob && cash) {
         setStage("onboarding");
         say(
-          `¡Hola! Soy **TesorerIA**, tu tesorero con IA. Vi en la calculadora que tu empresa tiene **${formatArs(cash)}** en la cuenta. Armemos un plan para que rindan **sin que te falte plata para ningún pago**.\n\nYa te cargué el saldo; completá el resto:`,
+          tx`¡Hola! Soy **TesorerIA**, tu tesorero con IA. Vi en la calculadora que tu empresa tiene **${formatArs(cash)}** en la cuenta. Armemos un plan para que rindan **sin que te falte plata para ningún pago**.\n\nYa te cargué el saldo; completá el resto:`,
           { kind: "companyForm", cash },
         );
       } else if (!ob) {
         setStage("onboarding");
         say(
-          `¡Hola! Soy **TesorerIA**, tu tesorero con IA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación. Para empezar, contame de tu empresa.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
+          tx`¡Hola! Soy **TesorerIA**, tu tesorero con IA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
+          { kind: "start" },
         );
       } else if (!cal || cal.rows.length === 0) {
         setStage("datos");
-        say(`Hola de nuevo, **${ob.company.name}**. Me falta tu calendario de pagos para armar el plan.`);
+        say(tx`Hola de nuevo, **${ob.company.name}**. Me falta tu calendario de pagos para armar el plan.`);
       } else if (!pl) {
         setStage("plan");
-        say(`Hola de nuevo, **${ob.company.name}**. Ya tengo tus datos: ¿miramos el análisis o armo el plan?`);
+        say(tx`Hola de nuevo, **${ob.company.name}**. Ya tengo tus datos: ¿miramos el análisis o armo el plan?`);
       } else {
         setStage("listo");
         say(
-          `Hola, **${ob.company.name}**. Tenés **${pl.coveredDays} días de gastos cubiertos** y hay ${pl.operations.length} operaciones propuestas para hoy. ¿En qué te ayudo?`,
+          tx`Hola, **${ob.company.name}**. Tenés **${pl.coveredDays} días de gastos cubiertos** y hay ${pl.operations.length} operaciones propuestas para hoy. ¿En qué te ayudo?`,
           { kind: "summary", plan: pl },
         );
       }
@@ -282,7 +307,7 @@ export function ChatApp() {
     (name: string, cushionDays: number, warnings: string[]) => {
       setStage("datos");
       say(
-        `Listo, guardé **${name}** con un colchón de ${cushionDays} días de gasto.${warnings.length ? ` ${warnings.join(" ")}` : ""}\n\nAhora necesito tu **calendario de pagos**: subilo en Excel o CSV, o cargalo a mano. También podés escribirme, por ejemplo: *agregá alquiler, 2 millones, todos los 5*. El flujo de caja mensual es opcional, pero mejora el cálculo del gasto promedio.`,
+        tx`Listo, guardé **${name}** con un colchón de ${cushionDays} días de gasto.${warnings.length ? ` ${warnings.join(" ")}` : ""}\n\nAhora necesito tu **calendario de pagos**: subilo en Excel o CSV, o cargalo a mano. También podés escribirme, por ejemplo: *agregá alquiler, 2 millones, todos los 5*. El flujo de caja mensual es opcional, pero mejora el cálculo del gasto promedio.`,
       );
     },
     [say],
@@ -320,7 +345,7 @@ export function ChatApp() {
       const p = await api.createPlan({ silent: true });
       announcePlan(
         p,
-        `Cargué una empresa de ejemplo, **${ob.company.name}**, con ${formatArsCompact(ob.company.declaredCash)} en el banco, su calendario de pagos (${cal.rows.length} filas) y ${flow.rows?.length ?? 0} meses de flujo de caja. Con eso armé el plan:`,
+        tx`Cargué una empresa de ejemplo, **${ob.company.name}**, con ${formatArsCompact(ob.company.declaredCash)} en el banco, su calendario de pagos (${cal.rows.length} filas) y ${flow.rows?.length ?? 0} meses de flujo de caja. Con eso armé el plan:`,
         true,
       );
     });
@@ -398,13 +423,13 @@ export function ChatApp() {
 
   const showCalendar = (rows: CalendarRow[], errors: RowError[], saved: boolean, extra = "", manual = false) => {
     if (!saved) {
-      say(`El calendario tiene ${errors.length} error(es) y no lo guardé. Corregí las filas marcadas y subilo de nuevo.`, { kind: "calendar", rows, errors });
+      say(tx`El calendario tiene ${errors.length} error(es) y no lo guardé. Corregí las filas marcadas y subilo de nuevo.`, { kind: "calendar", rows, errors });
       return;
     }
     const egresos = rows.filter((r) => r.tipo === "egreso").length;
     setStage("plan");
     const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-    say(`${manual ? "Guardé tu calendario" : "Leí tu calendario"}: **${count(egresos, "pago", "pagos")}** y **${count(rows.length - egresos, "cobranza", "cobranzas")}**.${extra}`, { kind: "calendar", rows, errors });
+    say(tx`${manual ? "Guardé tu calendario" : "Leí tu calendario"}: **${count(egresos, "pago", "pagos")}** y **${count(rows.length - egresos, "cobranza", "cobranzas")}**.${extra}`, { kind: "calendar", rows, errors });
   };
 
   /** Carga a mano: con un pago leído del chat muestra solo ese; sin nada, la lista completa. */
@@ -418,7 +443,7 @@ export function ChatApp() {
       say(
         understood
           ? missing.length
-            ? `Anoté lo que entendí. Me falta **${missing.join(" y ")}**: completalo y guardá.`
+            ? tx`Anoté lo que entendí. Me falta **${missing.join(" y ")}**: completalo y guardá.`
             : "Esto es lo que entendí. Revisalo y guardá; hasta ahí no cambio nada."
           : draft
             ? "Contame el pago o la cobranza y guardalo:"
@@ -455,8 +480,8 @@ export function ChatApp() {
       setMapping(res);
       return;
     }
-    if (res.saved) say(`Leí tu flujo de caja: **${res.rows?.length ?? 0} meses**. Con eso calculo mejor el gasto promedio.`);
-    else say(`No pude leer el flujo de caja: ${res.errors.map((e) => e.message).join(" ")}`);
+    if (res.saved) say(tx`Leí tu flujo de caja: **${res.rows?.length ?? 0} meses**. Con eso calculo mejor el gasto promedio.`);
+    else say(tx`No pude leer el flujo de caja: ${res.errors.map((e) => e.message).join(" ")}`);
   };
 
   const useSampleData = () =>
@@ -464,19 +489,19 @@ export function ChatApp() {
       userSays("Usar datos de ejemplo");
       const cal = await api.loadSampleCalendar({ silent: true });
       const flow = await api.loadSampleFlow({ silent: true });
-      showCalendar(cal.rows, cal.errors, cal.saved, flow.saved ? ` También cargué el flujo de caja de los últimos ${flow.rows?.length ?? 0} meses.` : "");
+      showCalendar(cal.rows, cal.errors, cal.saved, flow.saved ? tx` También cargué el flujo de caja de los últimos ${flow.rows?.length ?? 0} meses.` : "");
     });
 
   const uploadCalendar = (file: File) =>
     work(async () => {
-      userSays(`Subí ${file.name}`);
+      userSays(tx`Subí ${file.name}`);
       const res = await api.uploadCalendar(file, { silent: true });
       showCalendar(res.rows, res.errors, res.saved);
     });
 
   const uploadFlow = (file: File) =>
     work(async () => {
-      userSays(`Subí ${file.name}`);
+      userSays(tx`Subí ${file.name}`);
       handleFlow(await api.uploadFlow(file, { silent: true }));
     });
 
@@ -494,13 +519,13 @@ export function ChatApp() {
       const a = await api.getAnalysis({ silent: true });
       const big = a.bigOutflows
         .slice(0, 4)
-        .map((e) => `${e.concept} (${formatDateShort(e.businessDate)})`)
+        .map((e) => `${tr(e.concept)} (${formatDateShort(e.businessDate)})`)
         .join(", ");
       const alert = a.shortfalls.length
-        ? `\n\n**Ojo: te falta plata el ${formatDate(a.shortfalls[0].date)}.**`
+        ? tx`\n\n**Ojo: te falta plata el ${formatDate(a.shortfalls[0].date)}.**`
         : "\n\nNo te falta plata ningún día, pero hay mucha plata parada que podría rendir.";
       say(
-        `A ${a.horizonDays} días entran **${formatArsCompact(a.totals.inflows)}** y salen **${formatArsCompact(a.totals.outflows)}**. El peor día es el ${formatDate(a.minBalance.date)}, con ${formatArsCompact(a.minBalance.amount)}. Los pagos grandes: ${big}.${alert}`,
+        tx`A ${a.horizonDays} días entran **${formatArsCompact(a.totals.inflows)}** y salen **${formatArsCompact(a.totals.outflows)}**. El peor día es el ${formatDate(a.minBalance.date)}, con ${formatArsCompact(a.minBalance.amount)}. Los pagos grandes: ${big}.${alert}`,
         { kind: "analysis", analysis: a },
       );
     });
@@ -511,7 +536,7 @@ export function ChatApp() {
     setStage("listo");
     const cauciones = p.ladder.filter((s) => s.layer === "reserva").length;
     say(
-      `${intro} **${p.coveredDays} días de gastos cubiertos.**\n\n- **Liquidez:** ${formatArsCompact(p.layers.liquidez)} de colchón.\n- **Reserva:** ${formatArsCompact(p.layers.reserva)} en ${cauciones} cauciones que vencen antes de cada pago.\n- **Excedente:** ${formatArsCompact(p.layers.excedente)} que no necesitás en 90 días.\n\nHoy hay **${p.operations.length} operaciones** para ejecutar.`,
+      tx`${intro} **${p.coveredDays} días de gastos cubiertos.**\n\n- **Liquidez:** ${formatArsCompact(p.layers.liquidez)} de colchón.\n- **Reserva:** ${formatArsCompact(p.layers.reserva)} en ${cauciones} cauciones que vencen antes de cada pago.\n- **Excedente:** ${formatArsCompact(p.layers.excedente)} que no necesitás en 90 días.\n\nHoy hay **${p.operations.length} operaciones** para ejecutar.`,
       { kind: "summary", plan: p, calendar },
     );
   };
@@ -527,26 +552,48 @@ export function ChatApp() {
       if (label) userSays(label);
       const c = await api.getComparison({ silent: true });
       const h = c.horizonMonths ?? 12;
-      const hLabel = h === 24 ? "2 años" : h === 12 ? "1 año" : `${h} meses`;
+      const hLabel = h === 24 ? "2 años" : h === 12 ? "1 año" : tx`${h} meses`;
       const lines = c.options.map((o) => {
         const p12 = o.projection.find((x) => x.months === h) ?? o.projection[o.projection.length - 1];
-        return `- **${o.label}** (riesgo ${o.risk}): ${formatArsCompact(p12.base)} en ${hLabel} (entre ${formatArsCompact(p12.pessimistic)} y ${formatArsCompact(p12.optimistic)}).`;
+        return tx`- **${o.label}** (riesgo ${o.risk}): ${formatArsCompact(p12.base)} en ${hLabel} (entre ${formatArsCompact(p12.pessimistic)} y ${formatArsCompact(p12.optimistic)}).`;
       });
       say(
-        `Con tus ${formatArsCompact(c.principal)} te armé ${c.options.length === 1 ? "este plan" : `${c.options.length} planes`}, siempre con los pagos cubiertos:\n\n${lines.join("\n")}\n\nSi la dejás quieta en la cuenta, no rinde nada. Vos elegís.`,
+        tx`Con tus ${formatArsCompact(c.principal)} te armé ${c.options.length === 1 ? "este plan" : tx`${c.options.length} planes`}, siempre con los pagos cubiertos:\n\n${lines.join("\n")}\n\nSi la dejás quieta en la cuenta, no rinde nada. Vos elegís.`,
         { kind: "compare", comparison: c },
+      );
+    });
+
+  /** "¿Y si vendo 20 % menos?": compara con hoy. Los supuestos se mueven en la tarjeta; no cambia el plan. */
+  const scenario = (label = "¿Y si vendo menos?", asked: Partial<ScenarioChange> = {}) =>
+    work(async () => {
+      userSays(label);
+      if (!(await needPlan())) return;
+      const cushionDays = onboarding.current?.policy.cushionDays ?? 45;
+      const change = { sales: Object.keys(asked).length ? 0 : -20, spend: 0, cushionDays, ...asked };
+      const c = await api.getScenario(change, { silent: true });
+      trackEvent("escenario");
+      if (c.scenario.shortfall) gesturing("serious");
+      const what = [
+        change.sales && tx`con ventas ${Math.abs(change.sales)} % ${change.sales < 0 ? "más bajas" : "más altas"}`,
+        change.spend && tx`con gastos ${Math.abs(change.spend)} % ${change.spend < 0 ? "más bajos" : "más altos"}`,
+        change.cushionDays !== cushionDays && tx`con ${change.cushionDays} días de colchón`,
+      ].filter(Boolean).join(", ");
+      const lead = what ? tx`Recalculé todo ${what}. ` : "";
+      say(
+        tx`${lead}${c.scenario.shortfall ? tx`**Te faltaría plata desde el ${formatDate(c.scenario.shortfall.date)}.**` : tx`**Aguantás los 90 días**, con ${c.scenario.coveredDays} días de gastos cubiertos (hoy son ${c.current.coveredDays}).`} Mové los controles para probar otra cosa: tu plan no cambia.`,
+        { kind: "scenario", comparison: c },
       );
     });
 
   const choosePlan = (profile: PlanProfile, label: string) =>
     work(async () => {
-      userSays(`Usar el plan ${label}`);
+      userSays(tx`Usar el plan ${label}`);
       const ob = onboarding.current ?? (await api.getOnboarding({ silent: true }));
       if (ob) {
         const saved = await api.saveOnboarding({ company: ob.company, policy: { ...ob.policy, profile } }, { silent: true });
         onboarding.current = { company: saved.company, policy: saved.policy, completedAt: new Date().toISOString() };
       }
-      announcePlan(await api.createPlan({ silent: true }), `Listo, armé el plan **${label}**:`);
+      announcePlan(await api.createPlan({ silent: true }), tx`Listo, armé el plan **${label}**:`);
     });
 
   const buildPlan = (label = "Armar el plan") =>
@@ -587,14 +634,14 @@ export function ChatApp() {
   };
 
   const onOperationChange = (op: ProposedOperation) => {
-    const what = op.kind === "caucion" ? `la caución a ${op.days} días` : op.kind === "fci_subscription" ? "la suscripción al FCI" : op.kind === "stock_buy" ? `la compra de ${op.asset}` : "el rescate del FCI";
-    if (op.status === "awaiting_confirmation") say(`IOL validó ${what} y generó un link de un solo uso. Tocá **Confirmar en IOL** y después **Verificar estado**.`);
+    const what = op.kind === "caucion" ? tx`la caución a ${op.days} días` : op.kind === "fci_subscription" ? "la suscripción al FCI" : op.kind === "stock_buy" ? tx`la compra de ${op.asset}` : "el rescate del FCI";
+    if (op.status === "awaiting_confirmation") say(tx`IOL validó ${what} y generó un link de un solo uso. Tocá **Confirmar en IOL** y después **Verificar estado**.`);
     else if (op.status === "executed") {
       trackEvent("operacion_ejecutada");
       gesturing("celebrate");
-      say(`¡Listo! IOL confirmó ${what}${op.amount ? ` por ${formatArs(op.amount)}` : ""}: **ejecutada**.`);
+      say(tx`¡Listo! IOL confirmó ${what}${op.amount ? tx` por ${formatArs(op.amount)}` : ""}: **ejecutada**.`);
     }
-    else if (op.status === "rejected") say(`IOL rechazó ${what}. Revisá el detalle en la tarjeta.`);
+    else if (op.status === "rejected") say(tx`IOL rechazó ${what}. Revisá el detalle en la tarjeta.`);
   };
 
   const guardianAsk = (label = "Tengo un pago imprevisto", amount?: number, date?: string) => {
@@ -608,7 +655,7 @@ export function ChatApp() {
     if (!r.covered) gesturing("serious");
     const rescue = r.actions.find((a) => a.operationId);
     say(
-      `${r.covered ? "**Te alcanza.**" : `**No te alcanza: faltan ${formatArs(r.shortfall)}.**`} ${r.message}${rescue ? ` La plata llega el ${formatDate(rescue.availableOn)}, a tiempo para el pago del ${formatDate(req.date)}.` : ""}`,
+      tx`${r.covered ? "**Te alcanza.**" : r.shortfall <= 0 ? "**No llega a tiempo.**" : tx`**No te alcanza: faltan ${formatArs(r.shortfall)}.**`} ${r.message}${rescue ? tx` La plata llega el ${formatDate(rescue.availableOn)}, a tiempo para el pago del ${formatDate(req.date)}.` : ""}`,
       { kind: "guardian", result: r, plan: plan.current },
     );
   };
@@ -622,7 +669,7 @@ export function ChatApp() {
   const lateResult = (r: LateCollectionResult) => {
     trackEvent("imprevisto");
     if (!r.covered) gesturing("serious");
-    say(`${r.covered ? "**Aguantás.**" : `**No aguantás: faltan ${formatArs(r.shortfall)}.**`} ${r.message}`, { kind: "guardian", result: r, plan: plan.current });
+    say(`${r.covered ? "**Aguantás.**" : r.shortfall <= 0 ? "**No llega a tiempo.**" : tx`**No aguantás: faltan ${formatArs(r.shortfall)}.**`} ${r.message}`, { kind: "guardian", result: r, plan: plan.current });
   };
 
   const lateRun = (label: string, delayDays: number) =>
@@ -648,7 +695,7 @@ export function ChatApp() {
       if (!p) return;
       const y = p.projection.find((x) => x.months === 12) ?? p.projection[p.projection.length - 1];
       say(
-        `A ${y.months} meses estimo un rendimiento de entre **${formatArsCompact(y.pessimistic)} y ${formatArsCompact(y.optimistic)}** (base ${formatArsCompact(y.base)}). Es una *estimación, no garantía*: las tasas cambian.`,
+        tx`A ${y.months} meses estimo un rendimiento de entre **${formatArsCompact(y.pessimistic)} y ${formatArsCompact(y.optimistic)}** (base ${formatArsCompact(y.base)}). Es una *estimación, no garantía*: las tasas cambian.`,
         { kind: "projection", plan: p },
       );
     });
@@ -708,6 +755,8 @@ export function ChatApp() {
         return fullDemo(text);
       case "reset":
         return startOver(text);
+      case "scenario":
+        return scenario(text, intent.change);
       case "help":
         userSays(text);
         return say(
@@ -729,7 +778,7 @@ export function ChatApp() {
 
   const suggestionsFor = (s: Stage = stage): string[] =>
     s === "listo"
-      ? ["¿Cómo estoy?", "¿Y si el lunes tengo que pagar $5 M?", "¿Y si el cliente me paga 15 días tarde?", "¿Cuánto voy a ganar?", "Mostrame la escalera de cauciones", "Explicame el plan"]
+      ? ["¿Cómo estoy?", "¿Y si el lunes tengo que pagar $5 M?", "¿Y si el cliente me paga 15 días tarde?", "¿Y si vendo 20 % menos?", "¿Cuánto voy a ganar?", "Mostrame la escalera de cauciones", "Explicame el plan"]
       : ["Ver la demo completa", "Configurar mi empresa"];
 
   const ask = (text: string) => {
@@ -740,7 +789,7 @@ export function ChatApp() {
     const today = todayBA();
     const intent = detectIntent(t, today);
     // Un imprevisto con monto se resuelve con el guardián (crea el rescate ejecutable), con o sin LLM.
-    if ((intent.kind === "guardian" && intent.amount) || ["late", "payments", "ics"].includes(intent.kind) || !llmAvailable.current || stage !== "listo") {
+    if ((intent.kind === "guardian" && intent.amount) || ["late", "payments", "ics", "scenario"].includes(intent.kind) || !llmAvailable.current || stage !== "listo") {
       void runIntent(t, intent);
       return;
     }
@@ -797,6 +846,7 @@ export function ChatApp() {
     "Tengo un pago imprevisto": () => guardianAsk(),
     "¿Y si me pagan tarde?": () => lateAsk(),
     "Comparar planes": () => compare("Comparar planes"),
+    "¿Y si vendo menos?": () => scenario(),
     "Escalera de cauciones": () => ladder(),
     "¿Cuánto voy a ganar?": () => projection(),
     "Letras vs. caución": () => bonds(),
@@ -824,10 +874,10 @@ export function ChatApp() {
   const stageChips: Chip[] =
     stage === "onboarding"
       ? [
-          { label: "Ver la demo completa", primary: true },
-          { label: "Ver el recorrido" },
-          { label: "Usar la empresa de ejemplo" },
-          { label: "Configurar mi empresa" },
+          { label: "Ver el recorrido", primary: true },
+          { label: "Ver la demo completa", more: true },
+          { label: "Usar la empresa de ejemplo", more: true },
+          { label: "Configurar mi empresa", more: true },
           { label: "¿Cuánto pierde mi caja parada?", more: true },
           { label: "¿Qué hacés vos?", more: true },
         ]
@@ -855,7 +905,8 @@ export function ChatApp() {
                 { label: "¿Cómo estoy?" },
                 { label: "Tengo un pago imprevisto" },
                 { label: "¿Y si me pagan tarde?" },
-                { label: "Comparar planes" },
+                { label: "¿Y si vendo menos?" },
+                { label: "Comparar planes", more: true },
                 { label: "Escalera de cauciones", more: true },
                 { label: "¿Cuánto voy a ganar?", more: true },
                 { label: "Letras vs. caución", more: true },
@@ -891,6 +942,10 @@ export function ChatApp() {
     switch (card.kind) {
       case "preferences":
         return <PreferencesCard onDone={() => compare()} />;
+      case "start":
+        return <StartCards busy={busy} onDemo={() => void fullDemo("Ver la demo")} onOwnData={() => configure("Probar con mis datos")} />;
+      case "scenario":
+        return <ScenarioCard initial={card.comparison} />;
       case "compare":
         return <CompareCard c={card.comparison} onChoose={(p) => choosePlan(p, card.comparison.options.find((o) => o.profile === p)?.label ?? p)} />;
       case "companyForm":
@@ -901,13 +956,13 @@ export function ChatApp() {
               const first = !onboarding.current;
               onboarding.current = { company: c, policy: p, completedAt: new Date().toISOString() };
               if (first || stage === "onboarding") afterOnboarding(c.name, p.cushionDays, w);
-              else say(`Guardé la política (${p.cushionDays} días de colchón, tope ${formatArs(p.maxPerOperation)}). Tocá **Recalcular plan** para aplicarla.`);
+              else say(tx`Guardé la política (${p.cushionDays} días de colchón, tope ${formatArs(p.maxPerOperation)}). Tocá **Recalcular plan** para aplicarla.`);
             }}
           />
         );
       case "payments":
         return (
-          <ChatCard title={card.drafts ? "Nuevo pago" : "Pagos y cobranzas"}>
+          <ChatCard title={tr(card.drafts ? "Nuevo pago" : "Pagos y cobranzas")}>
             <PaymentsEditor rows={card.rows} drafts={card.drafts} today={card.today} onSaved={paymentsSaved} />
           </ChatCard>
         );
@@ -917,7 +972,7 @@ export function ChatApp() {
         return (
           <ChatCard>
             <Button variant="secondary" size="sm" onClick={() => setMapping(card.result)}>
-              Revisar el mapeo de columnas
+              {tr("Revisar el mapeo de columnas")}
             </Button>
           </ChatCard>
         );
@@ -951,7 +1006,7 @@ export function ChatApp() {
                 onClick={() => ask(q)}
                 className="rounded-full border border-line bg-white px-3 py-1.5 text-sm text-ink shadow-sm transition hover:-translate-y-px hover:border-silver hover:shadow disabled:opacity-50"
               >
-                {q}
+                {tr(q)}
               </button>
             ))}
           </div>
@@ -975,6 +1030,7 @@ export function ChatApp() {
         <div className="premium-hairline pointer-events-none absolute inset-y-0 right-0 hidden w-px lg:block [background:linear-gradient(180deg,transparent,#a9aeb8_30%,#d9dce2_50%,#a9aeb8_70%,transparent)]" />
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
           <Brand />
+          <LangToggle className="order-last" />
           <IolStatusPill />
         </div>
         <div className="flex flex-1 items-center justify-center lg:flex-col">
@@ -984,20 +1040,34 @@ export function ChatApp() {
             <span className="hidden sm:block">
               <TesorerIALogo className="text-2xl" />
             </span>
-            <p className="mt-1 text-xs tracking-wide text-silver">Tu tesorero con IA</p>
+            <p className="mt-1 text-xs tracking-wide text-silver">{tr("Tu tesorero con IA")}</p>
             <div className="premium-hairline mx-auto my-1.5 hidden h-px w-24 lg:block" />
             <p className="flex items-center gap-1.5 text-sm text-white/70 lg:justify-center">
               <span className={cn("size-2 rounded-full", mood === "idle" ? "bg-emerald-400" : "animate-pulse bg-amber-300")} />
-              {mood === "thinking" ? "Calculando…" : mood === "talking" ? "Hablando…" : "Disponible"}
+              {tr(mood === "thinking" ? "Calculando…" : mood === "talking" ? "Hablando…" : "Disponible")}
             </p>
+            {voice.supported && (
+              <button
+                type="button"
+                aria-pressed={voice.on}
+                onClick={() => {
+                  setVoice(!voice.on);
+                  if (!voice.on && last?.role === "assistant") speak(tr(last.text));
+                }}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80 transition hover:text-white"
+              >
+                <Icon name={voice.on ? "sound" : "mute"} className="size-3.5" />
+                {tr(voice.on ? "Voz prendida" : "Activar voz")}
+              </button>
+            )}
           </div>
         </div>
         <div className="hidden justify-between gap-3 px-5 pb-5 text-xs text-white/60 lg:flex">
           <Link href="/plan" className="font-medium text-white/80 underline-offset-2 hover:underline">
-            Ver el panel completo →
+            {tr("Ver el panel completo →")}
           </Link>
           <Link href="/calculadora" className="font-medium text-white/80 underline-offset-2 hover:underline">
-            Calculadora de caja parada
+            {tr("Calculadora de caja parada")}
           </Link>
         </div>
       </aside>
@@ -1009,13 +1079,13 @@ export function ChatApp() {
           <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
             {stage === "loading" && (
               <div className="flex items-center gap-2 text-sm text-ink-muted">
-                <Spinner /> Conectando…
+                <Spinner /> {tr("Conectando…")}
               </div>
             )}
             {msgs.map((m) =>
               m.role === "user" ? (
                 <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[80%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-white shadow-sm ring-1 ring-silver/30">{m.text}</p>
+                  <p className="max-w-[80%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-white shadow-sm ring-1 ring-silver/30">{tr(m.text)}</p>
                 </div>
               ) : (
                 <AssistantBubble
@@ -1030,7 +1100,7 @@ export function ChatApp() {
             )}
             {busy && (
               <div className="flex items-center gap-2 text-sm text-ink-muted">
-                <Spinner /> TesorerIA está calculando…
+                <Spinner /> {tr("TesorerIA está calculando…")}
               </div>
             )}
           </div>
@@ -1064,7 +1134,7 @@ export function ChatApp() {
                         </span>
                       );
                     })()}
-                    {c.label}
+                    {tr(c.label)}
                   </button>
                 ))}
                 {hiddenCount > 0 && (
@@ -1074,7 +1144,7 @@ export function ChatApp() {
                     onClick={() => setShowMore(!showMore)}
                     className="rounded-full px-3 py-1.5 text-sm font-medium text-ink-muted hover:text-ink disabled:opacity-50"
                   >
-                    {showMore ? "Menos opciones ▴" : `Más opciones (${hiddenCount}) ▾`}
+                    {tr(showMore ? "Menos opciones ▴" : tx`Más opciones (${hiddenCount}) ▾`)}
                   </button>
                 )}
               </div>
@@ -1085,22 +1155,22 @@ export function ChatApp() {
                 onChange={(e) => setInput(e.target.value)}
                 disabled={awaiting}
                 placeholder={
-                  awaiting
+                  tr(awaiting
                     ? "Completá la tarjeta de arriba para seguir"
                     : stage === "listo"
                       ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?"
-                      : "Escribile a TesorerIA…"
+                      : "Escribile a TesorerIA…")
                 }
-                className="h-11 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
               />
               <Button type="submit" size="lg" disabled={!input.trim() || busy || awaiting} className="h-11">
-                Enviar
+                {tr("Enviar")}
               </Button>
             </form>
             <p className="mt-2 flex flex-wrap justify-between gap-2 text-[11px] text-ink-muted">
-              <span className={cn(iol?.mock && "hidden sm:inline")}>No es asesoramiento financiero. Las proyecciones son una estimación, no garantía.</span>
+              <span className={cn(iol?.mock && "hidden sm:inline")}>{tr("No es asesoramiento financiero. Las proyecciones son una estimación, no garantía.")}</span>
               <Link href="/audit" className="text-brand hover:underline">
-                Registro de auditoría
+                {tr("Registro de auditoría")}
               </Link>
             </p>
           </div>
@@ -1160,8 +1230,9 @@ function AssistantBubble({
   onTick: () => void;
   onDone: () => void;
 }) {
-  const [typed, setShown] = useState(animate ? 0 : msg.text.length);
-  const total = msg.text.length;
+  const [typed, setShown] = useState(animate ? 0 : Infinity);
+  const text = tr(msg.text);
+  const total = text.length;
   // Cuando deja de "hablar", el texto se ve completo (sin setState en el efecto).
   const shown = animate ? typed : total;
 
@@ -1189,15 +1260,15 @@ function AssistantBubble({
       {msg.tools && msg.tools.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {msg.tools.map((c, i) => (
-            <Badge key={i} tone="info" title={JSON.stringify(c.input)}>
-              {TOOL_LABEL[c.name] ?? c.name}
+            <Badge key={i} tone="info" title={tr(JSON.stringify(c.input))}>
+              {tr(TOOL_LABEL[c.name] ?? c.name)}
             </Badge>
           ))}
         </div>
       )}
-      {msg.text && (
+      {text && (
         <div className="max-w-[88%] rounded-2xl rounded-bl-md border border-line bg-white px-4 py-3 shadow-sm">
-          <Markdown text={finished ? msg.text : closeMarkdown(msg.text.slice(0, shown))} />
+          <Markdown text={finished ? text : closeMarkdown(text.slice(0, shown))} />
         </div>
       )}
       {card && finished && <div className="w-full">{card}</div>}

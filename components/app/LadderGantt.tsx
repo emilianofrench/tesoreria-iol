@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { CashEvent, IsoDate, Suggestion } from "@/lib/contracts";
 import { cn } from "@/lib/cn";
 import { formatArs, formatArsCompact, formatDate, formatDateShort, formatTna } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 const DAY = 86_400_000;
 const toMs = (d: IsoDate) => {
@@ -23,7 +24,7 @@ const LAYER_COLOR: Record<Suggestion["layer"], string> = {
  */
 export function LadderGantt({ ladder, payments }: { ladder: Suggestion[]; payments: CashEvent[] }) {
   const [hover, setHover] = useState<string | null>(null);
-  if (!ladder.length) return <p className="text-sm text-ink-muted">No hay cauciones en el plan.</p>;
+  if (!ladder.length) return <p className="text-sm text-ink-muted">{tr("No hay cauciones en el plan.")}</p>;
 
   const starts = ladder.map((s) => toMs(s.startDate));
   const ends = ladder.map((s) => toMs(s.endDate ?? s.startDate));
@@ -66,7 +67,7 @@ export function LadderGantt({ ladder, payments }: { ladder: Suggestion[]; paymen
                   key={day}
                   className="absolute bottom-0 flex -translate-x-1/2 flex-col items-center"
                   style={{ left: `${pct(toMs(day))}%` }}
-                  title={`${formatDate(day)}\n${evs.map((e) => `${e.concept}: ${formatArs(e.amount)}`).join("\n")}`}
+                  title={tr(`${formatDate(day)}\n${evs.map((e) => `${e.concept}: ${formatArs(e.amount)}`).join("\n")}`)}
                 >
                   <span className={cn("whitespace-nowrap text-[10px] font-semibold", hl ? "text-red-700" : "text-red-600/80", i % 2 === 1 && "mb-3")}>
                     {formatArsCompact(total)}
@@ -104,7 +105,7 @@ export function LadderGantt({ ladder, payments }: { ladder: Suggestion[]; paymen
                   <div className="w-40 shrink-0 pr-3 text-xs">
                     <p className="font-semibold text-ink">{formatArsCompact(s.amount)}</p>
                     <p className="text-ink-muted">
-                      {s.days} d · {s.tna === null ? "—" : formatTna(s.tna)}
+                      {s.days} d · {tr(s.tna === null ? "—" : formatTna(s.tna))}
                     </p>
                   </div>
                   <div className="relative h-full flex-1">
@@ -115,16 +116,16 @@ export function LadderGantt({ ladder, payments }: { ladder: Suggestion[]; paymen
                         hover && hover !== s.id && "opacity-40",
                       )}
                       style={{ left: `${left}%`, width: `${width}%` }}
-                      title={s.reasonText}
+                      title={tr(s.reasonText)}
                     >
-                      {width > 14 && <span className="truncate">vence {formatDateShort(s.endDate ?? s.startDate)}</span>}
+                      {width > 14 && <span className="truncate">{tr("vence")} {formatDateShort(s.endDate ?? s.startDate)}</span>}
                     </div>
                     {width <= 14 && (
                       <span
                         className="absolute top-1/2 -translate-y-1/2 pl-1.5 text-[11px] whitespace-nowrap text-ink-muted"
                         style={{ left: `${left + width}%` }}
                       >
-                        vence {formatDateShort(s.endDate ?? s.startDate)}
+                        {tr("vence")} {formatDateShort(s.endDate ?? s.startDate)}
                       </span>
                     )}
                   </div>
@@ -146,17 +147,17 @@ export function LadderGantt({ ladder, payments }: { ladder: Suggestion[]; paymen
 
       <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-5 rounded bg-brand" /> Caución de reserva (cubre pagos)
+          <span className="h-2.5 w-5 rounded bg-brand" /> {tr("Caución de reserva (cubre pagos)")}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-5 rounded bg-emerald-500" /> Caución del excedente
+          <span className="h-2.5 w-5 rounded bg-emerald-500" /> {tr("Caución del excedente")}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-red-500" /> Pago (egreso)
+          <span className="size-2 rounded-full bg-red-500" /> {tr("Pago (egreso)")}
         </span>
-        <span>Pasá el mouse por una caución para ver qué pagos cubre.</span>
+        <span>{tr("Pasá el mouse por una caución para ver qué pagos cubre.")}</span>
       </div>
-      <p className="min-h-5 text-sm text-ink">{hovered?.reasonText}</p>
+      <p className="min-h-5 text-sm text-ink">{tr(hovered?.reasonText)}</p>
     </div>
   );
 }

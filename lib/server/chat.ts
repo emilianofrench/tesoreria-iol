@@ -8,6 +8,7 @@ import { getIol } from "@/lib/iol";
 import { guard } from "@/lib/engine/guardian";
 import { isValidIsoDate } from "@/lib/engine/businessDays";
 import { todayBA } from "@/lib/holidays";
+import { requestLang } from "@/lib/i18n/server";
 import { computeAnalysis } from "./domain";
 import { computeBonds } from "./bonds";
 import { listOperations } from "./operations";
@@ -26,6 +27,10 @@ Reglas:
 - Para imprevistos ("¿y si tengo que pagar X el día D?") usá simular_imprevisto.
 - Montos en formato $ 1.234.567 y fechas DD/MM.
 - Si das una proyección o comparás rendimientos, aclarás que es una estimación, no una garantía. No es asesoramiento financiero.`;
+
+/** El visitante usa la app en inglés: cambia el idioma y el formato, no las reglas. */
+const ENGLISH =
+  "\nIMPORTANTE: el usuario usa la app en inglés. Respondé siempre en inglés claro, con montos como AR$ 1,234,567 y fechas como Dec 18. Vocabulario: caución = repo, colchón = cushion, FCI = fund, Operaciones = Orders.";
 
 let client: Anthropic | null = null;
 const anthropic = () => (client ??= new Anthropic());
@@ -132,7 +137,7 @@ export async function chat(messages: ChatMessage[]): Promise<ChatResponse> {
       max_tokens: 4000,
       max_iterations: 6,
       output_config: { effort: "low" },
-      system: `${SYSTEM}\nHoy es ${todayBA()}.`,
+      system: `${SYSTEM}\nHoy es ${todayBA()}.${(await requestLang()) === "en" ? ENGLISH : ""}`,
       tools: tools(log),
       messages: messages.map((m) => ({ role: m.role, content: m.content })),
     });

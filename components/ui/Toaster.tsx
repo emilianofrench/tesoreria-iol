@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { dismissToast, getServerToasts, getToasts, subscribeToasts, type ToastTone } from "@/lib/toast";
+import { tr } from "@/lib/i18n";
 
 const tones: Record<ToastTone, string> = {
   error: "border-red-200 bg-white text-red-900 [&_.dot]:bg-red-500",
@@ -30,13 +31,13 @@ export function Toaster() {
         >
           <span aria-hidden className="dot mt-1.5 size-2 shrink-0 rounded-full" />
           <div className="min-w-0 flex-1">
-            {t.title && <p className="font-semibold">{t.title}</p>}
-            <p className="break-words">{t.message}</p>
+            {t.title && <p className="font-semibold">{tr(t.title)}</p>}
+            <p className="break-words">{tr(t.message)}</p>
           </div>
           <button
             type="button"
             onClick={() => dismissToast(t.id)}
-            aria-label="Cerrar"
+            aria-label={tr("Cerrar")}
             className="-m-1 rounded-md p-1 text-ink-muted hover:bg-canvas hover:text-ink"
           >
             ✕

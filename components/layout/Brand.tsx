@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { TesorerIALogo } from "./IolyLogo";
+import { tr } from "@/lib/i18n";
 
 /** `compact`: oculta el subtítulo en pantallas chicas (barra superior mobile). */
 export function Brand({ onClick, compact = false }: { onClick?: () => void; compact?: boolean }) {
@@ -10,7 +13,7 @@ export function Brand({ onClick, compact = false }: { onClick?: () => void; comp
       <span className={compact ? "hidden text-[10px] uppercase leading-tight tracking-[0.18em] text-silver sm:block" : "block text-[10px] uppercase leading-tight tracking-[0.18em] text-silver"}>
         Premium
         <br />
-        Empresas
+        {tr("Empresas")}
       </span>
     </Link>
   );

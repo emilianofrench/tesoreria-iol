@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import type { Instrument, Onboarding, PlanComparison, PlanOption, PlanProfile, Sector, TreasuryPolicy } from "@/lib/contracts";
 import { formatArs, formatArsCompact, formatTna } from "@/lib/format";
 import { ChatCard } from "./cards";
+import { tr, tx } from "@/lib/i18n";
 
 // ─────────── Preferencias: qué instrumentos y qué sectores ───────────
 
@@ -104,25 +105,25 @@ function InstrumentTile({
         <label className={cn("flex flex-1 items-start gap-2", disabled ? "cursor-default" : "cursor-pointer")}>
           <input type="checkbox" checked={on} disabled={disabled} onChange={onToggle} className="mt-0.5 accent-brand" />
           <span className="flex-1">
-            <span className="block text-sm font-semibold text-ink">{info.name}</span>
-            <span className="block text-xs text-ink-muted">{info.what}</span>
+            <span className="block text-sm font-semibold text-ink">{tr(info.name)}</span>
+            <span className="block text-xs text-ink-muted">{tr(info.what)}</span>
             <span className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
-              <Pill className={TONE[info.risk[0]]}>{info.risk[1]}</Pill>· {info.liquidity}
+              <Pill className={TONE[info.risk[0]]}>{tr(info.risk[1])}</Pill>· {tr(info.liquidity)}
             </span>
           </span>
         </label>
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          aria-label="¿Qué significa?"
-          title="¿Qué significa?"
+          aria-label={tr("¿Qué significa?")}
+          title={tr("¿Qué significa?")}
           className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold", open ? "border-brand bg-brand text-white" : "border-line text-ink-muted hover:border-silver")}
         >
           i
         </button>
       </div>
-      {open && <p className="mt-2 pl-6 text-xs leading-relaxed text-ink">{info.more}</p>}
-      {disabled && disabledText && <p className="mt-2 pl-6 text-[11px] font-medium text-ink-muted">{disabledText}</p>}
+      {open && <p className="mt-2 pl-6 text-xs leading-relaxed text-ink">{tr(info.more)}</p>}
+      {disabled && disabledText && <p className="mt-2 pl-6 text-[11px] font-medium text-ink-muted">{tr(disabledText)}</p>}
       {children}
     </div>
   );
@@ -151,7 +152,7 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
     }).catch(() => undefined);
   }, []);
 
-  if (!ob) return <ChatCard><p className="text-sm text-ink-muted">Cargando…</p></ChatCard>;
+  if (!ob) return <ChatCard><p className="text-sm text-ink-muted">{tr("Cargando…")}</p></ChatCard>;
 
   const stocksOk = horizon >= 12;
   const toggle = (id: Instrument) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
@@ -182,11 +183,11 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
   }
 
   return (
-    <ChatCard title="¿Dónde querés poner la plata que sobra?">
+    <ChatCard title={tr("¿Dónde querés poner la plata que sobra?")}>
       <div className={cn("flex flex-col gap-3", done && "pointer-events-none opacity-60")}>
-        <p className="text-sm text-ink-muted"><strong className="text-ink">Tus pagos siempre quedan cubiertos.</strong> ¿Qué hacemos con lo que sobra?</p>
+        <p className="text-sm text-ink-muted"><strong className="text-ink">{tr("Tus pagos siempre quedan cubiertos.")}</strong> {tr("¿Qué hacemos con lo que sobra?")}</p>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-ink">¿Cuánto dura el plan?</p>
+          <p className="mb-1.5 text-sm font-medium text-ink">{tr("¿Cuánto dura el plan?")}</p>
           <div className="flex flex-wrap gap-1.5">
             {HORIZONS.map((h) => (
               <button
@@ -198,13 +199,13 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
                   horizon === h.m ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-silver",
                 )}
               >
-                {h.label}
+                {tr(h.label)}
               </button>
             ))}
           </div>
         </div>
         <p className="rounded-lg bg-canvas px-3 py-2 text-xs text-ink-muted">
-          <span className="font-semibold text-emerald-700">✓</span> <strong className="text-ink">Efectivo y caución</strong> · siempre incluidos para cubrir tus pagos
+          <span className="font-semibold text-emerald-700">✓</span> <strong className="text-ink">{tr("Efectivo y caución")}</strong> {tr("· siempre incluidos para cubrir tus pagos")}
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
           {OPTIONAL.map((i) => (
@@ -214,11 +215,11 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
               on={sel.includes(i.id)}
               onToggle={() => toggle(i.id)}
               disabled={i.id === "acciones" && !stocksOk}
-              disabledText="Para acciones, elegí un plan de 1 año o más."
+              disabledText={tr("Para acciones, elegí un plan de 1 año o más.")}
             >
               {i.id === "acciones" && sel.includes("acciones") && (
                 <div className="mt-3 border-t border-brand/20 pl-6 pt-2">
-                  <p className="mb-1.5 text-xs font-medium text-ink">¿Qué sectores preferís?</p>
+                  <p className="mb-1.5 text-xs font-medium text-ink">{tr("¿Qué sectores preferís?")}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {SECTORS.map((s) => (
                       <button
@@ -230,11 +231,11 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
                           sectors.includes(s.id) ? "border-brand bg-brand text-white" : "border-line bg-white text-ink-muted hover:border-brand/40",
                         )}
                       >
-                        {s.label}
+                        {tr(s.label)}
                       </button>
                     ))}
                   </div>
-                  {sectors.length === 0 && <p className="mt-1.5 text-[11px] text-ink-muted">Sin preferencia: te mostramos ideas de varios sectores.</p>}
+                  {sectors.length === 0 && <p className="mt-1.5 text-[11px] text-ink-muted">{tr("Sin preferencia: te mostramos ideas de varios sectores.")}</p>}
                 </div>
               )}
             </InstrumentTile>
@@ -242,7 +243,7 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
         </div>
         <div className="flex items-center justify-between gap-3">
           <Disclaimer kind="advice" />
-          <Button onClick={submit} loading={saving}>Siguiente →</Button>
+          <Button onClick={submit} loading={saving}>{tr("Siguiente →")}</Button>
         </div>
       </div>
     </ChatCard>
@@ -266,32 +267,32 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
   const [chosen, setChosen] = useState<PlanProfile | null>(null);
   const [detail, setDetail] = useState<PlanOption | null>(null);
   const h = c.horizonMonths ?? 12;
-  const hLabel = h === 24 ? "2 años" : h === 12 ? "1 año" : `${h} meses`;
+  const hLabel = h === 24 ? "2 años" : h === 12 ? "1 año" : tx`${h} meses`;
   const at = (p: { projection: PlanComparison["options"][number]["projection"] }) => p.projection.find((x) => x.months === h) ?? p.projection[p.projection.length - 1];
   const quieta = c.benchmarks.find((b) => b.id === "quieta");
   const cols = c.options.length + 1;
   const row = "min-w-0";
 
   return (
-    <ChatCard title={`Tu caja en ${hLabel}: ${cols === 3 ? "tres caminos" : "dos caminos"}, vos elegís.`}>
+    <ChatCard title={tx`Tu caja en ${hLabel}: ${cols === 3 ? "tres caminos" : "dos caminos"}, vos elegís.`}>
       <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-        <span>✓ En todos los planes tus pagos quedan cubiertos.</span>
-        <span>Caja: <strong>{formatArs(c.principal)}</strong></span>
+        <span>{tr("✓ En todos los planes tus pagos quedan cubiertos.")}</span>
+        <span>{tr("Caja:")} <strong>{formatArs(c.principal)}</strong></span>
       </div>
 
       <div className={cn("grid gap-3", cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         {/* Sin el tesorero (gris) */}
         <div className="row-span-8 grid min-w-0 grid-rows-subgrid gap-2 rounded-xl border border-line bg-canvas p-3 text-ink-muted">
           <div className={cn(row, "flex items-center justify-between gap-2")}>
-            <h4 className="text-sm font-bold">Sin TesorerIA</h4>
-            <Pill>Sin riesgo</Pill>
+            <h4 className="text-sm font-bold">{tr("Sin TesorerIA")}</h4>
+            <Pill>{tr("Sin riesgo")}</Pill>
           </div>
-          <p className="text-[11px] uppercase tracking-wide">Ganancia estimada a {hLabel}</p>
+          <p className="text-[11px] uppercase tracking-wide">{tr("Ganancia estimada a")} {tr(hLabel)}</p>
           <p className="text-2xl font-bold tabular-nums">{formatArsCompact(quieta ? at(quieta).base : 0)}</p>
-          <p className="text-xs">0 % anual · la plata queda quieta en la cuenta</p>
-          <div><Pill>Punto de partida</Pill></div>
-          <div className="h-2.5 rounded-full bg-silver-light" title="100 % en la cuenta" />
-          <div className="flex h-8 items-center text-[11px]">Es lo que pasa si no hacés nada.</div>
+          <p className="text-xs">{tr("0 % anual · la plata queda quieta en la cuenta")}</p>
+          <div><Pill>{tr("Punto de partida")}</Pill></div>
+          <div className="h-2.5 rounded-full bg-silver-light" title={tr("100 % en la cuenta")} />
+          <div className="flex h-8 items-center text-[11px]">{tr("Es lo que pasa si no hacés nada.")}</div>
           <div />
         </div>
 
@@ -302,23 +303,23 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
           return (
             <div key={o.profile} className="row-span-8 grid min-w-0 grid-rows-subgrid gap-2 rounded-xl border border-line bg-white p-3">
               <div className={cn(row, "flex items-center justify-between gap-2")}>
-                <h4 className="text-sm font-bold text-ink">{o.label}</h4>
-                <Pill className={o.risk === "bajo" ? TONE.low : o.risk === "medio" ? TONE.mid : TONE.high}>Riesgo {o.risk}</Pill>
+                <h4 className="text-sm font-bold text-ink">{tr(o.label)}</h4>
+                <Pill className={o.risk === "bajo" ? TONE.low : o.risk === "medio" ? TONE.mid : TONE.high}>{tr("Riesgo")} {tr(o.risk)}</Pill>
               </div>
-              <p className="text-[11px] uppercase tracking-wide text-ink-muted">Ganancia estimada a {hLabel}</p>
+              <p className="text-[11px] uppercase tracking-wide text-ink-muted">{tr("Ganancia estimada a")} {tr(hLabel)}</p>
               <p className="text-2xl font-bold tabular-nums text-brand-deep">{formatArsCompact(p.base)}</p>
               <p className="text-xs text-ink-muted">
-                Entre {formatArsCompact(p.pessimistic)} y {formatArsCompact(p.optimistic)} · {formatTna(o.tna)} anual
+                {tr("Entre")} {formatArsCompact(p.pessimistic)} {tr("y")} {formatArsCompact(p.optimistic)} · {formatTna(o.tna)} {tr("anual")}
               </p>
-              <div>{vsNone > 0 && <Pill className={TONE.low}>+{formatArsCompact(vsNone)} vs. sin TesorerIA</Pill>}</div>
+              <div>{vsNone > 0 && <Pill className={TONE.low}>+{formatArsCompact(vsNone)} {tr("vs. sin TesorerIA")}</Pill>}</div>
               <div>
                 <div className="flex h-2.5 overflow-hidden rounded-full bg-canvas">
                   {o.lines.map((l) => (
-                    <div key={l.label} className={LINE_COLOR[l.instrument]} style={{ width: `${(l.amount / c.principal) * 100}%` }} title={l.label} />
+                    <div key={l.label} className={LINE_COLOR[l.instrument]} style={{ width: `${(l.amount / c.principal) * 100}%` }} title={tr(l.label)} />
                   ))}
                 </div>
                 <p className="mt-1 line-clamp-1 text-[10px] text-ink-muted">
-                  {legend.join(" · ")}{o.lines.length > 3 ? ` · +${o.lines.length - 3}` : ""}
+                  {tr(legend.join(" · "))}{tr(o.lines.length > 3 ? ` · +${o.lines.length - 3}` : "")}
                 </p>
               </div>
               <Button
@@ -331,17 +332,17 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
                 }}
                 className="h-8"
               >
-                {chosen === o.profile ? "Elegido ✓" : o.selected ? "Plan actual · usar" : "Usar este plan"}
+                {tr(chosen === o.profile ? "Elegido ✓" : o.selected ? "Plan actual · usar" : "Usar este plan")}
               </Button>
               <button type="button" onClick={() => setDetail(o)} className="-mt-1 text-xs font-medium text-ink-muted underline-offset-2 hover:text-ink hover:underline">
-                Ver detalle
+                {tr("Ver detalle")}
               </button>
             </div>
           );
         })}
       </div>
 
-      <Modal open={detail !== null} onClose={() => setDetail(null)} title={detail ? `${detail.label} · qué compra` : ""}>
+      <Modal open={detail !== null} onClose={() => setDetail(null)} title={tr(detail ? tx`${detail.label} · qué compra` : "")}>
         {detail && <PlanDetail o={detail} c={c} />}
       </Modal>
     </ChatCard>
@@ -356,23 +357,23 @@ function PlanDetail({ o, c }: { o: PlanOption; c: PlanComparison }) {
                     {o.lines.map((l) => (
                       <li key={l.label} className="flex items-center gap-1.5">
                         <span className={cn("size-2 shrink-0 rounded-full", LINE_COLOR[l.instrument])} />
-                        <span className="flex-1 truncate text-ink">{l.label}</span>
+                        <span className="flex-1 truncate text-ink">{tr(l.label)}</span>
                         <span className="tabular-nums">{formatArsCompact(l.amount)}</span>
-                        <span className="w-16 whitespace-nowrap text-right tabular-nums">{l.tna !== null ? formatTna(l.tna) : "—"}</span>
+                        <span className="w-16 whitespace-nowrap text-right tabular-nums">{tr(l.tna !== null ? formatTna(l.tna) : "—")}</span>
                       </li>
                     ))}
                   </ul>
-                  <p>{o.summary}</p>
-                  <p><strong className="text-ink">Riesgo:</strong> {o.riskText}</p>
-                  <p><strong className="text-ink">Liquidez:</strong> {o.liquidity}</p>
-                  {o.extras.map((x) => <p key={x}>{x}</p>)}
+                  <p>{tr(o.summary)}</p>
+                  <p><strong className="text-ink">{tr("Riesgo:")}</strong> {tr(o.riskText)}</p>
+                  <p><strong className="text-ink">{tr("Liquidez:")}</strong> {tr(o.liquidity)}</p>
+                  {o.extras.map((x) => <p key={x}>{tr(x)}</p>)}
                   {o.profile === "rendimiento" && c.onIdeas.length > 0 && (
                     <div className="rounded-lg bg-canvas p-2">
-                      <p className="text-[11px] font-semibold text-ink">Obligaciones negociables · TIR según IOL</p>
+                      <p className="text-[11px] font-semibold text-ink">{tr("Obligaciones negociables · TIR según IOL")}</p>
                       {c.onIdeas.map((x) => (
                         <div key={x.symbol} className="flex gap-2 text-[11px]">
-                          <span className="w-14 font-mono font-semibold text-ink">{x.symbol}</span>
-                          <span className="flex-1">vence {x.maturityDate.split("-").reverse().join("/")}</span>
+                          <span className="w-14 font-mono font-semibold text-ink">{tr(x.symbol)}</span>
+                          <span className="flex-1">{tr("vence")} {tr(x.maturityDate.split("-").reverse().join("/"))}</span>
                           <span className="tabular-nums text-emerald-700">{formatTna(x.tir)}</span>
                         </div>
                       ))}
@@ -380,12 +381,12 @@ function PlanDetail({ o, c }: { o: PlanOption; c: PlanComparison }) {
                   )}
                   {isStocks && c.stockIdeas.length > 0 && (
                     <div className="rounded-lg bg-canvas p-2">
-                      <p className="text-[11px] font-semibold text-ink">Acciones y CEDEARs · S&amp;P 500 +10 % anual en dólares, más la devaluación</p>
+                      <p className="text-[11px] font-semibold text-ink">{tr("Acciones y CEDEARs · S&P 500 +10 % anual en dólares, más la devaluación")}</p>
                       {c.stockIdeas.map((x) => (
                         <div key={x.symbol} className="flex gap-2 text-[11px]">
-                          <span className="w-12 font-mono font-semibold text-ink">{x.symbol}</span>
-                          <span className="flex-1 truncate">{x.name}</span>
-                          <span className="tabular-nums text-emerald-700">+10 % en US$</span>
+                          <span className="w-12 font-mono font-semibold text-ink">{tr(x.symbol)}</span>
+                          <span className="flex-1 truncate">{tr(x.name)}</span>
+                          <span className="tabular-nums text-emerald-700">{tr("+10 % en US$")}</span>
                         </div>
                       ))}
                     </div>

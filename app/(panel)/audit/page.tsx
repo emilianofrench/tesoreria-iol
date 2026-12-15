@@ -8,6 +8,7 @@ import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/api-errors";
 import type { AuditEntry } from "@/lib/contracts";
 import { useApi } from "@/lib/use-api";
+import { getLang, tr } from "@/lib/i18n";
 
 const ACTION: Record<AuditEntry["action"], { label: string; tone: BadgeTone }> = {
   propose: { label: "Propuesta", tone: "neutral" },
@@ -31,24 +32,24 @@ export default function AuditPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Registro de auditoría"
-        subtitle="Cada propuesta, validación, envío y resultado queda registrado con fecha, parámetros, respuesta y motivo."
+        title={tr("Registro de auditoría")}
+        subtitle={tr("Cada propuesta, validación, envío y resultado queda registrado con fecha, parámetros, respuesta y motivo.")}
         actions={
           <Button variant="secondary" onClick={() => void audit.reload()}>
-            Actualizar
+            {tr("Actualizar")}
           </Button>
         }
       />
-      {audit.error && <Alert tone="danger">{errorMessage(audit.error)}</Alert>}
+      {audit.error && <Alert tone="danger">{tr(errorMessage(audit.error))}</Alert>}
       <Card padding="none">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line bg-canvas text-left text-xs uppercase tracking-wide text-ink-muted">
-                <th className="px-5 py-2 font-medium">Fecha y hora</th>
-                <th className="px-3 py-2 font-medium">Acción</th>
-                <th className="px-3 py-2 font-medium">Operación</th>
-                <th className="px-3 py-2 font-medium">Motivo</th>
+                <th className="px-5 py-2 font-medium">{tr("Fecha y hora")}</th>
+                <th className="px-3 py-2 font-medium">{tr("Acción")}</th>
+                <th className="px-3 py-2 font-medium">{tr("Operación")}</th>
+                <th className="px-3 py-2 font-medium">{tr("Motivo")}</th>
                 <th className="px-5 py-2 font-medium" />
               </tr>
             </thead>
@@ -56,7 +57,7 @@ export default function AuditPage() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-ink-muted">
-                    Todavía no hay registros.
+                    {tr("Todavía no hay registros.")}
                   </td>
                 </tr>
               )}
@@ -70,7 +71,7 @@ export default function AuditPage() {
       {(audit.data?.length ?? 0) > limit && (
         <div className="flex justify-center">
           <Button variant="ghost" onClick={() => setLimit(limit + 50)}>
-            Ver más
+            {tr("Ver más")}
           </Button>
         </div>
       )}
@@ -84,16 +85,16 @@ function FragmentRow({ e, open, toggle }: { e: AuditEntry; open: boolean; toggle
     <>
       <tr className="border-b border-line/60 align-top">
         <td className="tabular px-5 py-2 whitespace-nowrap">
-          {new Date(e.at).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "short", timeStyle: "medium" })}
+          {tr(new Date(e.at).toLocaleString(getLang() === "en" ? "en-US" : "es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "short", timeStyle: "medium" }))}
         </td>
         <td className="px-3 py-2">
-          <Badge tone={a.tone}>{a.label}</Badge>
+          <Badge tone={a.tone}>{tr(a.label)}</Badge>
         </td>
-        <td className="px-3 py-2 font-mono text-xs">{e.operationId ?? "—"}</td>
-        <td className="px-3 py-2">{e.reason}</td>
+        <td className="px-3 py-2 font-mono text-xs">{tr(e.operationId ?? "—")}</td>
+        <td className="px-3 py-2">{tr(e.reason)}</td>
         <td className="px-5 py-2 text-right">
           <button type="button" onClick={toggle} className="text-xs font-medium text-brand hover:underline">
-            {open ? "Ocultar" : "Detalle"}
+            {tr(open ? "Ocultar" : "Detalle")}
           </button>
         </td>
       </tr>
@@ -101,8 +102,8 @@ function FragmentRow({ e, open, toggle }: { e: AuditEntry; open: boolean; toggle
         <tr className="border-b border-line/60 bg-canvas">
           <td colSpan={5} className="px-5 py-3">
             <div className="grid gap-3 md:grid-cols-2">
-              <Json title="Parámetros" value={e.params} />
-              <Json title="Respuesta" value={e.response} />
+              <Json title={tr("Parámetros")} value={e.params} />
+              <Json title={tr("Respuesta")} value={e.response} />
             </div>
           </td>
         </tr>
@@ -114,8 +115,8 @@ function FragmentRow({ e, open, toggle }: { e: AuditEntry; open: boolean; toggle
 function Json({ title, value }: { title: string; value: unknown }) {
   return (
     <div>
-      <p className="mb-1 text-xs font-medium text-ink-muted">{title}</p>
-      <pre className="max-h-64 overflow-auto rounded-lg bg-white p-2 text-[11px]">{JSON.stringify(value, null, 2)}</pre>
+      <p className="mb-1 text-xs font-medium text-ink-muted">{tr(title)}</p>
+      <pre className="max-h-64 overflow-auto rounded-lg bg-white p-2 text-[11px]">{tr(JSON.stringify(value, null, 2))}</pre>
     </div>
   );
 }

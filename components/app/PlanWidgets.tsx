@@ -1,6 +1,7 @@
 import { Badge, Card, CardHeader, MoneyText, RateText } from "@/components/ui";
 import type { Instrument, Layer, Plan, Suggestion } from "@/lib/contracts";
-import { formatArs, formatArsCompact, formatDate } from "@/lib/format";
+import { formatArs, formatArsCompact, formatDate, formatPct } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 export const LAYERS: { id: Layer; label: string; hint: string; color: string }[] = [
   { id: "liquidez", label: "Liquidez", hint: "Colchón disponible en el día", color: "bg-sky-500" },
@@ -29,9 +30,9 @@ export function LayersBar({ plan }: { plan: Plan }) {
               key={l.id}
               className={`${l.color} flex items-center justify-center text-xs font-semibold text-white`}
               style={{ width: `${share * 100}%`, minWidth: share > 0 ? 6 : 0 }}
-              title={`${l.label}: ${formatArs(plan.layers[l.id])}`}
+              title={tr(`${l.label}: ${formatArs(plan.layers[l.id])}`)}
             >
-              {share > 0.08 && `${Math.round(share * 100)} %`}
+              {share > 0.08 && formatPct(Math.round(share * 100))}
             </div>
           );
         })}
@@ -41,9 +42,9 @@ export function LayersBar({ plan }: { plan: Plan }) {
           <div key={l.id} className="flex gap-2.5">
             <span className={`${l.color} mt-1 size-3 shrink-0 rounded`} />
             <div>
-              <p className="text-sm font-semibold">{l.label}</p>
+              <p className="text-sm font-semibold">{tr(l.label)}</p>
               <p className="tabular text-lg font-semibold">{formatArsCompact(plan.layers[l.id])}</p>
-              <p className="text-xs text-ink-muted">{l.hint}</p>
+              <p className="text-xs text-ink-muted">{tr(l.hint)}</p>
             </div>
           </div>
         ))}
@@ -58,21 +59,21 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
     <div className="flex flex-col gap-2 rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`${layer.color} size-2.5 rounded-full`} />
-        <span className="text-sm font-semibold">{INSTRUMENT_LABEL[s.instrument]}</span>
-        <Badge>{layer.label}</Badge>
-        {s.operationId && <Badge tone="brand">Se ejecuta hoy</Badge>}
-        {s.reason === "SPLIT_BY_LIMIT" && <Badge tone="warning">Tramo por tope</Badge>}
+        <span className="text-sm font-semibold">{tr(INSTRUMENT_LABEL[s.instrument])}</span>
+        <Badge>{tr(layer.label)}</Badge>
+        {s.operationId && <Badge tone="brand">{tr("Se ejecuta hoy")}</Badge>}
+        {s.reason === "SPLIT_BY_LIMIT" && <Badge tone="warning">{tr("Tramo por tope")}</Badge>}
       </div>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <MoneyText amount={s.amount} className="text-xl font-semibold" />
         <RateText tna={s.tna} source={s.tnaSource} className="text-sm" />
-        {s.days !== undefined && <span className="text-sm text-ink-muted">{s.days} días</span>}
+        {s.days !== undefined && <span className="text-sm text-ink-muted">{s.days} {tr("días")}</span>}
       </div>
       <p className="text-xs text-ink-muted">
         {formatDate(s.startDate)}
-        {s.endDate ? ` → ${formatDate(s.endDate)}` : ""} · interés estimado <MoneyText amount={s.estimatedInterest} />
+        {tr(s.endDate ? ` → ${formatDate(s.endDate)}` : "")} {tr("· interés estimado")} <MoneyText amount={s.estimatedInterest} />
       </p>
-      <p className="text-sm">{s.reasonText}</p>
+      <p className="text-sm">{tr(s.reasonText)}</p>
     </div>
   );
 }
@@ -81,12 +82,12 @@ export function ProjectionCard({ plan }: { plan: Plan }) {
   const maxOpt = Math.max(...plan.projection.map((x) => x.optimistic), 1);
   return (
     <Card>
-      <CardHeader title="Proyección del rendimiento" subtitle="Rango pesimista – optimista; la marca es el escenario base." />
+      <CardHeader title={tr("Proyección del rendimiento")} subtitle={tr("Rango pesimista – optimista; la marca es el escenario base.")} />
       <div className="flex flex-col gap-5">
         {plan.projection.map((pt) => (
           <div key={pt.months}>
             <div className="mb-1.5 flex items-baseline justify-between text-sm">
-              <span className="font-semibold">{pt.months} meses</span>
+              <span className="font-semibold">{pt.months} {tr("meses")}</span>
               <span className="tabular text-ink-muted">
                 {formatArsCompact(pt.pessimistic)} – {formatArsCompact(pt.optimistic)}
               </span>
@@ -99,13 +100,13 @@ export function ProjectionCard({ plan }: { plan: Plan }) {
               <div className="absolute -inset-y-1 w-1 rounded bg-brand" style={{ left: `${(pt.base / maxOpt) * 100}%` }} title="base" />
             </div>
             <p className="mt-1 text-xs text-ink-muted">
-              Base: <MoneyText amount={pt.base} />
+              {tr("Base:")} <MoneyText amount={pt.base} />
             </p>
           </div>
         ))}
       </div>
       <p className="mt-5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-        Proyección: {plan.projectionDisclaimer}. Las tasas cambian; no es asesoramiento financiero.
+        {tr("Proyección:")} {tr(plan.projectionDisclaimer)}{tr(". Las tasas cambian; no es asesoramiento financiero.")}
       </p>
     </Card>
   );

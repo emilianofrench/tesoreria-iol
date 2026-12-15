@@ -7,6 +7,7 @@ import { config } from "@/lib/config";
 import { CANONICAL } from "@/lib/engine/flow";
 import { normHeader } from "@/lib/engine/calendar";
 import { ars, fecha, pct } from "@/lib/engine/format";
+import { requestLang } from "@/lib/i18n/server";
 import { claudeGate, recordClaudeUsage } from "@/lib/server/claude-budget";
 
 /**
@@ -118,7 +119,8 @@ export async function explainPlan(plan: Plan): Promise<{ explanation: string; mo
         "el plan de tesorería que calculó el sistema. Usá markdown simple (un título corto y viñetas). " +
         "REGLA ESTRICTA: no inventes ni recalcules números; usá solo los montos, fechas y tasas que vienen en el JSON, tal cual están escritos. " +
         "Explicá por qué cada capa existe (liquidez para no quedarse sin plata, cauciones que vencen antes de cada pago, excedente). " +
-        'Mencioná las advertencias si hay. Terminá con: "Esto no es asesoramiento financiero; las proyecciones son estimaciones, no garantías."',
+        'Mencioná las advertencias si hay. Terminá con: "Esto no es asesoramiento financiero; las proyecciones son estimaciones, no garantías."' +
+        ((await requestLang()) === "en" ? " IMPORTANTE: escribí todo en inglés claro, con montos como AR$ 1,234,567 (caución = repo, colchón = cushion, FCI = fund)." : ""),
       messages: [{ role: "user", content: JSON.stringify(slim) }],
     });
     await recordClaudeUsage(res.model, [res.usage]);

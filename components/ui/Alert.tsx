@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { tr } from "@/lib/i18n";
 
 type AlertTone = "info" | "warning" | "danger" | "success";
 
@@ -31,8 +32,8 @@ export function Alert({ tone = "info", title, children, action, className }: Ale
         {icons[tone]}
       </span>
       <div className="min-w-0 flex-1">
-        {title && <p className="font-semibold">{title}</p>}
-        {children && <div className={cn(Boolean(title) && "mt-0.5", "opacity-90")}>{children}</div>}
+        {title && <p className="font-semibold">{tr(title)}</p>}
+        {children && <div className={cn(Boolean(title) && "mt-0.5", "opacity-90")}>{tr(children)}</div>}
       </div>
       {action && <div className="shrink-0 self-center">{action}</div>}
     </div>
