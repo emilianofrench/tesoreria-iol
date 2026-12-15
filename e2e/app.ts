@@ -1,7 +1,13 @@
 import { expect, test as base, type Page } from "@playwright/test";
 
+let visitor = 0;
+
 /** Cada prueba arranca sin datos y falla si el navegador registra un error. */
 export const test = base.extend<{ page: Page }>({
+  // Cada prueba es otra persona: si no, entre todas superan el límite de escrituras por minuto e IP.
+  extraHTTPHeaders: async ({}, provide) => {
+    await provide({ "x-forwarded-for": `10.${Date.now() % 250}.${Math.floor(Math.random() * 250)}.${++visitor % 250}` });
+  },
   page: async ({ page }, provide) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));

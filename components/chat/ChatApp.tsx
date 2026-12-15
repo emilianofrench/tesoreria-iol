@@ -1161,7 +1161,7 @@ export function ChatApp() {
                       ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?"
                       : "Escribile a TesorerIA…")
                 }
-                className="h-11 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
               />
               <Button type="submit" size="lg" disabled={!input.trim() || busy || awaiting} className="h-11">
                 {tr("Enviar")}
