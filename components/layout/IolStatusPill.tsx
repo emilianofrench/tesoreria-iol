@@ -6,6 +6,7 @@ import { errorMessage } from "@/lib/api-errors";
 import type { IolStatus } from "@/lib/contracts";
 import { cn } from "@/lib/cn";
 import { formatArs } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 const MODE_LABEL: Record<IolStatus["accessMode"], string> = {
   automatic: "Automático",
@@ -85,15 +86,15 @@ export function IolStatusPillView({ state }: { state: PillState }) {
   const r = resolve(state);
   return (
     <span
-      title={r.tooltip}
+      title={tr(r.tooltip)}
       className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs text-white ring-1 ring-inset ring-white/15"
     >
       <Dot className={r.dot} />
-      <span className="font-semibold whitespace-nowrap">{r.title}</span>
+      <span className="font-semibold whitespace-nowrap">{tr(r.title)}</span>
       {r.detail && (
-        <span className={cn("hidden truncate sm:inline", r.detailWarn ? "text-amber-200" : "text-white/70")}>· {r.detail}</span>
+        <span className={cn("hidden truncate sm:inline", r.detailWarn ? "text-amber-200" : "text-white/70")}>· {tr(r.detail)}</span>
       )}
-      {r.balance && <span className="tabular hidden whitespace-nowrap text-white/70 md:inline">· {r.balance}</span>}
+      {r.balance && <span className="tabular hidden whitespace-nowrap text-white/70 md:inline">· {tr(r.balance)}</span>}
     </span>
   );
 }
@@ -102,15 +103,15 @@ export function IolStatusPillView({ state }: { state: PillState }) {
 export function IolStatusCardView({ state }: { state: PillState }) {
   const r = resolve(state);
   return (
-    <div title={r.tooltip} className="rounded-xl bg-white/[0.06] p-3 text-xs text-white ring-1 ring-inset ring-white/10">
+    <div title={tr(r.tooltip)} className="rounded-xl bg-white/[0.06] p-3 text-xs text-white ring-1 ring-inset ring-white/10">
       <p className="flex items-center gap-2 font-semibold">
         <Dot className={r.dot} />
-        {r.title}
+        {tr(r.title)}
       </p>
       {r.detail && (
-        <p className={cn("mt-1 line-clamp-2 pl-4", r.detailWarn ? "text-amber-200" : "text-white/60")}>{r.detail}</p>
+        <p className={cn("mt-1 line-clamp-2 pl-4", r.detailWarn ? "text-amber-200" : "text-white/60")}>{tr(r.detail)}</p>
       )}
-      {r.balance && <p className="tabular mt-0.5 pl-4 text-white/60">{r.balance}</p>}
+      {r.balance && <p className="tabular mt-0.5 pl-4 text-white/60">{tr(r.balance)}</p>}
     </div>
   );
 }

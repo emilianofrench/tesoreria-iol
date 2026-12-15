@@ -10,6 +10,7 @@ import type { ScenarioChange, ScenarioComparison } from "@/lib/contracts";
 import { SCENARIO_LIMITS } from "@/lib/engine/scenario";
 import { formatArs, formatArsCompact, formatDate, formatDateShort } from "@/lib/format";
 import { ChatCard } from "./cards";
+import { tr, tx } from "@/lib/i18n";
 
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n} %`;
 const NOW = "#8a8f9a";
@@ -58,7 +59,7 @@ export function ScenarioCard({ initial }: { initial: ScenarioComparison }) {
   const data = a.daily.map((d, i) => ({ date: d.date, now: d.balance, then: b.daily[i]?.balance }));
 
   return (
-    <ChatCard title="Comparador de escenarios">
+    <ChatCard title={tr("Comparador de escenarios")}>
       <div className="@container flex flex-col gap-5">
         <div className="flex flex-wrap gap-2">
           {presets.map((p) => (
@@ -68,39 +69,39 @@ export function ScenarioCard({ initial }: { initial: ScenarioComparison }) {
               onClick={() => setChange(p.change)}
               className="rounded-full border border-line bg-white px-3 py-1 text-xs font-medium transition hover:border-silver hover:bg-canvas"
             >
-              {p.label}
+              {tr(p.label)}
             </button>
           ))}
         </div>
         <div className="grid gap-4 @lg:grid-cols-3">
-          <Slider label="Ventas y cobranzas" value={change.sales} text={signed(change.sales)} limits={SCENARIO_LIMITS.sales} step={5} onChange={(sales) => set({ sales })} />
-          <Slider label="Gastos" value={change.spend} text={signed(change.spend)} limits={SCENARIO_LIMITS.spend} step={5} onChange={(spend) => set({ spend })} />
-          <Slider label="Colchón" value={change.cushionDays} text={`${change.cushionDays} días`} limits={SCENARIO_LIMITS.cushionDays} step={5} onChange={(cushionDays) => set({ cushionDays })} />
+          <Slider label={tr("Ventas y cobranzas")} value={change.sales} text={signed(change.sales)} limits={SCENARIO_LIMITS.sales} step={5} onChange={(sales) => set({ sales })} />
+          <Slider label={tr("Gastos")} value={change.spend} text={signed(change.spend)} limits={SCENARIO_LIMITS.spend} step={5} onChange={(spend) => set({ spend })} />
+          <Slider label={tr("Colchón")} value={change.cushionDays} text={tx`${change.cushionDays} días`} limits={SCENARIO_LIMITS.cushionDays} step={5} onChange={(cushionDays) => set({ cushionDays })} />
         </div>
 
-        {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+        {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{tr(error)}</p>}
         <p role="status" className={cn("rounded-lg px-3 py-2 text-sm font-medium", b.shortfall ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800")}>
-          {b.shortfall
-            ? `Te faltaría plata desde el ${formatDate(b.shortfall.date)}: ${formatArs(Math.abs(b.shortfall.amount))}.`
-            : `Aguantás los 90 días. El peor momento sería el ${formatDate(b.minBalance.date)}.`}
+          {tr(b.shortfall
+            ? tx`Te faltaría plata desde el ${formatDate(b.shortfall.date)}: ${formatArs(Math.abs(b.shortfall.amount))}.`
+            : tx`Aguantás los 90 días. El peor momento sería el ${formatDate(b.minBalance.date)}.`)}
         </p>
 
         <table className="w-full text-sm">
           <thead>
             <tr className="text-right text-xs text-ink-muted">
               <th className="pb-1 text-left font-medium" />
-              <th className="pb-1 font-medium">Hoy</th>
-              <th className="pb-1 font-medium">Escenario</th>
+              <th className="pb-1 font-medium">{tr("Hoy")}</th>
+              <th className="pb-1 font-medium">{tr("Escenario")}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.label} className="border-t border-line text-right">
-                <th className="py-2 pr-2 text-left font-normal">{r.label}</th>
-                <td className="tabular py-2 whitespace-nowrap text-ink-muted">{r.now}</td>
+                <th className="py-2 pr-2 text-left font-normal">{tr(r.label)}</th>
+                <td className="tabular py-2 whitespace-nowrap text-ink-muted">{tr(r.now)}</td>
                 <td className={cn("tabular py-2 pl-3 font-semibold whitespace-nowrap", !r.same && (r.worse ? "text-red-700" : "text-emerald-700"))}>
-                  {!r.same && <span aria-hidden>{r.worse ? "▾ " : "▴ "}</span>}
-                  {r.then}
+                  {!r.same && <span aria-hidden>{tr(r.worse ? "▾ " : "▴ ")}</span>}
+                  {tr(r.then)}
                 </td>
               </tr>
             ))}
@@ -109,9 +110,9 @@ export function ScenarioCard({ initial }: { initial: ScenarioComparison }) {
 
         <div>
           <div className="mb-1 flex gap-4 text-xs text-ink-muted">
-            <Legend color={NOW} label="Hoy" />
-            <Legend color={THEN} label="Escenario" />
-            <span className="ml-auto">Saldo sin invertir</span>
+            <Legend color={NOW} label={tr("Hoy")} />
+            <Legend color={THEN} label={tr("Escenario")} />
+            <span className="ml-auto">{tr("Saldo sin invertir")}</span>
           </div>
           <div style={{ height: 200 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -120,7 +121,7 @@ export function ScenarioCard({ initial }: { initial: ScenarioComparison }) {
                 <XAxis dataKey="date" tickFormatter={(d: string) => formatDateShort(d)} tick={{ fontSize: 11, fill: "#6b6f7a" }} minTickGap={40} />
                 <YAxis tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "#6b6f7a" }} width={72} />
                 <Tooltip
-                  formatter={(v, name) => [formatArs(Number(v)), name === "now" ? "Hoy" : "Escenario"]}
+                  formatter={(v, name) => [formatArs(Number(v)), tr(name === "now" ? "Hoy" : "Escenario")]}
                   labelFormatter={(d) => formatDate(String(d))}
                   contentStyle={{ borderRadius: 12, borderColor: "#e6e7ea", fontSize: 12 }}
                 />
@@ -141,7 +142,7 @@ function Legend({ color, label }: { color: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
       <span aria-hidden className="h-0.5 w-4 rounded" style={{ background: color }} />
-      {label}
+      {tr(label)}
     </span>
   );
 }
@@ -150,8 +151,8 @@ function Slider({ label, value, text, limits, step, onChange }: { label: string;
   return (
     <label className="flex flex-col gap-1.5">
       <span className="flex items-baseline justify-between text-xs font-medium text-ink-muted">
-        {label}
-        <span className="tabular text-sm font-semibold text-ink">{text}</span>
+        {tr(label)}
+        <span className="tabular text-sm font-semibold text-ink">{tr(text)}</span>
       </span>
       <input
         type="range"
@@ -159,7 +160,7 @@ function Slider({ label, value, text, limits, step, onChange }: { label: string;
         max={limits[1]}
         step={step}
         value={value}
-        aria-valuetext={text}
+        aria-valuetext={tr(text)}
         onChange={(e) => onChange(Number(e.target.value))}
         className="h-6 w-full accent-[#6d5be0]"
       />

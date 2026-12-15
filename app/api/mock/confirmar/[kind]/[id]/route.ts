@@ -1,4 +1,5 @@
 import { config } from "@/lib/config";
+import { requestLang, serverTranslate } from "@/lib/i18n/server";
 
 /**
  * Página de confirmación SIMULADA (solo con IOL_MOCK=true). Reemplaza al link de un solo
@@ -14,9 +15,10 @@ const LABEL: Record<string, string> = {
 export async function GET(_req: Request, ctx: RouteContext<"/api/mock/confirmar/[kind]/[id]">) {
   if (!config.iolMock) return new Response("No disponible", { status: 404 });
   const { kind, id } = await ctx.params;
-  const title = LABEL[kind] ?? "Operación";
+  const say = await serverTranslate();
+  const title = say(LABEL[kind] ?? "Operación");
   const safeId = id.replace(/[^a-z0-9]/gi, "");
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Confirmación simulada</title>
+  const html = `<!doctype html><html lang="${await requestLang()}"><head><meta charset="utf-8"><title>${say("Confirmación simulada")}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   body{margin:0;font-family:Inter,system-ui,sans-serif;background:#F4F2F7;color:#1C1426;display:grid;place-items:center;min-height:100vh}
@@ -26,12 +28,12 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/mock/confirmar/
   button{background:#6A2BB8;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px}
   .ok{display:none;color:#1a7f4b;font-weight:600;margin-top:16px}
 </style></head><body><div class="card">
-  <span class="badge">MODO SIMULADO · no es IOL</span>
-  <h1>Confirmar ${title}</h1>
-  <p>En la cuenta real, este paso es el link de confirmación de un solo uso de IOL. Acá no se mueve plata.</p>
-  <p style="font-size:12px">Operación ${safeId}</p>
-  <button onclick="document.querySelector('.ok').style.display='block';this.disabled=true">Confirmar</button>
-  <div class="ok">✓ Confirmada. Volvé a la app y tocá “Verificar estado”.</div>
+  <span class="badge">${say("MODO SIMULADO · no es IOL")}</span>
+  <h1>${say("Confirmar")}: ${title}</h1>
+  <p>${say("En la cuenta real, este paso es el link de confirmación de un solo uso de IOL. Acá no se mueve plata.")}</p>
+  <p style="font-size:12px">${say("Operación")} ${safeId}</p>
+  <button onclick="document.querySelector('.ok').style.display='block';this.disabled=true">${say("Confirmar")}</button>
+  <div class="ok">${say("✓ Confirmada. Volvé a la app y tocá “Verificar estado”.")}</div>
 </div></body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { IdleCashCalculator } from "@/components/calculator/IdleCashCalculator";
-import { Brand } from "@/components/layout/Brand";
+import { CalculatorHeader } from "@/components/calculator/CalculatorHeader";
 import { Card, Skeleton } from "@/components/ui";
 import { referenceRates } from "@/lib/iol/reference-rates";
 
@@ -21,15 +21,7 @@ export const metadata: Metadata = {
 export default function CalculadoraPage() {
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="bg-gradient-to-b from-brand-deep to-[#1a1b1f] pt-5 pb-28 text-white">
-        <div className="mx-auto max-w-5xl px-4 sm:px-8">
-          <Brand />
-          <h1 className="mt-10 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-5xl">¿Cuánto pierde tu caja parada?</h1>
-          <p className="mt-3 max-w-xl text-base text-white/70">
-            La plata quieta en la cuenta corriente no rinde nada. Poné tus números y mirá cuánto dejás de ganar.
-          </p>
-        </div>
-      </header>
+      <CalculatorHeader />
       <main className="mx-auto -mt-20 max-w-5xl px-4 pb-12 sm:px-8">
         <Suspense fallback={<CalculatorSkeleton />}>
           <WithRates />

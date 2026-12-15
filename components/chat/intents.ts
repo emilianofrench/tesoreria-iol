@@ -4,6 +4,7 @@
  */
 import type { IsoDate } from "@/lib/contracts";
 import type { ScenarioChange } from "@/lib/contracts";
+import { detectIntentEn } from "./intents-en";
 import { readScenario } from "./scenario-text";
 import { readPayment, wantsToAddPayment, type PaymentDraft } from "./payment-text";
 
@@ -28,7 +29,7 @@ export type Intent =
   | { kind: "reset" }
   | { kind: "unknown" };
 
-const WEEKDAYS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+const WEEKDAYS = ["domingo|sunday", "lunes|monday", "martes|tuesday", "miercoles|wednesday", "jueves|thursday", "viernes|friday", "sabado|saturday"];
 
 export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -60,11 +61,11 @@ export function parseDate(text: string, today: IsoDate): IsoDate | undefined {
     d.setUTCDate(d.getUTCDate() + n);
     return iso(d);
   };
-  if (/pasado manana/.test(t)) return add(2);
-  if (/\bmanana\b/.test(t)) return add(1);
-  if (/\bhoy\b/.test(t)) return add(0);
+  if (/pasado manana|day after tomorrow/.test(t)) return add(2);
+  if (/\b(manana|tomorrow)\b/.test(t)) return add(1);
+  if (/\b(hoy|today)\b/.test(t)) return add(0);
   for (let i = 0; i < 7; i++) {
-    if (new RegExp(`\\b${WEEKDAYS[i]}\\b`).test(t)) {
+    if (new RegExp(`\\b(?:${WEEKDAYS[i]})\\b`).test(t)) {
       let diff = (i - base.getUTCDay() + 7) % 7;
       if (diff === 0) diff = 7;
       return add(diff);
@@ -73,20 +74,29 @@ export function parseDate(text: string, today: IsoDate): IsoDate | undefined {
   return undefined;
 }
 
+/** "1.500.000", "1,500,000", "1,5" o "1.5": los grupos de tres son miles; si no, es el decimal. */
+function toNumber(raw: string): number {
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw) && !/^\d{1,3},\d{3}$/.test(raw)) return Number(raw.replace(/,/g, ""));
+  if (/^\d{1,3},\d{3}$/.test(raw)) return Number(raw.replace(",", ""));
+  if (/^\d+\.\d{1,2}$/.test(raw)) return Number(raw);
+  return Number(raw.replace(/\./g, "").replace(",", "."));
+}
+
 /** Monto en pesos: "$5 M", "5 millones", "1,5M", "$ 8.000.000", "500 mil". */
 export function parseAmount(text: string): number | undefined {
   const t = norm(text).replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " ");
-  const re = /\$?\s*(\d+(?:[.,]\d+)*)\s*(millones|millon|mill|palos|m|mil|k)?\b/g;
+  const re = /\$?\s*(\d+(?:[.,]\d+)*)\s*(millones|millions?|millon|mill|palos|thousand|m|mil|k)?\b/g;
   let best: number | undefined;
   for (const m of t.matchAll(re)) {
     const raw = m[1];
     const suffix = m[2];
     let value: number;
-    if (suffix && /^(millones|millon|mill|palos|m)$/.test(suffix)) value = Number(raw.replace(/\./g, "").replace(",", ".")) * 1_000_000;
-    else if (suffix === "mil" || suffix === "k") value = Number(raw.replace(/\./g, "").replace(",", ".")) * 1_000;
-    else value = Number(raw.replace(/\./g, "").replace(",", "."));
+    const n = toNumber(raw);
+    if (suffix && /^(millones|millions?|millon|mill|palos|m)$/.test(suffix)) value = n * 1_000_000;
+    else if (suffix) value = n * 1_000;
+    else value = n;
     if (!Number.isFinite(value)) continue;
-    const hasSignal = Boolean(suffix) || raw.includes(".") || m[0].includes("$") || value >= 10_000;
+    const hasSignal = Boolean(suffix) || /[.,]\d{3}/.test(raw) || m[0].includes("$") || value >= 10_000;
     if (hasSignal && (best === undefined || value > best)) best = Math.round(value);
   }
   return best;
@@ -94,11 +104,11 @@ export function parseAmount(text: string): number | undefined {
 
 /** "10 días", "2 semanas", "una quincena", "un mes" → días corridos de atraso. */
 export function parseDelay(t: string): number | undefined {
-  const n = (s: string) => (/^\d+$/.test(s) ? Number(s) : ({ un: 1, una: 1, dos: 2, tres: 3, cuatro: 4 } as Record<string, number>)[s]);
-  const m = t.match(/(\d+|un|una|dos|tres|cuatro)\s*(dias?|semanas?|quincenas?|mes(es)?)/);
+  const n = (s: string) => (/^\d+$/.test(s) ? Number(s) : ({ un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, a: 1, one: 1, two: 2, three: 3, four: 4 } as Record<string, number>)[s]);
+  const m = t.match(/(\d+|\b(?:una|un|dos|tres|cuatro|one|two|three|four|a))\s*(dias?|days?|semanas?|weeks?|quincenas?|mes(?:es)?|months?)\b/);
   if (m) {
     const k = n(m[1]) ?? 1;
-    const unit = m[2].startsWith("dia") ? 1 : m[2].startsWith("semana") ? 7 : m[2].startsWith("quincena") ? 15 : 30;
+    const unit = /^da|^di/.test(m[2]) ? 1 : /^semana|^week/.test(m[2]) ? 7 : m[2].startsWith("quincena") ? 15 : 30;
     return Math.min(90, k * unit);
   }
   if (/quincena/.test(t)) return 15;
@@ -108,6 +118,8 @@ export function parseDelay(t: string): number | undefined {
 }
 
 export function detectIntent(text: string, today: IsoDate): Intent {
+  const english = detectIntentEn(text, today);
+  if (english) return english;
   const t = norm(text);
   if (/empezar de cero|desde cero|reinici|borr(a|ar) todo|resetea/.test(t)) return { kind: "reset" };
   if (/google calendar|outlook|\bics\b|\b(mi|la|una) agenda\b|recordatorio|\b(llev|export|descarg|pas|baj|agreg|sum|sincroniz)\w* .*\b(calendario|vencimientos)\b/.test(t)) return { kind: "ics" };

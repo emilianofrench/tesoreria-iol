@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { tr } from "@/lib/i18n";
 
 interface KpiProps {
   label: ReactNode;
@@ -22,7 +23,7 @@ const valueTones = {
 export function Kpi({ label, value, hint, size = "md", tone = "default", className }: KpiProps) {
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">{tr(label)}</span>
       <span
         className={cn(
           "tabular font-semibold leading-none tracking-tight",
@@ -30,9 +31,9 @@ export function Kpi({ label, value, hint, size = "md", tone = "default", classNa
           valueTones[tone],
         )}
       >
-        {value}
+        {tr(value)}
       </span>
-      {hint && <span className="text-sm text-ink-muted">{hint}</span>}
+      {hint && <span className="text-sm text-ink-muted">{tr(hint)}</span>}
     </div>
   );
 }

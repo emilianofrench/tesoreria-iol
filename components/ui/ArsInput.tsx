@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChangeEvent, InputHTMLAttributes } from "react";
+import { formatNumber } from "@/lib/format";
 
 const digitsOf = (s: string) => s.replace(/\D/g, "");
 
@@ -22,5 +23,5 @@ export function ArsInput({ value, max, onChange, ...rest }: Props) {
       el.setSelectionRange(pos, pos);
     });
   }
-  return <input type="text" inputMode="numeric" autoComplete="off" placeholder="0" {...rest} value={value ? value.toLocaleString("es-AR") : ""} onChange={handle} />;
+  return <input type="text" inputMode="numeric" autoComplete="off" placeholder="0" {...rest} value={value ? formatNumber(value) : ""} onChange={handle} />;
 }

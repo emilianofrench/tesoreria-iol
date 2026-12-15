@@ -7,6 +7,7 @@ import { api } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import type { CalendarRow, CalendarRowInput, FlowType, Recurrence, RowError } from "@/lib/contracts";
 import { MAX_AMOUNT } from "@/lib/engine/idle-cash";
+import { tr, tx } from "@/lib/i18n";
 
 type Draft = CalendarRowInput & { key: number; isNew?: boolean };
 
@@ -71,50 +72,50 @@ export function PaymentsEditor({ rows, drafts, today, onSaved, onCancel }: Props
   return (
     <div className={cn("@container flex flex-col gap-3", done && "pointer-events-none opacity-60")} inert={done}>
       <div aria-hidden className={cn("hidden gap-2 px-1 text-[11px] font-medium text-ink-muted @2xl:grid", COLS)}>
-        <span>Fecha</span>
-        <span>Concepto</span>
-        <span>Monto</span>
-        <span>Tipo</span>
-        <span>Se repite</span>
+        <span>{tr("Fecha")}</span>
+        <span>{tr("Concepto")}</span>
+        <span>{tr("Monto")}</span>
+        <span>{tr("Tipo")}</span>
+        <span>{tr("Se repite")}</span>
       </div>
       <ul className="flex flex-col gap-3 @2xl:gap-1.5">
         {shown.map((d, i) => {
           const bad = (missing: boolean) => cn(input, checked && !blank(d) && missing && "border-red-400 bg-red-50");
-          const n = `pago ${i + 1}`;
+          const n = tx`pago ${i + 1}`;
           return (
             <li key={d.key} className="rounded-xl border border-line p-3 @2xl:border-0 @2xl:p-0 @2xl:px-1">
               <div className={cn("grid grid-cols-2 items-center gap-2", COLS)}>
-                <input type="date" aria-label={`Fecha del ${n}`} className={bad(!d.fecha)} value={d.fecha} onChange={(e) => edit(d.key, { fecha: e.target.value })} />
+                <input type="date" aria-label={tx`Fecha del ${n}`} className={bad(!d.fecha)} value={d.fecha} onChange={(e) => edit(d.key, { fecha: e.target.value })} />
                 <input
                   type="text"
-                  aria-label={`Concepto del ${n}`}
-                  placeholder="Alquiler, sueldos…"
+                  aria-label={tx`Concepto del ${n}`}
+                  placeholder={tr("Alquiler, sueldos…")}
                   maxLength={80}
                   className={cn(bad(!d.concepto.trim()), "order-first col-span-2 @2xl:order-none @2xl:col-span-1")}
                   value={d.concepto}
                   onChange={(e) => edit(d.key, { concepto: e.target.value })}
                 />
-                <ArsInput aria-label={`Monto del ${n}, en pesos`} className={cn(bad(!d.monto), "tabular text-right")} max={MAX_AMOUNT} value={d.monto} onChange={(monto) => edit(d.key, { monto })} />
-                <select aria-label={`Tipo del ${n}`} className={input} value={d.tipo} onChange={(e) => edit(d.key, { tipo: e.target.value as FlowType })}>
-                  <option value="egreso">Pago</option>
-                  <option value="ingreso">Cobro</option>
+                <ArsInput aria-label={tx`Monto del ${n}, en pesos`} className={cn(bad(!d.monto), "tabular text-right")} max={MAX_AMOUNT} value={d.monto} onChange={(monto) => edit(d.key, { monto })} />
+                <select aria-label={tx`Tipo del ${n}`} className={input} value={d.tipo} onChange={(e) => edit(d.key, { tipo: e.target.value as FlowType })}>
+                  <option value={tr("egreso")}>{tr("Pago")}</option>
+                  <option value={tr("ingreso")}>{tr("Cobro")}</option>
                 </select>
-                <select aria-label={`Repetición del ${n}`} className={input} value={d.recurrencia} onChange={(e) => edit(d.key, { recurrencia: e.target.value as Recurrence })}>
-                  <option value="unica">Una vez</option>
-                  <option value="mensual">Mensual</option>
-                  <option value="quincenal">Quincenal</option>
+                <select aria-label={tx`Repetición del ${n}`} className={input} value={d.recurrencia} onChange={(e) => edit(d.key, { recurrencia: e.target.value as Recurrence })}>
+                  <option value={tr("unica")}>{tr("Una vez")}</option>
+                  <option value={tr("mensual")}>{tr("Mensual")}</option>
+                  <option value={tr("quincenal")}>{tr("Quincenal")}</option>
                 </select>
                 <button
                   type="button"
-                  aria-label={`Borrar ${d.concepto.trim() || n}`}
+                  aria-label={tx`Borrar ${d.concepto.trim() || n}`}
                   onClick={() => remove(d.key)}
                   className="col-span-2 flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs text-ink-muted hover:bg-red-50 hover:text-red-700 @2xl:col-span-1"
                 >
                   <Icon name="x" className="size-4" />
-                  <span className="@2xl:hidden">Borrar</span>
+                  <span className="@2xl:hidden">{tr("Borrar")}</span>
                 </button>
               </div>
-              {d.recurrencia === "unica" && d.fecha && d.fecha < today && <p className="mt-1 text-xs text-amber-700">Esta fecha ya pasó: no entra en el plan.</p>}
+              {d.recurrencia === "unica" && d.fecha && d.fecha < today && <p className="mt-1 text-xs text-amber-700">{tr("Esta fecha ya pasó: no entra en el plan.")}</p>}
             </li>
           );
         })}
@@ -122,31 +123,31 @@ export function PaymentsEditor({ rows, drafts, today, onSaved, onCancel }: Props
 
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="sm" onClick={add}>
-          + Agregar otro
+          {tr("+ Agregar otro")}
         </Button>
         {hidden > 0 && (
           <Button variant="ghost" size="sm" onClick={() => setShowAll(true)}>
-            Ver y editar {hidden === 1 ? "el otro" : `los otros ${hidden}`}
+            {tr("Ver y editar")} {tr(hidden === 1 ? "el otro" : tx`los otros ${hidden}`)}
           </Button>
         )}
       </div>
 
-      {checked && incomplete && <p role="alert" className="text-sm text-red-700">Completá lo marcado en rojo: cada pago necesita fecha, concepto y monto.</p>}
-      {checked && toSave.length === 0 && <p role="alert" className="text-sm text-red-700">Cargá al menos un pago para guardar.</p>}
+      {checked && incomplete && <p role="alert" className="text-sm text-red-700">{tr("Completá lo marcado en rojo: cada pago necesita fecha, concepto y monto.")}</p>}
+      {checked && toSave.length === 0 && <p role="alert" className="text-sm text-red-700">{tr("Cargá al menos un pago para guardar.")}</p>}
       {errors.length > 0 && (
-        <Alert tone="danger" title="No se guardó">
-          {errors.map((e) => e.message).join(" ")}
+        <Alert tone="danger" title={tr("No se guardó")}>
+          {tr(errors.map((e) => e.message).join(" "))}
         </Alert>
       )}
 
       <div className="flex justify-end gap-2">
         {onCancel && (
           <Button variant="secondary" onClick={onCancel} disabled={saving}>
-            Cancelar
+            {tr("Cancelar")}
           </Button>
         )}
         <Button onClick={save} loading={saving}>
-          {done ? "Guardado ✓" : "Guardar"}
+          {tr(done ? "Guardado ✓" : "Guardar")}
         </Button>
       </div>
     </div>

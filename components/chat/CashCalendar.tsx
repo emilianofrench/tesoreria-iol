@@ -5,6 +5,7 @@ import { api } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import type { Analysis, CashEvent, Plan } from "@/lib/contracts";
 import { formatArs, formatArsCompact } from "@/lib/format";
+import { tr, tx } from "@/lib/i18n";
 
 const WEEK = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -55,24 +56,24 @@ export function CashCalendar({ plan }: { plan?: Plan }) {
   return (
     <div className="mt-3 rounded-xl border border-line bg-white p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <button type="button" disabled={idx === 0} onClick={() => setIdx(idx - 1)} className="rounded-full border border-line px-2.5 py-0.5 text-sm disabled:opacity-30" aria-label="Mes anterior">
+        <button type="button" disabled={idx === 0} onClick={() => setIdx(idx - 1)} className="rounded-full border border-line px-2.5 py-0.5 text-sm disabled:opacity-30" aria-label={tr("Mes anterior")}>
           ‹
         </button>
         <div className="text-center">
           <p className="text-sm font-semibold capitalize text-ink">
-            {MONTHS[m]} {y}
+            {tr(MONTHS[m])} {y}
           </p>
           <p className="text-[11px] text-ink-muted">
             <span className="text-emerald-700">+{formatArsCompact(inM)}</span> · <span className="text-red-700">−{formatArsCompact(outM)}</span>
           </p>
         </div>
-        <button type="button" disabled={idx === months.length - 1} onClick={() => setIdx(idx + 1)} className="rounded-full border border-line px-2.5 py-0.5 text-sm disabled:opacity-30" aria-label="Mes siguiente">
+        <button type="button" disabled={idx === months.length - 1} onClick={() => setIdx(idx + 1)} className="rounded-full border border-line px-2.5 py-0.5 text-sm disabled:opacity-30" aria-label={tr("Mes siguiente")}>
           ›
         </button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
         {WEEK.map((d) => (
-          <div key={d}>{d}</div>
+          <div key={d}>{tr(d)}</div>
         ))}
       </div>
       <div className="mt-1 grid grid-cols-7 gap-1">
@@ -89,7 +90,7 @@ export function CashCalendar({ plan }: { plan?: Plan }) {
               key={i}
               type="button"
               onClick={() => setSel(sel === date ? null : date)}
-              title={ev.map((e) => `${e.type === "ingreso" ? "+" : "−"}${formatArs(e.amount)} ${e.concept}`).join("\n")}
+              title={tr(ev.map((e) => `${e.type === "ingreso" ? "+" : "−"}${formatArs(e.amount)} ${e.concept}`).join("\n"))}
               className={cn(
                 "flex h-16 min-w-0 flex-col rounded-lg border p-1 text-left transition",
                 ev.length === 0 ? "border-line/60 bg-canvas/60" : net >= 0 ? "border-emerald-200 bg-emerald-50 hover:border-emerald-400" : "border-red-200 bg-red-50 hover:border-red-400",
@@ -100,17 +101,17 @@ export function CashCalendar({ plan }: { plan?: Plan }) {
             >
               <span className="flex items-center justify-between text-[10px] font-semibold text-ink-muted">
                 {d}
-                {mat ? <span title={`Vence caución ${formatArs(mat)}`} className="size-1.5 rounded-full bg-iol" /> : null}
+                {mat ? <span title={tx`Vence caución ${formatArs(mat)}`} className="size-1.5 rounded-full bg-iol" /> : null}
               </span>
               {ev.length > 0 && (
                 <>
                   <span className={cn("mt-auto truncate text-[11px] font-bold tabular-nums", net >= 0 ? "text-emerald-700" : "text-red-700")}>
-                    {net >= 0 ? "+" : "−"}
-                    {formatArsCompact(Math.abs(net)).replace("$ ", "$")}
+                    {tr(net >= 0 ? "+" : "−")}
+                    {tr(formatArsCompact(Math.abs(net)).replace("$ ", "$"))}
                   </span>
                   <span className="hidden truncate text-[9px] text-ink-muted sm:block">
-                    {ev[0].concept}
-                    {ev.length > 1 ? ` +${ev.length - 1}` : ""}
+                    {tr(ev[0].concept)}
+                    {tr(ev.length > 1 ? ` +${ev.length - 1}` : "")}
                   </span>
                 </>
               )}
@@ -121,21 +122,21 @@ export function CashCalendar({ plan }: { plan?: Plan }) {
       {sel && (
         <div className="mt-2 rounded-lg bg-canvas p-2 text-xs">
           {selEvents.length === 0 && !maturities.get(sel) ? (
-            <p className="text-ink-muted">Sin movimientos ese día.</p>
+            <p className="text-ink-muted">{tr("Sin movimientos ese día.")}</p>
           ) : (
             <ul className="space-y-0.5">
               {selEvents.map((e) => (
                 <li key={e.id} className="flex justify-between gap-2">
-                  <span className="truncate">{e.concept}</span>
+                  <span className="truncate">{tr(e.concept)}</span>
                   <span className={cn("font-semibold tabular-nums", e.type === "ingreso" ? "text-emerald-700" : "text-red-700")}>
-                    {e.type === "ingreso" ? "+" : "−"}
+                    {tr(e.type === "ingreso" ? "+" : "−")}
                     {formatArs(e.amount)}
                   </span>
                 </li>
               ))}
               {maturities.get(sel) ? (
                 <li className="flex justify-between gap-2 text-iol">
-                  <span>Vence caución (vuelve a la cuenta)</span>
+                  <span>{tr("Vence caución (vuelve a la cuenta)")}</span>
                   <span className="font-semibold tabular-nums">{formatArs(maturities.get(sel)!)}</span>
                 </li>
               ) : null}
@@ -144,9 +145,9 @@ export function CashCalendar({ plan }: { plan?: Plan }) {
         </div>
       )}
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-muted">
-        <span><span className="mr-1 inline-block size-2 rounded-sm bg-emerald-400" />Entra más de lo que sale</span>
-        <span><span className="mr-1 inline-block size-2 rounded-sm bg-red-400" />Sale más de lo que entra</span>
-        {maturities.size > 0 && <span><span className="mr-1 inline-block size-2 rounded-full bg-iol" />Vence una caución</span>}
+        <span><span className="mr-1 inline-block size-2 rounded-sm bg-emerald-400" />{tr("Entra más de lo que sale")}</span>
+        <span><span className="mr-1 inline-block size-2 rounded-sm bg-red-400" />{tr("Sale más de lo que entra")}</span>
+        {maturities.size > 0 && <span><span className="mr-1 inline-block size-2 rounded-full bg-iol" />{tr("Vence una caución")}</span>}
       </p>
     </div>
   );

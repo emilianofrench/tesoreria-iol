@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { tr } from "@/lib/i18n";
 
 export type StepState = "done" | "current" | "upcoming" | "disabled";
 
@@ -25,7 +26,7 @@ export function Stepper({ steps, className }: { steps: Step[]; className?: strin
                 step.state === "disabled" && "border border-line bg-canvas text-ink-muted/60",
               )}
             >
-              {step.state === "done" ? "✓" : i + 1}
+              {tr(step.state === "done" ? "✓" : i + 1)}
             </span>
             <span
               className={cn(
@@ -34,7 +35,7 @@ export function Stepper({ steps, className }: { steps: Step[]; className?: strin
                 step.state === "disabled" && "text-ink-muted/60",
               )}
             >
-              {step.label}
+              {tr(step.label)}
             </span>
           </>
         );

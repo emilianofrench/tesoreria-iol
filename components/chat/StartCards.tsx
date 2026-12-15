@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/layout/icons";
 import { cn } from "@/lib/cn";
+import { tr } from "@/lib/i18n";
 
 interface Start {
   icon: IconName;
@@ -17,13 +18,13 @@ export function StartCards({ busy, onDemo, onOwnData }: { busy: boolean; onDemo:
     <div className="@container w-full">
       <div className="grid gap-3 @2xl:grid-cols-3">
         <button type="button" disabled={busy} onClick={onDemo} className={cn(box, "border-brand bg-brand text-white")}>
-          <Body icon="play" title="Ver la demo" text="Un clic: una empresa de ejemplo con su plan ya armado." primary />
+          <Body icon="play" title={tr("Ver la demo")} text={tr("Un clic: una empresa de ejemplo con su plan ya armado.")} primary />
         </button>
         <button type="button" disabled={busy} onClick={onOwnData} className={cn(box, "border-line bg-white hover:border-silver")}>
-          <Body icon="building" title="Probar con mis datos" text="Cargá tu caja y tus pagos. Solo los ve este navegador." />
+          <Body icon="building" title={tr("Probar con mis datos")} text={tr("Cargá tu caja y tus pagos, a mano o desde un Excel.")} />
         </button>
         <Link href="/como-esta-hecho" className={cn(box, "border-line bg-white hover:border-silver")}>
-          <Body icon="layers" title="Cómo está hecho" text="Arquitectura, qué hace la IA y qué hace el código." />
+          <Body icon="layers" title={tr("Cómo está hecho")} text={tr("Arquitectura, qué hace la IA y qué hace el código.")} />
         </Link>
       </div>
     </div>
@@ -37,8 +38,8 @@ function Body({ icon, title, text, primary }: Start) {
         <Icon name={icon} />
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold">{title}</span>
-        <span className={cn("mt-0.5 block text-xs leading-relaxed", primary ? "text-white/70" : "text-ink-muted")}>{text}</span>
+        <span className="block text-sm font-semibold">{tr(title)}</span>
+        <span className={cn("mt-0.5 block text-xs leading-relaxed", primary ? "text-white/70" : "text-ink-muted")}>{tr(text)}</span>
       </span>
     </>
   );

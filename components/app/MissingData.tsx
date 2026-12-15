@@ -1,18 +1,19 @@
 import { Alert, LinkButton } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 
 /** Se muestra cuando la API devuelve MISSING_DATA (falta onboarding, calendario o plan). */
 export function MissingData({ message, href, cta }: { message: string; href: string; cta: string }) {
   return (
     <Alert
       tone="warning"
-      title="Faltan datos"
+      title={tr("Faltan datos")}
       action={
         <LinkButton href={href} size="sm">
-          {cta}
+          {tr(cta)}
         </LinkButton>
       }
     >
-      {message}
+      {tr(message)}
     </Alert>
   );
 }

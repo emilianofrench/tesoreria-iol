@@ -15,6 +15,7 @@ import { useApi } from "@/lib/use-api";
 import { BondsSection } from "@/components/app/BondsSection";
 import { LayersBar, LAYERS, ProjectionCard, SuggestionCard } from "@/components/app/PlanWidgets";
 import { LadderGantt } from "@/components/app/LadderGantt";
+import { tr, tx } from "@/lib/i18n";
 
 export default function PlanPage() {
   const plan = useApi(() => api.getPlan({ silent: true }));
@@ -36,13 +37,13 @@ export default function PlanPage() {
     return (
       <div className="flex flex-col gap-6">
         <FlowSteps current={3} />
-        <PageHeader title="Plan de tesorería" />
+        <PageHeader title={tr("Plan de tesorería")} />
         {plan.error ? (
-          <Alert tone="danger" title="No pudimos leer el plan">
-            {errorMessage(plan.error)}
+          <Alert tone="danger" title={tr("No pudimos leer el plan")}>
+            {tr(errorMessage(plan.error))}
           </Alert>
         ) : (
-          <MissingData message="Todavía no armaste un plan. Revisá el análisis y tocá “Armar plan”." href="/analisis" cta="Ir al análisis" />
+          <MissingData message={tr("Todavía no armaste un plan. Revisá el análisis y tocá “Armar plan”.")} href="/analisis" cta={tr("Ir al análisis")} />
         )}
       </div>
     );
@@ -53,51 +54,51 @@ export default function PlanPage() {
     <div className="flex flex-col gap-6">
       <FlowSteps current={3} />
       <PageHeader
-        title="Plan de tesorería"
-        subtitle={`Calculado el ${formatDate(p.asOf)}. La IA explica; el código calcula; vos aprobás.`}
+        title={tr("Plan de tesorería")}
+        subtitle={tx`Calculado el ${formatDate(p.asOf)}. La IA explica; el código calcula; vos aprobás.`}
         actions={
           <>
             <Button variant="secondary" loading={recalculating} onClick={recalc}>
-              Recalcular
+              {tr("Recalcular")}
             </Button>
             <a href={api.planIcsUrl} download onClick={() => trackEvent("calendario_ics")} className={buttonClasses("secondary")}>
-              Llevar a mi calendario
+              {tr("Llevar a mi calendario")}
             </a>
             <LinkButton href="/informe" variant="secondary">
-              Exportar PDF
+              {tr("Exportar PDF")}
             </LinkButton>
-            <LinkButton href="/operar">Ir a operar ({p.operations.length} de hoy)</LinkButton>
+            <LinkButton href="/operar">{tr("Ir a operar (")}{p.operations.length} {tr("de hoy)")}</LinkButton>
           </>
         }
       />
 
       {p.warnings.map((w) => (
         <Alert key={w} tone="warning">
-          {w}
+          {tr(w)}
         </Alert>
       ))}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card tone="lavender" padding="lg" className="flex flex-col justify-between gap-4">
-          <Kpi size="hero" label="Días de gastos cubiertos" value={p.coveredDays} hint="con la caja actual y el plan, sin contar nuevos ingresos" />
+          <Kpi size="hero" label={tr("Días de gastos cubiertos")} value={p.coveredDays} hint={tr("con la caja actual y el plan, sin contar nuevos ingresos")} />
           <Disclaimer kind="advice" />
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader title="Tres capas" subtitle={`Total ${formatArs(LAYERS.reduce((s, l) => s + p.layers[l.id], 0))}`} />
+          <CardHeader title={tr("Tres capas")} subtitle={tx`Total ${formatArs(LAYERS.reduce((s, l) => s + p.layers[l.id], 0))}`} />
           <LayersBar plan={p} />
         </Card>
       </div>
 
       <Card>
         <CardHeader
-          title="Escalera de cauciones"
-          subtitle="Cada caución vence al menos un día hábil antes del pago que cubre. Nunca se invierte plata que hace falta antes."
+          title={tr("Escalera de cauciones")}
+          subtitle={tr("Cada caución vence al menos un día hábil antes del pago que cubre. Nunca se invierte plata que hace falta antes.")}
         />
         <LadderGantt ladder={p.ladder} payments={p.payments} />
       </Card>
 
       <Card>
-        <CardHeader title="Sugerencias" subtitle="Montos, plazos y tasas calculados por el motor con las tasas de IOL." />
+        <CardHeader title={tr("Sugerencias")} subtitle={tr("Montos, plazos y tasas calculados por el motor con las tasas de IOL.")} />
         <div className="grid gap-3 md:grid-cols-2">
           {p.suggestions.map((s) => (
             <SuggestionCard key={s.id} s={s} />
@@ -114,7 +115,7 @@ export default function PlanPage() {
 
       <div className="flex justify-end">
         <LinkButton href="/operar" size="lg">
-          Ir a operar ({p.operations.length} operaciones de hoy)
+          {tr("Ir a operar (")}{p.operations.length} {tr("operaciones de hoy)")}
         </LinkButton>
       </div>
     </div>
@@ -142,11 +143,11 @@ function ExplanationCard({ planId }: { planId: string }) {
   return (
     <Card>
       <CardHeader
-        title="Qué propone TesorerIA"
-        subtitle="Redactado por IA a partir del plan. No cambia ningún número."
-        action={res && <Badge tone="brand">{res.model}</Badge>}
+        title={tr("Qué propone TesorerIA")}
+        subtitle={tr("Redactado por IA a partir del plan. No cambia ningún número.")}
+        action={res && <Badge tone="brand">{tr(res.model)}</Badge>}
       />
-      {error ? <Alert tone="warning">{error}</Alert> : res ? <Markdown text={res.explanation} /> : <SkeletonText lines={6} />}
+      {error ? <Alert tone="warning">{tr(error)}</Alert> : res ? <Markdown text={res.explanation} /> : <SkeletonText lines={6} />}
       <Disclaimer className="mt-4" />
     </Card>
   );

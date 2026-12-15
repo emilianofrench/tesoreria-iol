@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { tr } from "@/lib/i18n";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "inverse" | "inverseGhost";
 type Size = "sm" | "md" | "lg";
@@ -57,7 +58,7 @@ export function Button({
       className={buttonClasses(variant, size, className)}
       {...rest}
     >
-      {loading ? <Spinner /> : icon}
+      {tr(loading ? <Spinner /> : icon)}
       {children}
     </button>
   );

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { tr } from "@/lib/i18n";
 
 interface CardProps {
   children: ReactNode;
@@ -37,10 +38,10 @@ export function CardHeader({ title, subtitle, action, className }: CardHeaderPro
   return (
     <div className={cn("mb-4 flex items-start justify-between gap-4", className)}>
       <div className="min-w-0">
-        <h2 className="text-base font-semibold leading-6">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
+        <h2 className="text-base font-semibold leading-6">{tr(title)}</h2>
+        {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{tr(subtitle)}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="shrink-0">{tr(action)}</div>}
     </div>
   );
 }

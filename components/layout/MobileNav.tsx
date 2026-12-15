@@ -4,7 +4,9 @@ import { Suspense, useEffect, useState } from "react";
 import { Brand } from "./Brand";
 import { Icon } from "./icons";
 import { IolStatusCard, IolStatusPill } from "./IolStatusPill";
+import { LangToggle } from "./LangRoot";
 import { NavList, SidebarNav } from "./SidebarNav";
+import { tr } from "@/lib/i18n";
 
 /** Barra superior + menú lateral desplegable para pantallas chicas (< lg). */
 export function MobileNav() {
@@ -28,7 +30,7 @@ export function MobileNav() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Abrir menú"
+          aria-label={tr("Abrir menú")}
           aria-expanded={open}
           aria-controls="mobile-menu"
           className="-ml-1 rounded-lg p-1.5 text-white hover:bg-white/10"
@@ -42,12 +44,12 @@ export function MobileNav() {
       </header>
 
       {open && (
-        <div className="fixed inset-0 z-40" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menú">
-          <button type="button" aria-label="Cerrar menú" onClick={close} className="absolute inset-0 bg-ink/50" />
+        <div className="fixed inset-0 z-40" id="mobile-menu" role="dialog" aria-modal="true" aria-label={tr("Menú")}>
+          <button type="button" aria-label={tr("Cerrar menú")} onClick={close} className="absolute inset-0 bg-ink/50" />
           <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-brand-deep shadow-2xl">
             <div className="flex items-center justify-between px-5 pt-4 pb-5">
               <Brand onClick={close} />
-              <button type="button" onClick={close} aria-label="Cerrar menú" className="rounded-lg p-1.5 text-white hover:bg-white/10">
+              <button type="button" onClick={close} aria-label={tr("Cerrar menú")} className="rounded-lg p-1.5 text-white hover:bg-white/10">
                 <Icon name="close" />
               </button>
             </div>
@@ -57,6 +59,7 @@ export function MobileNav() {
               </Suspense>
             </div>
             <div className="border-t border-white/10 p-3">
+              <LangToggle className="mb-3" />
               <IolStatusCard />
             </div>
           </div>

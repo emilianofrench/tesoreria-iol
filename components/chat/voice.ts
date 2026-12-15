@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { getLang } from "@/lib/i18n";
 import { forSpeech } from "./speech-text";
 
 /**
@@ -48,10 +49,12 @@ export function hush(): void {
 export function speak(markdown: string): void {
   if (!voiceOn()) return;
   hush();
-  const u = new SpeechSynthesisUtterance(forSpeech(markdown));
+  const u = new SpeechSynthesisUtterance(forSpeech(markdown, getLang()));
   const voices = window.speechSynthesis.getVoices();
-  const voice = voices.find((v) => v.lang === "es-AR") ?? voices.find((v) => /^es-(419|MX|US)/.test(v.lang)) ?? voices.find((v) => v.lang.startsWith("es"));
+  // La primera preferencia que el navegador tenga instalada.
+  const wanted = getLang() === "en" ? [/^en-US/, /^en/] : [/^es-AR/, /^es-(419|MX|US)/, /^es/];
+  const voice = wanted.map((re) => voices.find((v) => re.test(v.lang))).find(Boolean);
   if (voice) u.voice = voice;
-  u.lang = voice?.lang ?? "es-AR";
+  u.lang = voice?.lang ?? (getLang() === "en" ? "en-US" : "es-AR");
   window.speechSynthesis.speak(u);
 }

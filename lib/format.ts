@@ -1,48 +1,48 @@
 import type { Ars, IsoDate } from "@/lib/contracts";
+import { isEnglish } from "@/lib/i18n";
 
-const arsFormatter = new Intl.NumberFormat("es-AR", {
-  maximumFractionDigits: 0,
-  minimumFractionDigits: 0,
-});
+const locale = () => (isEnglish() ? "en-US" : "es-AR");
+/** En inglés se escribe "AR$" para que no se lea como dólares. */
+const sign = () => (isEnglish() ? "AR$" : "$");
 
-/** `1234567` → `"$ 1.234.567"`; negativos: `"-$ 1.234.567"`. */
+/** `1234567` → `"$ 1.234.567"`; negativos: `"-$ 1.234.567"`. En inglés: `"AR$ 1,234,567"`. */
 export function formatArs(amount: Ars): string {
   const rounded = Math.round(amount);
-  const abs = arsFormatter.format(Math.abs(rounded));
-  return rounded < 0 ? `-$ ${abs}` : `$ ${abs}`;
+  return `${rounded < 0 ? "-" : ""}${sign()} ${formatNumber(Math.abs(rounded))}`;
 }
 
-/** Versión compacta para ejes de gráficos: `$ 23,5 M`, `$ 850 K`. */
+export function formatNumber(n: number): string {
+  return n.toLocaleString(locale(), { maximumFractionDigits: 0 });
+}
+
+/** Versión compacta para ejes de gráficos: `$ 23,5 M`, `$ 850 K`. En inglés: `AR$ 23.5M`. */
 export function formatArsCompact(amount: Ars): string {
-  const sign = amount < 0 ? "-" : "";
   const abs = Math.abs(amount);
-  if (abs >= 1_000_000) {
-    return `${sign}$ ${(abs / 1_000_000).toLocaleString("es-AR", { maximumFractionDigits: 1 })} M`;
-  }
-  if (abs >= 1_000) {
-    return `${sign}$ ${(abs / 1_000).toLocaleString("es-AR", { maximumFractionDigits: 0 })} K`;
-  }
-  return `${sign}$ ${abs.toLocaleString("es-AR")}`;
+  const gap = isEnglish() ? "" : " ";
+  const [value, digits, unit] = abs >= 1_000_000 ? [abs / 1_000_000, 1, `${gap}M`] : abs >= 1_000 ? [abs / 1_000, 0, `${gap}K`] : [abs, 3, ""];
+  return `${amount < 0 ? "-" : ""}${sign()} ${value.toLocaleString(locale(), { maximumFractionDigits: digits })}${unit}`;
 }
 
-/** TNA decimal → `"32,5 %"`. */
+/** TNA decimal → `"32,5 %"`. En inglés: `"32.5%"`. */
 export function formatTna(tna: number): string {
-  return `${(tna * 100).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+  return `${(tna * 100).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${isEnglish() ? "" : " "}%`;
 }
 
-/** `"2026-12-18"` → `"18/12/2026"` (sin pasar por Date, para no correr la zona horaria). */
+/** Mediodía UTC: cae en el mismo día calendario en Buenos Aires. */
+const noon = (date: IsoDate) => {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12));
+};
+
+/** `"2026-12-18"` → `"18/12/2026"`. En inglés: `"Dec 18, 2026"`, para no confundir día y mes. */
 export function formatDate(date: IsoDate): string {
+  if (isEnglish()) return noon(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const [y, m, d] = date.split("-");
   return `${d}/${m}/${y}`;
 }
 
-/** `"2026-12-18"` → `"vie 18 dic"`. */
+/** `"2026-12-18"` → `"vie 18 dic"`. En inglés: `"Fri, Dec 18"`. */
 export function formatDateShort(date: IsoDate): string {
-  const [y, m, d] = date.split("-").map(Number);
-  // Mediodía UTC: cae en el mismo día calendario en Buenos Aires.
-  const dt = new Date(Date.UTC(y, m - 1, d, 12));
-  return dt
-    .toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
-    .replace(/\./g, "")
-    .replace(",", "");
+  const text = noon(date).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  return isEnglish() ? text : text.replace(/\./g, "").replace(",", "");
 }
