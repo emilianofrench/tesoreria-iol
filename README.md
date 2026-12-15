@@ -51,6 +51,7 @@ de caja** y tu **calendario de pagos**, definís tu **política de tesorería**,
 10. 🎚️ **Compara escenarios:** *"¿y si vendo 20 % menos?"*. Movés ventas, gastos y colchón, y ves el antes y el después sin tocar tu plan.
 11. 🌎 **Habla español e inglés:** la app, el chat, los montos y las fechas. Se cambia con el botón ES/EN o entrando por [`/en`](https://tesoreria-iol.vercel.app/en).
 12. 🔊 **Voz opcional:** arranca apagada.
+13. 🎩 **Dos avatares:** un botón cambia de personaje, y el navegador lo recuerda.
 
 ¿Cómo funciona por dentro? Está explicado en [Cómo está hecho](https://tesoreria-iol.vercel.app/como-esta-hecho).
 

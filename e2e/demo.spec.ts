@@ -67,6 +67,22 @@ test("la voz arranca apagada y se puede prender", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Voz prendida/ })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("el botón cambia de avatar y lo recuerda", async ({ page }) => {
+  const saved = () => page.evaluate(() => localStorage.getItem("tesoreria-avatar"));
+  await page.goto("/");
+  const canvas = page.locator("aside canvas");
+  await expect(canvas).toBeVisible();
+  await page.getByRole("button", { name: "Cambiar de avatar" }).click();
+  await expect.poll(saved).toBe("banquero");
+  await expect(canvas).toHaveCount(1);
+  await page.reload();
+  await expect(canvas).toBeVisible();
+  expect(await saved()).toBe("banquero");
+  await page.getByRole("button", { name: "Cambiar de avatar" }).click();
+  await expect.poll(saved).toBe("clasico");
+  await expect(canvas).toHaveCount(1);
+});
+
 test("en el celular nada se sale de la pantalla", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await loadDemo(page);
