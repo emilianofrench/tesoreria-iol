@@ -89,6 +89,8 @@ test("en el celular nada se sale de la pantalla", async ({ page }) => {
   for (const path of ["/", "/plan", "/operar", "/calculadora", "/como-esta-hecho"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+    // Letras algo más anchas, como en otros sistemas: tiene que entrar igual.
+    await page.addStyleTag({ content: "body { letter-spacing: 0.4px }" });
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
   }
 });
