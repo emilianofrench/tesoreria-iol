@@ -21,25 +21,6 @@ interface InstrumentInfo {
   note?: string;
 }
 
-const FIXED: InstrumentInfo[] = [
-  {
-    id: "efectivo",
-    name: "Efectivo",
-    what: "Plata disponible en la cuenta para los pagos de los próximos días.",
-    more: "No rinde nada, pero está siempre disponible.",
-    risk: ["low", "Sin riesgo"],
-    liquidity: "en el día",
-  },
-  {
-    id: "caucion",
-    name: "Caución",
-    what: "Le prestás plata a otro inversor por 1 a 30 días, con garantía y a tasa fija.",
-    more: "La garantiza el mercado (BYMA) con los títulos del que toma la plata. Sabés de entrada cuánto vas a cobrar y cuándo vuelve. IOL pide un mínimo de $100.000 por caución.",
-    risk: ["low", "Riesgo bajo"],
-    liquidity: "al vencimiento",
-  },
-];
-
 const OPTIONAL: InstrumentInfo[] = [
   {
     id: "fci_mm",
@@ -104,7 +85,6 @@ function Pill({ children, className }: { children: React.ReactNode; className?: 
 function InstrumentTile({
   info,
   on,
-  fixed,
   onToggle,
   disabled,
   disabledText,
@@ -112,7 +92,6 @@ function InstrumentTile({
 }: {
   info: InstrumentInfo;
   on: boolean;
-  fixed?: boolean;
   onToggle?: () => void;
   disabled?: boolean;
   disabledText?: string;
@@ -122,8 +101,8 @@ function InstrumentTile({
   return (
     <div className={cn("rounded-xl border p-2.5 transition", on ? "border-brand/50 bg-lavender/60" : "border-line bg-white", disabled && "opacity-50")}>
       <div className="flex items-start gap-2">
-        <label className={cn("flex flex-1 items-start gap-2", fixed || disabled ? "cursor-default" : "cursor-pointer")}>
-          <input type="checkbox" checked={on} disabled={fixed || disabled} onChange={onToggle} className="mt-0.5 accent-brand" />
+        <label className={cn("flex flex-1 items-start gap-2", disabled ? "cursor-default" : "cursor-pointer")}>
+          <input type="checkbox" checked={on} disabled={disabled} onChange={onToggle} className="mt-0.5 accent-brand" />
           <span className="flex-1">
             <span className="block text-sm font-semibold text-ink">{info.name}</span>
             <span className="block text-xs text-ink-muted">{info.what}</span>
