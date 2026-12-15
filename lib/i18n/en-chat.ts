@@ -198,7 +198,6 @@ export const enChat: Dictionary = {
   "Hablando…": "Talking…",
   Disponible: "Available",
   "Voz prendida": "Voice on",
-  "Cambiar de avatar": "Switch avatar",
   "Activar voz": "Turn on voice",
   "Ver el panel completo →": "Open the full dashboard →",
   "Calculadora de caja parada": "Idle cash calculator",

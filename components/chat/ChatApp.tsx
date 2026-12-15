@@ -48,7 +48,7 @@ import { StartCards } from "./StartCards";
 import { hush, setVoice, speak, useVoice } from "./voice";
 import { detectIntent, nextWeekday, todayBA, type Intent } from "./intents";
 import type { Gesture, GestureKind } from "./avatar-gestures";
-import { AvatarSwitch, TreasurerAvatar, type AvatarMood } from "./TreasurerAvatar";
+import { TreasurerAvatar, type AvatarMood } from "./TreasurerAvatar";
 import { langReady, tr, tx } from "@/lib/i18n";
 
 type Stage = "loading" | "onboarding" | "datos" | "plan" | "listo";
@@ -1046,23 +1046,20 @@ export function ChatApp() {
               <span className={cn("size-2 rounded-full", mood === "idle" ? "bg-emerald-400" : "animate-pulse bg-amber-300")} />
               {tr(mood === "thinking" ? "Calculando…" : mood === "talking" ? "Hablando…" : "Disponible")}
             </p>
-            <div className="mt-2 flex items-center gap-2 lg:justify-center">
-              {voice.supported && (
-                <button
-                  type="button"
-                  aria-pressed={voice.on}
-                  onClick={() => {
-                    setVoice(!voice.on);
-                    if (!voice.on && last?.role === "assistant") speak(tr(last.text));
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80 transition hover:text-white"
-                >
-                  <Icon name={voice.on ? "sound" : "mute"} className="size-3.5" />
-                  {tr(voice.on ? "Voz prendida" : "Activar voz")}
-                </button>
-              )}
-              <AvatarSwitch onSwitch={() => gesturing("wave")} />
-            </div>
+            {voice.supported && (
+              <button
+                type="button"
+                aria-pressed={voice.on}
+                onClick={() => {
+                  setVoice(!voice.on);
+                  if (!voice.on && last?.role === "assistant") speak(tr(last.text));
+                }}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80 transition hover:text-white"
+              >
+                <Icon name={voice.on ? "sound" : "mute"} className="size-3.5" />
+                {tr(voice.on ? "Voz prendida" : "Activar voz")}
+              </button>
+            )}
           </div>
         </div>
         <div className="hidden justify-between gap-3 px-5 pb-5 text-xs text-white/60 lg:flex">
