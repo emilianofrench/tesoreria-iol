@@ -277,6 +277,31 @@ export interface Plan {
   operations: ProposedOperation[];  // lo ejecutable hoy (va a /operar)
 }
 
+// ──────────────────────────── 5c. Escenarios (GET /api/plan/scenario) ────────────────────────────
+
+/** Supuestos del escenario: % de cambio en ingresos y egresos, y días de colchón. */
+export interface ScenarioChange {
+  sales: number;
+  spend: number;
+  cushionDays: number;
+}
+
+export interface ScenarioSide {
+  cushionDays: number;
+  coveredDays: number;
+  layers: Record<Layer, Ars>;
+  minBalance: { date: IsoDate; amount: Ars };
+  shortfall: { date: IsoDate; amount: Ars } | null; // primer día en rojo
+  yield3m: Ars;                                     // estimación base, no garantía
+  daily: { date: IsoDate; balance: Ars }[];
+}
+
+export interface ScenarioComparison {
+  change: ScenarioChange;
+  current: ScenarioSide;
+  scenario: ScenarioSide;
+}
+
 // ──────────────────────────── 5b. Comparación de planes (GET /api/plan/compare) ────────────────────────────
 
 export interface PlanOptionLine {

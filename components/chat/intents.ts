@@ -3,6 +3,8 @@
  * Solo decide QUÉ mostrar; los números los calcula siempre el back.
  */
 import type { IsoDate } from "@/lib/contracts";
+import type { ScenarioChange } from "@/lib/contracts";
+import { readScenario } from "./scenario-text";
 import { readPayment, wantsToAddPayment, type PaymentDraft } from "./payment-text";
 
 export type Intent =
@@ -20,6 +22,7 @@ export type Intent =
   | { kind: "demo" }
   | { kind: "tour" }
   | { kind: "pdf" }
+  | { kind: "scenario"; change: Partial<ScenarioChange> }
   | { kind: "ics" }
   | { kind: "payments"; draft?: PaymentDraft }
   | { kind: "reset" }
@@ -118,6 +121,8 @@ export function detectIntent(text: string, today: IsoDate): Intent {
   if (/(pag|cobr)\w*\b.{0,25}\btarde|cobranza atrasad|se atras|atras\w* (el|la|un|una|los) (pago|cobr|client)|no me paga|me deja\w* de pagar|demora\w* (el|la|un) (pago|cobr)/.test(t)) {
     return { kind: "late", delayDays: parseDelay(t) };
   }
+  const change = readScenario(text);
+  if (change) return { kind: "scenario", change };
   if (/imprevist|tengo que pagar|hay que pagar|\bpagar\b|\bpago\b|me alcanza|si .*pag/.test(t)) {
     return { kind: "guardian", amount: parseAmount(text), date: parseDate(text, today) };
   }

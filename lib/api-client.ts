@@ -13,6 +13,8 @@ import type {
   AuditEntry,
   BondsResponse,
   PlanComparison,
+  ScenarioChange,
+  ScenarioComparison,
   CalendarRow,
   CalendarRowInput,
   CalendarUploadResult,
@@ -175,6 +177,16 @@ export const api = {
     call<CalendarUploadResult>(
       () => request("PUT", "/api/upload/calendar", { rows }, o ?? {}),
       async () => ({ rows: rows.map((r, i) => ({ ...r, rowNumber: i + 1 })), errors: [], saved: true }),
+      o,
+    ),
+
+  /** "¿Y si vendo 20 % menos?": compara el plan con otros supuestos, sin guardar nada. */
+  getScenario: (change: ScenarioChange, o?: CallOptions) =>
+    call<ScenarioComparison>(
+      () => request("GET", `/api/plan/scenario?sales=${change.sales}&spend=${change.spend}&cushionDays=${change.cushionDays}`, undefined, o ?? {}),
+      async () => {
+        throw new ApiClientError("NOT_FOUND", "El comparador necesita el servidor.", 404);
+      },
       o,
     ),
 

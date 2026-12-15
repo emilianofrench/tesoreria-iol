@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type {
-  Analysis, CalendarRow, MarketSnapshot, MonthlyFlowRow, Onboarding, Plan, PlanProfile, TreasuryPolicy,
+  Analysis, CalendarRow, MarketSnapshot, MonthlyFlowRow, Onboarding, Plan, PlanProfile, ScenarioChange, TreasuryPolicy,
 } from "@/lib/contracts";
 import { pickSurplusFund, stockReturnsArs } from "@/lib/engine/funds";
 import { ars } from "@/lib/engine/format";
@@ -13,6 +13,7 @@ import { getHolidays, todayBA, yearsFor } from "@/lib/holidays";
 import { expandRecurrences } from "@/lib/engine/calendar";
 import { analyze } from "@/lib/engine/cashflow";
 import { buildPlan } from "@/lib/engine/plan";
+import { applyScenario } from "@/lib/engine/scenario";
 import { fail } from "./http";
 import { readJson } from "./store";
 
@@ -92,24 +93,27 @@ export async function iolT0(): Promise<number> {
   }
 }
 
-export async function computeAnalysis(): Promise<{ analysis: Analysis; onboarding: Onboarding; t0: number; holidays: Set<string> }> {
-  const onboarding = await requireOnboarding();
+/** Con `change`, calcula un escenario ("¿y si vendo 20 % menos?") en vez de la situación actual. */
+export async function computeAnalysis(change?: ScenarioChange): Promise<{ analysis: Analysis; onboarding: Onboarding; t0: number; holidays: Set<string> }> {
+  const saved = await requireOnboarding();
+  const onboarding = change ? { ...saved, policy: { ...saved.policy, cushionDays: change.cushionDays } } : saved;
   const calendar = await readJson<{ rows: CalendarRow[] }>("calendar");
   if (!calendar?.rows.length) fail("MISSING_DATA", "Cargá el calendario de pagos primero.");
   const flow = await readJson<{ rows: MonthlyFlowRow[] }>("flow");
   const asOf = todayBA();
   const holidays = await getHolidays(yearsFor(asOf, HORIZON_DAYS));
   const t0 = await iolT0();
-  const events = expandRecurrences(calendar!.rows, asOf, HORIZON_DAYS, holidays);
+  const expanded = expandRecurrences(calendar!.rows, asOf, HORIZON_DAYS, holidays);
+  const { events, flow: flowRows } = change ? applyScenario(expanded, flow?.rows ?? null, change) : { events: expanded, flow: flow?.rows ?? null };
   const analysis = analyze({
-    asOf, startingBalance: t0 + onboarding.company.declaredCash, events, flow: flow?.rows ?? null, holidays, horizonDays: HORIZON_DAYS,
+    asOf, startingBalance: t0 + onboarding.company.declaredCash, events, flow: flowRows, holidays, horizonDays: HORIZON_DAYS,
   });
   return { analysis, onboarding, t0, holidays };
 }
 
 /** Todo lo necesario para armar un plan con cualquiera de los dos perfiles (sin guardar nada). */
-export async function planContext() {
-  const { analysis, onboarding, t0, holidays } = await computeAnalysis();
+export async function planContext(change?: ScenarioChange) {
+  const { analysis, onboarding, t0, holidays } = await computeAnalysis(change);
   const policy = onboarding.policy;
   const market = await getMarket(policy.maxCaucionDays);
   const funds = await getFundStats(market).catch(() => []);
@@ -132,8 +136,8 @@ export async function planContext() {
   return { analysis, onboarding, holidays, funds, mm, surplus, canRendimiento, build, market };
 }
 
-export async function computePlan(): Promise<{ plan: Plan; analysis: Analysis; onboarding: Onboarding }> {
-  const ctx = await planContext();
+export async function computePlan(change?: ScenarioChange): Promise<{ plan: Plan; analysis: Analysis; onboarding: Onboarding }> {
+  const ctx = await planContext(change);
   const policy = ctx.onboarding.policy;
   const rend = policy.profile === "rendimiento" || policy.profile === "acciones";
   // En "Más rendimiento" el excedente va a acciones si las eligió y el plan dura un año o más.

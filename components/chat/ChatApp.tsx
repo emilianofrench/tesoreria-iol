@@ -30,6 +30,8 @@ import type {
   IolStatus,
   PlanComparison,
   PlanProfile,
+  ScenarioChange,
+  ScenarioComparison,
   GuardianResult,
   LateCollectionResult,
   Onboarding,
@@ -40,6 +42,9 @@ import type {
 import { formatArs, formatArsCompact, formatDate, formatDateShort } from "@/lib/format";
 import { AnalysisCard, CalendarCard, ChatCard, CompanyFormCard, GuardianCard, GuardianFormCard, LadderCard, LateFormCard, ProjectionChatCard, SummaryCard } from "./cards";
 import { CompareCard, PreferencesCard } from "./plan-cards";
+import { ScenarioCard } from "./ScenarioCard";
+import { StartCards } from "./StartCards";
+import { hush, setVoice, speak, useVoice } from "./voice";
 import { detectIntent, nextWeekday, todayBA, type Intent } from "./intents";
 import type { Gesture, GestureKind } from "./avatar-gestures";
 import { TreasurerAvatar, type AvatarMood } from "./TreasurerAvatar";
@@ -61,6 +66,8 @@ type CardSpec =
   | { kind: "guardian"; result: GuardianResult; plan: Plan | null }
   | { kind: "lateForm"; delayDays?: number }
   | { kind: "preferences" }
+  | { kind: "start" }
+  | { kind: "scenario"; comparison: ScenarioComparison }
   | { kind: "compare"; comparison: PlanComparison }
   | { kind: "suggestions"; items: string[] };
 
@@ -106,6 +113,7 @@ const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
   "Ver el recorrido": ["play", "ask"],
   "Detener el recorrido": ["x", "warn"],
   "Comparar planes": ["scale", "ask"],
+  "¿Y si vendo menos?": ["sliders", "ask"],
   "Escalera de cauciones": ["stairs", "ask"],
   "¿Cuánto voy a ganar?": ["coins", "ask"],
   "Letras vs. caución": ["exchange", "ask"],
@@ -155,6 +163,8 @@ export function ChatApp() {
   const [tourOn, setTourOn] = useState(false);
   const touring = useRef(false);
   const speaking = useRef<number | null>(null);
+  const voice = useVoice();
+  useEffect(() => hush, []); // al salir de la página, deja de hablar
   useEffect(() => {
     speaking.current = speakingId;
   }, [speakingId]);
@@ -176,9 +186,11 @@ export function ChatApp() {
     const id = nextId++;
     setMsgs((m) => [...m, { id, role: "assistant", text, card, tools }]);
     setSpeakingId(id);
+    speak(text);
   }, []);
 
   const userSays = useCallback((text: string) => {
+    hush();
     setMsgs((m) => [...m, { id: nextId++, role: "user", text }]);
   }, []);
 
@@ -241,7 +253,8 @@ export function ChatApp() {
       } else if (!ob) {
         setStage("onboarding");
         say(
-          `¡Hola! Soy **TesorerIA**, tu tesorero con IA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación. Para empezar, contame de tu empresa.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
+          `¡Hola! Soy **TesorerIA**, tu tesorero con IA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
+          { kind: "start" },
         );
       } else if (!cal || cal.rows.length === 0) {
         setStage("datos");
@@ -538,6 +551,28 @@ export function ChatApp() {
       );
     });
 
+  /** "¿Y si vendo 20 % menos?": compara con hoy. Los supuestos se mueven en la tarjeta; no cambia el plan. */
+  const scenario = (label = "¿Y si vendo menos?", asked: Partial<ScenarioChange> = {}) =>
+    work(async () => {
+      userSays(label);
+      if (!(await needPlan())) return;
+      const cushionDays = onboarding.current?.policy.cushionDays ?? 45;
+      const change = { sales: Object.keys(asked).length ? 0 : -20, spend: 0, cushionDays, ...asked };
+      const c = await api.getScenario(change, { silent: true });
+      trackEvent("escenario");
+      if (c.scenario.shortfall) gesturing("serious");
+      const what = [
+        change.sales && `con ventas ${Math.abs(change.sales)} % ${change.sales < 0 ? "más bajas" : "más altas"}`,
+        change.spend && `con gastos ${Math.abs(change.spend)} % ${change.spend < 0 ? "más bajos" : "más altos"}`,
+        change.cushionDays !== cushionDays && `con ${change.cushionDays} días de colchón`,
+      ].filter(Boolean).join(", ");
+      const lead = what ? `Recalculé todo ${what}. ` : "";
+      say(
+        `${lead}${c.scenario.shortfall ? `**Te faltaría plata desde el ${formatDate(c.scenario.shortfall.date)}.**` : `**Aguantás los 90 días**, con ${c.scenario.coveredDays} días de gastos cubiertos (hoy son ${c.current.coveredDays}).`} Mové los controles para probar otra cosa: tu plan no cambia.`,
+        { kind: "scenario", comparison: c },
+      );
+    });
+
   const choosePlan = (profile: PlanProfile, label: string) =>
     work(async () => {
       userSays(`Usar el plan ${label}`);
@@ -708,6 +743,8 @@ export function ChatApp() {
         return fullDemo(text);
       case "reset":
         return startOver(text);
+      case "scenario":
+        return scenario(text, intent.change);
       case "help":
         userSays(text);
         return say(
@@ -729,7 +766,7 @@ export function ChatApp() {
 
   const suggestionsFor = (s: Stage = stage): string[] =>
     s === "listo"
-      ? ["¿Cómo estoy?", "¿Y si el lunes tengo que pagar $5 M?", "¿Y si el cliente me paga 15 días tarde?", "¿Cuánto voy a ganar?", "Mostrame la escalera de cauciones", "Explicame el plan"]
+      ? ["¿Cómo estoy?", "¿Y si el lunes tengo que pagar $5 M?", "¿Y si el cliente me paga 15 días tarde?", "¿Y si vendo 20 % menos?", "¿Cuánto voy a ganar?", "Mostrame la escalera de cauciones", "Explicame el plan"]
       : ["Ver la demo completa", "Configurar mi empresa"];
 
   const ask = (text: string) => {
@@ -740,7 +777,7 @@ export function ChatApp() {
     const today = todayBA();
     const intent = detectIntent(t, today);
     // Un imprevisto con monto se resuelve con el guardián (crea el rescate ejecutable), con o sin LLM.
-    if ((intent.kind === "guardian" && intent.amount) || ["late", "payments", "ics"].includes(intent.kind) || !llmAvailable.current || stage !== "listo") {
+    if ((intent.kind === "guardian" && intent.amount) || ["late", "payments", "ics", "scenario"].includes(intent.kind) || !llmAvailable.current || stage !== "listo") {
       void runIntent(t, intent);
       return;
     }
@@ -797,6 +834,7 @@ export function ChatApp() {
     "Tengo un pago imprevisto": () => guardianAsk(),
     "¿Y si me pagan tarde?": () => lateAsk(),
     "Comparar planes": () => compare("Comparar planes"),
+    "¿Y si vendo menos?": () => scenario(),
     "Escalera de cauciones": () => ladder(),
     "¿Cuánto voy a ganar?": () => projection(),
     "Letras vs. caución": () => bonds(),
@@ -826,8 +864,8 @@ export function ChatApp() {
       ? [
           { label: "Ver la demo completa", primary: true },
           { label: "Ver el recorrido" },
-          { label: "Usar la empresa de ejemplo" },
-          { label: "Configurar mi empresa" },
+          { label: "Usar la empresa de ejemplo", more: true },
+          { label: "Configurar mi empresa", more: true },
           { label: "¿Cuánto pierde mi caja parada?", more: true },
           { label: "¿Qué hacés vos?", more: true },
         ]
@@ -855,7 +893,8 @@ export function ChatApp() {
                 { label: "¿Cómo estoy?" },
                 { label: "Tengo un pago imprevisto" },
                 { label: "¿Y si me pagan tarde?" },
-                { label: "Comparar planes" },
+                { label: "¿Y si vendo menos?" },
+                { label: "Comparar planes", more: true },
                 { label: "Escalera de cauciones", more: true },
                 { label: "¿Cuánto voy a ganar?", more: true },
                 { label: "Letras vs. caución", more: true },
@@ -891,6 +930,10 @@ export function ChatApp() {
     switch (card.kind) {
       case "preferences":
         return <PreferencesCard onDone={() => compare()} />;
+      case "start":
+        return <StartCards busy={busy} onDemo={() => void fullDemo("Ver la demo")} onOwnData={() => configure("Probar con mis datos")} />;
+      case "scenario":
+        return <ScenarioCard initial={card.comparison} />;
       case "compare":
         return <CompareCard c={card.comparison} onChoose={(p) => choosePlan(p, card.comparison.options.find((o) => o.profile === p)?.label ?? p)} />;
       case "companyForm":
@@ -990,6 +1033,20 @@ export function ChatApp() {
               <span className={cn("size-2 rounded-full", mood === "idle" ? "bg-emerald-400" : "animate-pulse bg-amber-300")} />
               {mood === "thinking" ? "Calculando…" : mood === "talking" ? "Hablando…" : "Disponible"}
             </p>
+            {voice.supported && (
+              <button
+                type="button"
+                aria-pressed={voice.on}
+                onClick={() => {
+                  setVoice(!voice.on);
+                  if (!voice.on && last?.role === "assistant") speak(last.text);
+                }}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80 transition hover:text-white"
+              >
+                <Icon name={voice.on ? "sound" : "mute"} className="size-3.5" />
+                {voice.on ? "Voz prendida" : "Activar voz"}
+              </button>
+            )}
           </div>
         </div>
         <div className="hidden justify-between gap-3 px-5 pb-5 text-xs text-white/60 lg:flex">
