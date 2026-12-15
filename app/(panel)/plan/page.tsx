@@ -147,7 +147,7 @@ function ExplanationCard({ planId }: { planId: string }) {
         subtitle={tr("Redactado por IA a partir del plan. No cambia ningún número.")}
         action={res && <Badge tone="brand">{tr(res.model)}</Badge>}
       />
-      {error ? <Alert tone="warning">{tr(error)}</Alert> : res ? <Markdown text={res.explanation} /> : <SkeletonText lines={6} />}
+      {error ? <Alert tone="warning">{tr(error)}</Alert> : res ? <Markdown text={tr(res.explanation)} /> : <SkeletonText lines={6} />}
       <Disclaimer className="mt-4" />
     </Card>
   );

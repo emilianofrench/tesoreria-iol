@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { tr } from "@/lib/i18n";
 import { gestureStrength, type Gesture, type GestureKind } from "./avatar-gestures";
 
 export type AvatarMood = "idle" | "thinking" | "talking";
@@ -373,5 +374,5 @@ export function TreasurerAvatar({ mood, gesture = null, className }: { mood: Ava
     };
   }, []);
 
-  return <div ref={host} className={className} aria-label="TesorerIA, tu tesorero con IA" role="img" />;
+  return <div ref={host} className={className} aria-label={tr("TesorerIA, tu tesorero con IA")} role="img" />;
 }

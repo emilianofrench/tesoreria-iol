@@ -26,6 +26,12 @@ describe("inglés", () => {
       "Cushion of 45 days of expenses (AR$ 34,000,000) in cash. A part of AR$ 150,000 runs today because of the limit per order (AR$ 150,000).",
     );
   });
+  it("traduce listas de conceptos y nombres con su monto", () => {
+    expect(translate("Caución a 2 días que vence el 17/12, antes de Aguinaldo, Impuestos (IVA + IIBB) (18/12). Hoy no es día hábil: las operaciones se liquidan el 17/12.")).toBe(
+      "2-day repo maturing on Dec 17, before Year-end bonus, Taxes (VAT + gross income) (Dec 18). Today is not a business day: orders settle on Dec 17.",
+    );
+    expect(translate("Sueldos ($ 11.000.000)")).toBe("Payroll (AR$ 11,000,000)");
+  });
   it("arma plantillas y traduce también sus datos", () => {
     expect(render("Usar el plan {0}", ["Prudente"])).toBe("Use the Cautious plan");
   });

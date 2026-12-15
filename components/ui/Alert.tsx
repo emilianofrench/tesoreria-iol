@@ -29,13 +29,13 @@ export function Alert({ tone = "info", title, children, action, className }: Ale
         aria-hidden
         className="flex size-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-bold"
       >
-        {tr(icons[tone])}
+        {icons[tone]}
       </span>
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{tr(title)}</p>}
         {children && <div className={cn(Boolean(title) && "mt-0.5", "opacity-90")}>{tr(children)}</div>}
       </div>
-      {action && <div className="shrink-0 self-center">{tr(action)}</div>}
+      {action && <div className="shrink-0 self-center">{action}</div>}
     </div>
   );
 }

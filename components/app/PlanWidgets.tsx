@@ -1,6 +1,6 @@
 import { Badge, Card, CardHeader, MoneyText, RateText } from "@/components/ui";
 import type { Instrument, Layer, Plan, Suggestion } from "@/lib/contracts";
-import { formatArs, formatArsCompact, formatDate } from "@/lib/format";
+import { formatArs, formatArsCompact, formatDate, formatPct } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 
 export const LAYERS: { id: Layer; label: string; hint: string; color: string }[] = [
@@ -32,7 +32,7 @@ export function LayersBar({ plan }: { plan: Plan }) {
               style={{ width: `${share * 100}%`, minWidth: share > 0 ? 6 : 0 }}
               title={tr(`${l.label}: ${formatArs(plan.layers[l.id])}`)}
             >
-              {share > 0.08 && tr(`${Math.round(share * 100)} %`)}
+              {share > 0.08 && formatPct(Math.round(share * 100))}
             </div>
           );
         })}

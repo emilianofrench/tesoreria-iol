@@ -33,7 +33,7 @@ export function createTranslator(dict: Dictionary) {
     .map(([k, en]) => {
       // Con poco texto fijo ("{0} días") el dato tiene que ser una sola palabra; si no, engancharía cualquier frase.
       const loose = k.replace(/\{\d\}/g, "").length >= 14;
-      return { re: new RegExp(`^${escape(k).replace(/\\\{\d\\\}/g, loose ? "([\\s\\S]*?)" : "((?:AR)?\\$?\\s?[\\d.,]+(?:\\s?[MK%])?)")}$`), en };
+      return { re: new RegExp(`^${escape(k).replace(/\\\{\d\\\}/g, loose ? "([\\s\\S]*)" : "((?:AR)?\\$?\\s?[\\d.,]+(?:\\s?[MK%])?)")}$`), en };
     });
 
   const lookup = (core: string): string | null => {
@@ -41,7 +41,8 @@ export function createTranslator(dict: Dictionary) {
     if (exact !== undefined) return exact;
     for (const p of patterns) {
       const m = p.re.exec(core);
-      if (m) return fill(p.en, m.slice(1).map((a) => localize(translate(a))));
+      // Si un dato se tragó el final de una oración, son varias pegadas: las separa `translate`.
+      if (m && !m.slice(1).some((a) => /[.!?]\s+\p{Lu}/u.test(a))) return fill(p.en, m.slice(1).map((a) => localize(translate(a))));
     }
     return null;
   };
@@ -58,9 +59,14 @@ export function createTranslator(dict: Dictionary) {
     if (found !== null) out = wrap(found);
     else {
       // Varias líneas u oraciones pegadas (advertencias, explicaciones): se prueba de a una.
-      const parts = core.includes("\n") ? core.split(/(\n+)/) : core.split(/((?<=[.!?:])\s+(?=[\p{Lu}¡¿*]))/u);
+      const parts = core.includes("\n") ? core.split(/(\n+)/) : core.split(/((?<=[.!?:]\*{0,2})\s+(?=[\p{Lu}¡¿*]))/u);
       const quoted = /^(?:> |- )/.exec(core);
-      if (parts.length > 1) out = wrap(parts.map(translate).join(""));
+      const list = core.split(/(, | · )/);
+      // "Sueldos ($ 5.000)" o "Sueldos: $ 5.000": el nombre es conocido y el resto son datos.
+      const named = /^(.+?)( \((?:AR)?\$?[^()]*\)|: (?:AR)?\$.*)$/.exec(core);
+      if (list.length > 1 && list.every((p, i) => i % 2 === 1 || dict[p] !== undefined)) out = wrap(list.map((p) => dict[p] ?? p).join(""));
+      else if (named && dict[named[1]] !== undefined) out = wrap(dict[named[1]] + localize(named[2]));
+      else if (parts.length > 1) out = wrap(parts.map(translate).join(""));
       else if (quoted) out = wrap(quoted[0] + translate(core.slice(quoted[0].length)));
       else out = text;
     }

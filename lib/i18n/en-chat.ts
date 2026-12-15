@@ -165,6 +165,7 @@ export const enChat: Dictionary = {
   "IOL rechazó {0}. Revisá el detalle en la tarjeta.": "IOL rejected {0}. Check the details on the card.",
   "Contame el pago y me fijo si alcanza, día por día:": "Tell me about the payment and I'll check, day by day, whether there's enough:",
   "{0} {1}{2}": "{0} {1}{2}",
+  "**No llega a tiempo.**": "**It won't arrive in time.**",
   "**Te alcanza.**": "**You have enough.**",
   "**No te alcanza: faltan {0}.**": "**Not enough: you're {0} short.**",
   "La plata llega el {0}, a tiempo para el pago del {1}.": "The money arrives on {0}, in time for the payment on {1}.",

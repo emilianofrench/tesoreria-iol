@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Badge, Button, Modal } from "@/components/ui";
 import type { CanonicalColumn, ColumnMappingProposal } from "@/lib/contracts";
+import { formatPct } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 
 const CANONICAL: { id: CanonicalColumn; label: string }[] = [
@@ -92,7 +93,7 @@ export function MappingModal({ proposal, onCancel, onConfirm }: Props) {
                 </td>
                 <td className="py-2">
                   <Badge tone={c.tone} dot>
-                    {tr(c.label)} · {Math.round((proposal.confidence[col] ?? 0) * 100)} %
+                    {tr(c.label)} · {formatPct(Math.round((proposal.confidence[col] ?? 0) * 100))}
                   </Badge>
                 </td>
               </tr>

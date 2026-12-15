@@ -15,7 +15,7 @@
 
 *Hecho en el **HackaIOL** (ITBA × IOL Inversiones) por el equipo **Bearish & Chill** 🐻☕: **2.º puesto** 🥈*
 
-### 👉 [Probá la demo en vivo](https://tesoreria-iol.vercel.app)
+### 👉 [Probá la demo en vivo](https://tesoreria-iol.vercel.app) · [English version](https://tesoreria-iol.vercel.app/en)
 
 <sub>Tocá **Ver el recorrido** y mirá el guion completo en piloto automático, o **Ver la demo completa** para probarlo vos.</sub>
 
@@ -48,6 +48,11 @@ de caja** y tu **calendario de pagos**, definís tu **política de tesorería**,
 7. ✍️ **Carga pagos sin Excel:** en una tabla o escribiéndole al chat (*"agregá alquiler, 2 millones, todos los 5"*). Lo lee el código, sin LLM, y no guarda nada hasta que lo revisás.
 8. 📅 **Lleva los vencimientos a tu calendario** (Google Calendar, Outlook o el teléfono) en un archivo `.ics`.
 9. 🧮 **["¿Cuánto pierde tu caja parada?"](https://tesoreria-iol.vercel.app/calculadora):** calculadora pública con tasas reales. No guarda los montos y pasa el saldo al tesorero para armar el plan.
+10. 🎚️ **Compara escenarios:** *"¿y si vendo 20 % menos?"*. Movés ventas, gastos y colchón, y ves el antes y el después sin tocar tu plan.
+11. 🌎 **Habla español e inglés:** la app, el chat, los montos y las fechas. Se cambia con el botón ES/EN o entrando por [`/en`](https://tesoreria-iol.vercel.app/en).
+12. 🔊 **Voz opcional:** arranca apagada.
+
+¿Cómo funciona por dentro? Está explicado en [Cómo está hecho](https://tesoreria-iol.vercel.app/como-esta-hecho).
 
 Todo con un **tesorero animado** que saluda al entrar, te habla, festeja cuando se ejecuta una operación y se pone
 serio cuando hay un imprevisto. Si tenés activado "reducir movimiento", cambia la pose sin animarse.
@@ -125,13 +130,15 @@ En la demo pública todo eso lo hace solo el botón **Ver el recorrido** (se fre
 | Chat con el tesorero y avatar 3D (three.js) | `components/chat/` |
 | Informe para PDF | `app/informe/` |
 | Calculadora de caja parada | `app/calculadora/`, `components/calculator/`, `lib/engine/idle-cash.ts` |
+| Inglés: diccionario y traducción | `lib/i18n/` |
+| Pruebas en el navegador | `e2e/` |
 | Contratos front ↔ back | `docs/contracts/` |
 
 ### Stack
 
 **Next.js 16** (App Router) · **React 19** · **TypeScript** estricto · **Tailwind 4** ·
 **Recharts** · **three.js** · **@modelcontextprotocol/sdk** · **@anthropic-ai/sdk** ·
-**Supabase** · **Vercel** (Analytics y Cron) · **SheetJS** · **Zod** · **Vitest** · **GitHub Actions**
+**Supabase** · **Vercel** (Analytics y Cron) · **SheetJS** · **Zod** · **Vitest** · **Playwright** · **GitHub Actions**
 
 ---
 
@@ -210,6 +217,7 @@ Cada visitante recibe su propia sesión (cookie `tsid`); el cron borra las que l
 
 ```bash
 npm test               # vitest: motor, guardián, adaptador IOL, contadores y cliente de la API
+npm run build && npm run test:e2e   # Playwright (con Edge instalado: PW_CHANNEL=msedge)
 npm run typecheck      # next typegen && tsc --noEmit
 npm run lint           # eslint (lo corre también la CI en cada push y PR)
 npm run list-tools     # descubre las herramientas del MCP de IOL → docs/iol-tools.md

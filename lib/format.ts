@@ -28,6 +28,11 @@ export function formatTna(tna: number): string {
   return `${(tna * 100).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${isEnglish() ? "" : " "}%`;
 }
 
+/** Porcentaje entero: `28 %`. En inglés: `28%`. */
+export function formatPct(n: number): string {
+  return `${n}${isEnglish() ? "" : " "}%`;
+}
+
 /** Mediodía UTC: cae en el mismo día calendario en Buenos Aires. */
 const noon = (date: IsoDate) => {
   const [y, m, d] = date.split("-").map(Number);

@@ -120,7 +120,7 @@ export default function GuardianPage() {
                     {tr(result.covered ? "✓" : "!")}
                   </span>
                   <div>
-                    <p className="text-xl font-semibold">{tr(result.covered ? "Cubierto" : tx`Faltan ${formatArs(result.shortfall)}`)}</p>
+                    <p className="text-xl font-semibold">{tr(result.covered ? "Cubierto" : result.shortfall <= 0 ? "No llega a tiempo" : tx`Faltan ${formatArs(result.shortfall)}`)}</p>
                     <p className="text-sm text-ink-muted">{tr(result.message)}</p>
                   </div>
                 </div>

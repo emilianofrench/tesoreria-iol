@@ -41,7 +41,7 @@ export function CardHeader({ title, subtitle, action, className }: CardHeaderPro
         <h2 className="text-base font-semibold leading-6">{tr(title)}</h2>
         {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{tr(subtitle)}</p>}
       </div>
-      {action && <div className="shrink-0">{tr(action)}</div>}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }

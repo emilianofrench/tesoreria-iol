@@ -6,7 +6,7 @@ import { INSTRUMENT_LABEL, LAYERS } from "@/components/app/PlanWidgets";
 import { api } from "@/lib/api-client";
 import type { IolStatus, Onboarding, Plan } from "@/lib/contracts";
 import { trackEvent } from "@/lib/events";
-import { formatArs, formatDate, formatDateShort, formatTna } from "@/lib/format";
+import { formatArs, formatDate, formatDateShort, formatTna, formatPct } from "@/lib/format";
 import { tr, tx } from "@/lib/i18n";
 
 interface Data {
@@ -112,7 +112,7 @@ export default function InformePage() {
                   <td className="py-1.5 font-medium">{tr(l.label)}</td>
                   <td className="py-1.5 text-ink-muted">{tr(l.hint)}</td>
                   <td className="n py-1.5 pl-3 text-right tabular-nums">{formatArs(plan.layers[l.id])}</td>
-                  <td className="n w-14 py-1.5 pl-3 text-right tabular-nums text-ink-muted">{total ? Math.round((plan.layers[l.id] / total) * 100) : 0} %</td>
+                  <td className="n w-14 py-1.5 pl-3 text-right tabular-nums text-ink-muted">{formatPct(total ? Math.round((plan.layers[l.id] / total) * 100) : 0)}</td>
                 </tr>
               ))}
             </tbody>

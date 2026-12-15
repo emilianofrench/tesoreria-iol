@@ -8,11 +8,11 @@ import { errorMessage } from "@/lib/api-errors";
 import { cn } from "@/lib/cn";
 import type { ScenarioChange, ScenarioComparison } from "@/lib/contracts";
 import { SCENARIO_LIMITS } from "@/lib/engine/scenario";
-import { formatArs, formatArsCompact, formatDate, formatDateShort } from "@/lib/format";
+import { formatArs, formatArsCompact, formatDate, formatDateShort, formatPct } from "@/lib/format";
 import { ChatCard } from "./cards";
 import { tr, tx } from "@/lib/i18n";
 
-const signed = (n: number) => `${n > 0 ? "+" : ""}${n} %`;
+const signed = (n: number) => `${n > 0 ? "+" : ""}${formatPct(n)}`;
 const NOW = "#8a8f9a";
 const THEN = "#6d5be0";
 

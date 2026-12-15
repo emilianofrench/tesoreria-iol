@@ -449,7 +449,7 @@ export function GuardianCard({ result, plan, onPrepare }: { result: GuardianResu
           {tr(result.covered ? "✓" : "!")}
         </span>
         <div>
-          <p className="font-semibold">{tr(result.covered ? "Cubierto" : tx`Faltan ${formatArs(result.shortfall)}`)}</p>
+          <p className="font-semibold">{tr(result.covered ? "Cubierto" : result.shortfall <= 0 ? "No llega a tiempo" : tx`Faltan ${formatArs(result.shortfall)}`)}</p>
           <p className="text-xs text-ink-muted">
             {tr("Nuevo saldo mínimo")} {formatArs(result.newMinBalance.amount)} {tr("el")} {formatDate(result.newMinBalance.date)}
           </p>

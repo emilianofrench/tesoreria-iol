@@ -655,7 +655,7 @@ export function ChatApp() {
     if (!r.covered) gesturing("serious");
     const rescue = r.actions.find((a) => a.operationId);
     say(
-      tx`${r.covered ? "**Te alcanza.**" : tx`**No te alcanza: faltan ${formatArs(r.shortfall)}.**`} ${r.message}${rescue ? tx` La plata llega el ${formatDate(rescue.availableOn)}, a tiempo para el pago del ${formatDate(req.date)}.` : ""}`,
+      tx`${r.covered ? "**Te alcanza.**" : r.shortfall <= 0 ? "**No llega a tiempo.**" : tx`**No te alcanza: faltan ${formatArs(r.shortfall)}.**`} ${r.message}${rescue ? tx` La plata llega el ${formatDate(rescue.availableOn)}, a tiempo para el pago del ${formatDate(req.date)}.` : ""}`,
       { kind: "guardian", result: r, plan: plan.current },
     );
   };
@@ -669,7 +669,7 @@ export function ChatApp() {
   const lateResult = (r: LateCollectionResult) => {
     trackEvent("imprevisto");
     if (!r.covered) gesturing("serious");
-    say(`${r.covered ? "**Aguantás.**" : tx`**No aguantás: faltan ${formatArs(r.shortfall)}.**`} ${r.message}`, { kind: "guardian", result: r, plan: plan.current });
+    say(`${r.covered ? "**Aguantás.**" : r.shortfall <= 0 ? "**No llega a tiempo.**" : tx`**No aguantás: faltan ${formatArs(r.shortfall)}.**`} ${r.message}`, { kind: "guardian", result: r, plan: plan.current });
   };
 
   const lateRun = (label: string, delayDays: number) =>
@@ -1271,7 +1271,7 @@ function AssistantBubble({
           <Markdown text={finished ? text : closeMarkdown(text.slice(0, shown))} />
         </div>
       )}
-      {card && finished && <div className="w-full">{tr(card)}</div>}
+      {card && finished && <div className="w-full">{card}</div>}
     </div>
   );
 }
