@@ -42,7 +42,7 @@ import { AnalysisCard, CalendarCard, ChatCard, CompanyFormCard, GuardianCard, Gu
 import { CompareCard, PreferencesCard } from "./plan-cards";
 import { detectIntent, nextWeekday, todayBA, type Intent } from "./intents";
 import type { Gesture, GestureKind } from "./avatar-gestures";
-import { TreasurerAvatar, type AvatarMood } from "./TreasurerAvatar";
+import { AvatarPicker, TreasurerAvatar, type AvatarMood } from "./TreasurerAvatar";
 
 type Stage = "loading" | "onboarding" | "datos" | "plan" | "listo";
 
@@ -990,6 +990,7 @@ export function ChatApp() {
               <span className={cn("size-2 rounded-full", mood === "idle" ? "bg-emerald-400" : "animate-pulse bg-amber-300")} />
               {mood === "thinking" ? "Calculando…" : mood === "talking" ? "Hablando…" : "Disponible"}
             </p>
+            <AvatarPicker className="mt-2 lg:mt-3" onPick={() => gesturing("wave")} />
           </div>
         </div>
         <div className="hidden justify-between gap-3 px-5 pb-5 text-xs text-white/60 lg:flex">
