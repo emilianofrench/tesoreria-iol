@@ -9,6 +9,7 @@ import type { IsoDate, ReferenceRates } from "@/lib/contracts";
 
 const BASE = "https://api.argentinadatos.com/v1/finanzas";
 const TTL_MS = 6 * 3_600_000;
+const TIMEOUT_MS = 8000; // la fuente a veces tarda más de 4 s
 const MIN_PATRIMONIO = 1e11; // fondos grandes: menos ruido día a día
 
 interface FciRow {
@@ -65,7 +66,7 @@ type G = typeof globalThis & { __refRates?: { at: number; value: ReferenceRates 
 const g = globalThis as G;
 
 async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(4000), headers: { accept: "application/json" } });
+  const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: "application/json" } });
   if (!res.ok) throw new Error(`ArgentinaDatos ${res.status}`);
   return (await res.json()) as T;
 }

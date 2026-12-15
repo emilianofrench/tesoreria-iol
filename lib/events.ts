@@ -9,6 +9,8 @@ export const EVENTS = {
   imprevisto: "Probó un imprevisto (pago o cobranza atrasada)",
   operacion_ejecutada: "Ejecutó una operación (simulada)",
   pdf: "Descargó el plan en PDF",
+  calculadora: "Usó la calculadora de caja parada",
+  calculadora_plan: "Pasó de la calculadora al plan",
   empezar_de_cero: "Tocó «Empezar de cero»",
 } as const;
 

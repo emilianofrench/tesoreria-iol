@@ -2,19 +2,26 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { gestureStrength, type Gesture, type GestureKind } from "./avatar-gestures";
 
 export type AvatarMood = "idle" | "thinking" | "talking";
 
 /**
  * Tesorero animado en 3D (three.js, geometría procedural, sin assets externos).
  * Respira, parpadea, sigue el mouse con la mirada y mueve la boca mientras `mood === "talking"`.
+ * Además hace gestos: saluda, festeja (brazos arriba y monedas) y se pone serio.
+ * Con "reducir movimiento" activado en el sistema, solo cambia la pose y la expresión.
  */
-export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; className?: string }) {
+export function TreasurerAvatar({ mood, gesture = null, className }: { mood: AvatarMood; gesture?: Gesture | null; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const moodRef = useRef<AvatarMood>(mood);
   useEffect(() => {
     moodRef.current = mood;
   }, [mood]);
+  const gestureRef = useRef<Gesture | null>(gesture);
+  useEffect(() => {
+    gestureRef.current = gesture;
+  }, [gesture]);
 
   useEffect(() => {
     const el = host.current;
@@ -200,6 +207,43 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
     teeth.position.set(0, -0.43, 0.92);
     head.add(teeth);
 
+    // ── Brazos: escondidos abajo hasta que saluda o festeja
+    const arms = [-1, 1].map((side) => {
+      const arm = new THREE.Group();
+      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.65, 8, 20), suit);
+      sleeve.position.y = 0.2;
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.14, 20), white);
+      cuff.position.y = 0.72;
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.19, 24, 24), skin);
+      palm.scale.set(1, 1.05, 0.55);
+      palm.position.y = 0.95;
+      arm.add(sleeve, cuff, palm);
+      for (let i = 0; i < 4; i++) {
+        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.16, 6, 10), skin);
+        const spread = (i - 1.5) * 0.17;
+        finger.position.set(Math.sin(spread) * 0.5, 1.2 - Math.abs(i - 1.5) * 0.025, 0);
+        finger.rotation.z = -spread;
+        arm.add(finger);
+      }
+      const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.12, 6, 10), skin);
+      thumb.position.set(-side * 0.2, 1.0, 0.02);
+      thumb.rotation.z = side * 0.9;
+      arm.add(thumb);
+      arm.visible = false;
+      root.add(arm);
+      return { arm, side };
+    });
+
+    // Monedas que caen cuando festeja
+    const confettiMat = mat(0xf2c94c, 0.3, 0.45);
+    const coinGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.025, 20);
+    const coins = Array.from({ length: 16 }, (_, i) => {
+      const mesh = new THREE.Mesh(coinGeo, confettiMat);
+      mesh.visible = false;
+      scene.add(mesh);
+      return { mesh, x: -1.45 + (2.9 * ((i * 7) % 16)) / 15, offset: ((i * 5) % 16) / 16, spin: 3 + (i % 4) };
+    });
+
     // ── Interacción: mirar el mouse
     const target = new THREE.Vector2(0, 0);
     const onMove = (e: PointerEvent) => {
@@ -227,29 +271,43 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
     let mouthOpen = 0;
     let raf = 0;
     const look = new THREE.Vector2();
+    const ahead = new THREE.Vector2(0, 0);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let playing: { kind: GestureKind; id: number; start: number } | null = null;
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const t = clock.getElapsedTime();
       const m = moodRef.current;
+      const still = reducedMotion.matches;
+      const wobble = (x: number) => (still ? 0 : Math.sin(x));
 
-      // respiración y balanceo
-      root.position.y = Math.sin(t * 1.6) * 0.04;
-      body.scale.y = 1 + Math.sin(t * 1.6) * 0.01;
+      // gesto en curso: cada uno vale de 0 a 1
+      const g = gestureRef.current;
+      if (g && g.id !== playing?.id) playing = { ...g, start: t };
+      const strength = (kind: GestureKind) => (playing?.kind === kind ? gestureStrength(kind, t - playing.start, still) : 0);
+      const wave = strength("wave");
+      const party = strength("celebrate");
+      const serious = strength("serious");
+
+      // respiración y balanceo (saltitos cuando festeja)
+      root.position.y = wobble(t * 1.6) * 0.04 + Math.abs(wobble(t * 7)) * 0.12 * party;
+      root.position.x = -wave * 0.16; // le hace lugar a la mano
+      body.scale.y = 1 + wobble(t * 1.6) * 0.01;
 
       // mirada: mouse en idle/talking, arriba al costado cuando piensa
-      const goal = m === "thinking" ? new THREE.Vector2(0.6, 0.7) : target;
-      look.lerp(goal, 0.08);
+      const goal = m === "thinking" ? new THREE.Vector2(0.6, 0.7) : still ? ahead : target;
+      look.lerp(goal, still ? 1 : 0.08);
       head.rotation.y = look.x * 0.35;
-      head.rotation.x = -look.y * 0.18 + (m === "talking" ? Math.sin(t * 7) * 0.025 : 0);
-      head.rotation.z = m === "thinking" ? Math.sin(t * 2) * 0.05 + 0.08 : Math.sin(t * 0.8) * 0.02;
+      head.rotation.x = -look.y * 0.18 + (m === "talking" ? wobble(t * 7) * 0.025 : 0) + serious * 0.09;
+      head.rotation.z = (m === "thinking" ? wobble(t * 2) * 0.05 + 0.08 : wobble(t * 0.8) * 0.02) + wave * 0.07 + wobble(t * 7) * 0.06 * party;
       for (const e of eyes) {
         e.pupil.position.x = look.x * 0.05;
         e.pupil.position.y = look.y * 0.05;
       }
 
-      // parpadeo
-      if (t > nextBlink && blinkT < 0) blinkT = t;
+      // parpadeo (serio: ojos un poco entrecerrados)
+      if (!still && t > nextBlink && blinkT < 0) blinkT = t;
       let lid = 1;
       if (blinkT >= 0) {
         const p = (t - blinkT) / 0.16;
@@ -259,21 +317,44 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
           nextBlink = t + 2 + Math.random() * 3;
         }
       }
-      for (const e of eyes) e.group.scale.y = Math.max(0.08, lid);
+      for (const e of eyes) e.group.scale.y = Math.max(0.08, lid * (1 - serious * 0.22));
 
-      // cejas
-      const browLift = m === "thinking" ? 0.08 : m === "talking" ? 0.03 + Math.max(0, Math.sin(t * 3.1)) * 0.04 : 0;
-      for (const b of brows) b.position.y = 0.46 + browLift;
+      // cejas: suben al pensar, saludar o festejar; bajan y se fruncen cuando está serio
+      const browLift =
+        Math.max(m === "thinking" ? 0.08 : m === "talking" ? 0.03 + Math.max(0, wobble(t * 3.1)) * 0.04 : 0, wave * 0.07, party * 0.08) * (1 - serious) -
+        serious * 0.06;
+      brows.forEach((b, i) => {
+        b.position.y = 0.46 + browLift;
+        b.rotation.z = Math.PI / 2 + (i === 0 ? -1 : 1) * (0.12 + serious * 0.3 - Math.max(wave, party) * 0.2);
+      });
 
-      // boca: "habla" con una mezcla de senos (sílabas)
+      // boca: "habla" con una mezcla de senos (sílabas); sonríe cuando saluda o festeja
       const talk =
-        m === "talking" ? Math.max(0, 0.55 * Math.sin(t * 13) + 0.35 * Math.sin(t * 7.3 + 1) + 0.25 * Math.sin(t * 21)) : 0;
-      mouthOpen += (talk - mouthOpen) * 0.35;
+        m !== "talking" ? 0 : still ? 0.2 : Math.max(0, 0.55 * Math.sin(t * 13) + 0.35 * Math.sin(t * 7.3 + 1) + 0.25 * Math.sin(t * 21));
+      const smile = Math.max(wave * 0.7, party);
+      mouthOpen += (Math.max(talk, smile * 0.45) - mouthOpen) * 0.35;
       mouth.scale.y = 0.12 + mouthOpen * 0.75;
-      mouth.scale.x = 1.1 - mouthOpen * 0.25;
+      mouth.scale.x = 1.1 - mouthOpen * 0.25 + smile * 0.4 - serious * 0.2;
       mouth.position.y = -0.47 - mouthOpen * 0.06;
       teeth.visible = mouthOpen > 0.15;
+      teeth.position.y = -0.43 - smile * 0.035;
       mustache.position.y = mouthOpen * 0.02;
+
+      // brazos: uno para saludar, los dos para festejar
+      for (const { arm, side } of arms) {
+        const up = Math.max(party, side > 0 ? wave : 0);
+        arm.visible = up > 0.01;
+        arm.position.set(side * 1.07, -2.9 + up * 1.65, 0.95);
+        arm.rotation.z = -side * 0.06 + wobble(t * 9) * 0.16 * (side > 0 ? wave : 0) + wobble(t * 8 + side) * 0.1 * party;
+      }
+      for (const c of coins) {
+        c.mesh.visible = party > 0.01 && !still;
+        if (!c.mesh.visible) continue;
+        const fall = (t * 0.55 + c.offset) % 1;
+        c.mesh.position.set(c.x + Math.sin(t * 2 + c.offset * 9) * 0.06, 2.1 - fall * 4, 1.1);
+        c.mesh.rotation.set(t * c.spin, 0, t * 2 + c.offset * 6);
+        c.mesh.scale.setScalar(party);
+      }
 
       renderer.render(scene, camera);
     };
@@ -286,7 +367,7 @@ export function TreasurerAvatar({ mood, className }: { mood: AvatarMood; classNa
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh) o.geometry.dispose();
       });
-      for (const mm of [skin, hair, shine, stache, white, dark, suit, violet, gold, mouthMat]) mm.dispose();
+      for (const mm of [skin, hair, shine, stache, white, dark, suit, violet, gold, mouthMat, confettiMat]) mm.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };

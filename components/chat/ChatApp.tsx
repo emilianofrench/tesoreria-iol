@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Brand } from "@/components/layout/Brand";
 import { CashCalendar } from "./CashCalendar";
 import { TesorerIALogo } from "@/components/layout/IolyLogo";
@@ -15,6 +16,7 @@ import { Icon, type IconName } from "@/components/layout/icons";
 import { Badge, Button, Spinner } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { trackEvent } from "@/lib/events";
+import { takeCashForChat } from "@/lib/handoff";
 import { ApiClientError, errorMessage } from "@/lib/api-errors";
 import { cn } from "@/lib/cn";
 import type {
@@ -37,12 +39,13 @@ import { formatArs, formatArsCompact, formatDate, formatDateShort } from "@/lib/
 import { AnalysisCard, CalendarCard, ChatCard, CompanyFormCard, GuardianCard, GuardianFormCard, LadderCard, LateFormCard, ProjectionChatCard, SummaryCard } from "./cards";
 import { CompareCard, PreferencesCard } from "./plan-cards";
 import { detectIntent, nextWeekday, todayBA, type Intent } from "./intents";
+import type { Gesture, GestureKind } from "./avatar-gestures";
 import { TreasurerAvatar, type AvatarMood } from "./TreasurerAvatar";
 
 type Stage = "loading" | "onboarding" | "datos" | "plan" | "listo";
 
 type CardSpec =
-  | { kind: "companyForm" }
+  | { kind: "companyForm"; cash?: number }
   | { kind: "calendar"; rows: CalendarRow[]; errors: RowError[] }
   | { kind: "mapping"; result: FlowUploadResult }
   | { kind: "analysis"; analysis: Analysis }
@@ -82,6 +85,7 @@ const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
   "Usar la empresa de ejemplo": ["sparkle", "act"],
   "Empezar de cero": ["refresh", "set"],
   "Configurar mi empresa": ["building", "set"],
+  "¿Cuánto pierde mi caja parada?": ["coins", "ask"],
   "¿Qué hacés vos?": ["help", "ask"],
   "Usar datos de ejemplo": ["sparkle", "act"],
   "Subir calendario": ["upload", "set"],
@@ -134,10 +138,13 @@ const FLOW_INPUT = "tesoreria-flow-input";
 const pickFile = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.click();
 
 export function ChatApp() {
+  const router = useRouter();
   const [stage, setStage] = useState<Stage>("loading");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [gesture, setGesture] = useState<Gesture | null>(null);
+  const gesturing = useCallback((kind: GestureKind) => setGesture((g) => ({ kind, id: (g?.id ?? 0) + 1 })), []);
   // Modo presentación: el recorrido automático corre mientras touring.current sea true.
   const [tourOn, setTourOn] = useState(false);
   const touring = useRef(false);
@@ -204,6 +211,8 @@ export function ChatApp() {
       onboarding.current = ob;
       plan.current = pl;
       setIol(st);
+      gesturing("wave");
+      const cash = takeCashForChat(); // viene de /calculadora
 
       // Vuelta del login de IOL (/api/iol/callback → /?iol=conectado o ?iol_error=...).
       const params = new URLSearchParams(window.location.search);
@@ -217,7 +226,13 @@ export function ChatApp() {
           );
         }
       }
-      if (!ob) {
+      if (!ob && cash) {
+        setStage("onboarding");
+        say(
+          `¡Hola! Soy **TesorerIA**, tu tesorero con IA. Vi en la calculadora que tu empresa tiene **${formatArs(cash)}** en la cuenta. Armemos un plan para que rindan **sin que te falte plata para ningún pago**.\n\nYa te cargué el saldo; completá el resto:`,
+          { kind: "companyForm", cash },
+        );
+      } else if (!ob) {
         setStage("onboarding");
         say(
           `¡Hola! Soy **TesorerIA**, tu tesorero con IA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación. Para empezar, contame de tu empresa.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
@@ -236,7 +251,7 @@ export function ChatApp() {
         );
       }
     })();
-  }, [say]);
+  }, [say, gesturing]);
 
   // ─────────── Acciones ───────────
 
@@ -527,6 +542,7 @@ export function ChatApp() {
     if (op.status === "awaiting_confirmation") say(`IOL validó ${what} y generó un link de un solo uso. Tocá **Confirmar en IOL** y después **Verificar estado**.`);
     else if (op.status === "executed") {
       trackEvent("operacion_ejecutada");
+      gesturing("celebrate");
       say(`¡Listo! IOL confirmó ${what}${op.amount ? ` por ${formatArs(op.amount)}` : ""}: **ejecutada**.`);
     }
     else if (op.status === "rejected") say(`IOL rechazó ${what}. Revisá el detalle en la tarjeta.`);
@@ -534,11 +550,13 @@ export function ChatApp() {
 
   const guardianAsk = (label = "Tengo un pago imprevisto", amount?: number, date?: string) => {
     userSays(label);
+    gesturing("serious");
     say("Contame el pago y me fijo si alcanza, día por día:", { kind: "guardianForm", amount, date: date ?? nextWeekday(todayBA()) });
   };
 
   const guardianResult = (r: GuardianResult, req: { amount: number; date: string }) => {
     trackEvent("imprevisto");
+    if (!r.covered) gesturing("serious");
     const rescue = r.actions.find((a) => a.operationId);
     say(
       `${r.covered ? "**Te alcanza.**" : `**No te alcanza: faltan ${formatArs(r.shortfall)}.**`} ${r.message}${rescue ? ` La plata llega el ${formatDate(rescue.availableOn)}, a tiempo para el pago del ${formatDate(req.date)}.` : ""}`,
@@ -548,11 +566,13 @@ export function ChatApp() {
 
   const lateAsk = (label = "¿Y si me pagan tarde?", delayDays?: number) => {
     userSays(label);
+    gesturing("serious");
     say("Elegí qué cobranza se atrasa y cuántos días. Me fijo día por día si la caja aguanta hasta que entre:", { kind: "lateForm", delayDays });
   };
 
   const lateResult = (r: LateCollectionResult) => {
     trackEvent("imprevisto");
+    if (!r.covered) gesturing("serious");
     say(`${r.covered ? "**Aguantás.**" : `**No aguantás: faltan ${formatArs(r.shortfall)}.**`} ${r.message}`, { kind: "guardian", result: r, plan: plan.current });
   };
 
@@ -560,6 +580,7 @@ export function ChatApp() {
     work(async () => {
       userSays(label);
       if (!(await needPlan())) return;
+      gesturing("serious");
       lateResult(await api.runLateCollection({ delayDays }, { silent: true }));
     });
 
@@ -567,6 +588,7 @@ export function ChatApp() {
     work(async () => {
       userSays(label);
       if (!(await needPlan())) return;
+      gesturing("serious");
       guardianResult(await api.runGuardian({ amount, date, concept: label }, { silent: true }), { amount, date });
     });
 
@@ -706,6 +728,7 @@ export function ChatApp() {
     "Usar la empresa de ejemplo": useExampleCompany,
     "Configurar mi empresa": () => configure("Configurar mi empresa"),
     "¿Qué hacés vos?": whatDoYouDo,
+    "¿Cuánto pierde mi caja parada?": () => router.push("/calculadora"),
     "Usar datos de ejemplo": useSampleData,
     "Subir calendario": () => pickFile(CALENDAR_INPUT),
     "Subir flujo de caja": () => pickFile(FLOW_INPUT),
@@ -749,6 +772,7 @@ export function ChatApp() {
           { label: "Ver el recorrido" },
           { label: "Usar la empresa de ejemplo" },
           { label: "Configurar mi empresa" },
+          { label: "¿Cuánto pierde mi caja parada?" },
           { label: "¿Qué hacés vos?", more: true },
         ]
       : stage === "datos"
@@ -812,6 +836,7 @@ export function ChatApp() {
       case "companyForm":
         return (
           <CompanyFormCard
+            initialCash={card.cash}
             onSaved={(c, p, w) => {
               const first = !onboarding.current;
               onboarding.current = { company: c, policy: p, completedAt: new Date().toISOString() };
@@ -888,7 +913,7 @@ export function ChatApp() {
         </div>
         <div className="flex flex-1 items-center justify-center lg:flex-col">
           <div className="pointer-events-none absolute -bottom-24 left-1/2 size-[420px] -translate-x-1/2 rounded-full bg-silver/10 blur-3xl" />
-          <TreasurerAvatar mood={mood} className="h-28 w-28 [mask-image:linear-gradient(to_bottom,black_88%,transparent)] sm:h-56 sm:w-56 lg:h-[440px] lg:w-full" />
+          <TreasurerAvatar mood={mood} gesture={gesture} className="h-28 w-28 [mask-image:linear-gradient(to_bottom,black_88%,transparent)] sm:h-56 sm:w-56 lg:h-[440px] lg:w-full" />
           <div className="pr-5 text-white lg:pr-0 lg:pb-6 lg:text-center">
             <span className="hidden sm:block">
               <TesorerIALogo className="text-2xl" />
@@ -901,9 +926,12 @@ export function ChatApp() {
             </p>
           </div>
         </div>
-        <div className="hidden px-5 pb-5 text-xs text-white/60 lg:block">
+        <div className="hidden justify-between gap-3 px-5 pb-5 text-xs text-white/60 lg:flex">
           <Link href="/plan" className="font-medium text-white/80 underline-offset-2 hover:underline">
             Ver el panel completo →
+          </Link>
+          <Link href="/calculadora" className="font-medium text-white/80 underline-offset-2 hover:underline">
+            Calculadora de caja parada
           </Link>
         </div>
       </aside>

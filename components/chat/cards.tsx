@@ -47,7 +47,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 // ─────────── Empresa y política ───────────
 
 
-export function CompanyFormCard({ onSaved }: { onSaved: (company: CompanyProfile, policy: TreasuryPolicy, warnings: string[]) => void }) {
+export function CompanyFormCard({ initialCash = 0, onSaved }: { initialCash?: number; onSaved: (company: CompanyProfile, policy: TreasuryPolicy, warnings: string[]) => void }) {
   const [company, setCompany] = useState<CompanyProfile | null>(null);
   const [policy, setPolicy] = useState<TreasuryPolicy | null>(null);
   const [market, setMarket] = useState<MarketSnapshot | null>(null);
@@ -58,11 +58,11 @@ export function CompanyFormCard({ onSaved }: { onSaved: (company: CompanyProfile
   useEffect(() => {
     void (async () => {
       const [existing, defaults] = await Promise.all([api.getOnboarding({ silent: true }).catch(() => null), api.getOnboardingDefaults()]);
-      setCompany(existing?.company ?? { name: "", sector: "", declaredCash: 0 });
+      setCompany(existing?.company ?? { name: "", sector: "", declaredCash: initialCash });
       setPolicy(existing?.policy ?? defaults);
     })();
     api.getMarket({ silent: true }).then(setMarket).catch(() => undefined);
-  }, []);
+  }, [initialCash]);
 
   if (!company || !policy) return <ChatCard><p className="text-sm text-ink-muted">Cargando…</p></ChatCard>;
 
