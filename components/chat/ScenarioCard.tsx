@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/api-errors";
 import { cn } from "@/lib/cn";
 import type { ScenarioChange, ScenarioComparison } from "@/lib/contracts";
 import { SCENARIO_LIMITS } from "@/lib/engine/scenario";
-import { formatArs, formatArsCompact, formatDate, formatDateShort, formatPct } from "@/lib/format";
+import { formatArs, formatArsCompact, formatDate, formatDateShort, formatPct , moneyAxisWidth } from "@/lib/format";
 import { ChatCard } from "./cards";
 import { tr, tx } from "@/lib/i18n";
 
@@ -119,7 +119,7 @@ export function ScenarioCard({ initial }: { initial: ScenarioComparison }) {
               <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="#e6e7ea" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(d: string) => formatDateShort(d)} tick={{ fontSize: 11, fill: "#6b6f7a" }} minTickGap={40} />
-                <YAxis tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "#6b6f7a" }} width={72} />
+                <YAxis tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "#6b6f7a" }} width={moneyAxisWidth()} />
                 <Tooltip
                   formatter={(v, name) => [formatArs(Number(v)), tr(name === "now" ? "Hoy" : "Escenario")]}
                   labelFormatter={(d) => formatDate(String(d))}

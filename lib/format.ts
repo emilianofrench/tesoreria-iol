@@ -23,6 +23,9 @@ export function formatArsCompact(amount: Ars): string {
   return `${amount < 0 ? "-" : ""}${sign()} ${value.toLocaleString(locale(), { maximumFractionDigits: digits })}${unit}`;
 }
 
+/** Ancho del eje de montos: "AR$ 120M" es más largo que "$ 120 M" y si no entra se parte en dos renglones. */
+export const moneyAxisWidth = () => (isEnglish() ? 86 : 72);
+
 /** TNA decimal → `"32,5 %"`. En inglés: `"32.5%"`. */
 export function formatTna(tna: number): string {
   return `${(tna * 100).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${isEnglish() ? "" : " "}%`;

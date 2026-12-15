@@ -32,7 +32,8 @@ export function createTranslator(dict: Dictionary) {
     .sort(([a], [b]) => b.replace(/\{\d\}/g, "").length - a.replace(/\{\d\}/g, "").length)
     .map(([k, en]) => {
       // Con poco texto fijo ("{0} días") el dato tiene que ser una sola palabra; si no, engancharía cualquier frase.
-      const loose = k.replace(/\{\d\}/g, "").length >= 14;
+      // "Pagar {0}: {1}" es corto pero no se confunde: empieza con el verbo y tiene los dos puntos.
+      const loose = k.replace(/\{\d\}/g, "").length >= 14 || /^\p{L}{4,} \{0\}: \{1\}$/u.test(k);
       return { re: new RegExp(`^${escape(k).replace(/\\\{\d\\\}/g, loose ? "([\\s\\S]*)" : "((?:AR)?\\$?\\s?[\\d.,]+(?:\\s?[MK%])?)")}$`), en };
     });
 

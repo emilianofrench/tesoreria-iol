@@ -30,6 +30,7 @@ describe("inglés", () => {
     expect(translate("Caución a 2 días que vence el 17/12, antes de Aguinaldo, Impuestos (IVA + IIBB) (18/12). Hoy no es día hábil: las operaciones se liquidan el 17/12.")).toBe(
       "2-day repo maturing on Dec 17, before Year-end bonus, Taxes (VAT + gross income) (Dec 18). Today is not a business day: orders settle on Dec 17.",
     );
+    expect(translate("Pagar Impuestos (IVA + IIBB): $ 2.500.000")).toBe("Pay Taxes (VAT + gross income): AR$ 2,500,000");
     expect(translate("Sueldos ($ 11.000.000)")).toBe("Payroll (AR$ 11,000,000)");
   });
   it("arma plantillas y traduce también sus datos", () => {

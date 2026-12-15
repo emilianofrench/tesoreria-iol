@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Analysis } from "@/lib/contracts";
-import { formatArs, formatArsCompact, formatDate, formatDateShort } from "@/lib/format";
+import { formatArs, formatArsCompact, formatDate, formatDateShort , moneyAxisWidth } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 
 export function BalanceChart({ a, height = 320 }: { a: Analysis; height?: number }) {
@@ -13,7 +13,7 @@ export function BalanceChart({ a, height = 320 }: { a: Analysis; height?: number
         <LineChart data={data} margin={{ top: 24, right: 16, left: 8, bottom: 0 }}>
           <CartesianGrid stroke="#e2dcea" vertical={false} />
           <XAxis dataKey="date" tickFormatter={(d: string) => formatDateShort(d)} tick={{ fontSize: 11, fill: "#6b6178" }} minTickGap={40} />
-          <YAxis tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "#6b6178" }} width={70} />
+          <YAxis tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "#6b6178" }} width={moneyAxisWidth()} />
           <Tooltip
             formatter={(v) => [formatArs(Number(v)), tr("Saldo")]}
             labelFormatter={(d) => formatDate(String(d))}
