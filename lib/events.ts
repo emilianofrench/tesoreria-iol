@@ -8,6 +8,8 @@ export const EVENTS = {
   plan_armado: "Llegó a un plan",
   imprevisto: "Probó un imprevisto (pago o cobranza atrasada)",
   operacion_ejecutada: "Ejecutó una operación (simulada)",
+  pagos_a_mano: "Cargó o editó pagos a mano",
+  calendario_ics: "Descargó los vencimientos para su calendario",
   pdf: "Descargó el plan en PDF",
   calculadora: "Usó la calculadora de caja parada",
   calculadora_plan: "Pasó de la calculadora al plan",

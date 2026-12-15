@@ -3,6 +3,7 @@
  * Solo decide QUÉ mostrar; los números los calcula siempre el back.
  */
 import type { IsoDate } from "@/lib/contracts";
+import { readPayment, wantsToAddPayment, type PaymentDraft } from "./payment-text";
 
 export type Intent =
   | { kind: "guardian"; amount?: number; date?: IsoDate }
@@ -19,12 +20,14 @@ export type Intent =
   | { kind: "demo" }
   | { kind: "tour" }
   | { kind: "pdf" }
+  | { kind: "ics" }
+  | { kind: "payments"; draft?: PaymentDraft }
   | { kind: "reset" }
   | { kind: "unknown" };
 
 const WEEKDAYS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
 
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 function iso(d: Date): IsoDate {
   return d.toISOString().slice(0, 10);
@@ -104,9 +107,14 @@ export function parseDelay(t: string): number | undefined {
 export function detectIntent(text: string, today: IsoDate): Intent {
   const t = norm(text);
   if (/empezar de cero|desde cero|reinici|borr(a|ar) todo|resetea/.test(t)) return { kind: "reset" };
+  if (/google calendar|outlook|\bics\b|\b(mi|la|una) agenda\b|recordatorio|\b(llev|export|descarg|pas|baj|agreg|sum|sincroniz)\w* .*\b(calendario|vencimientos)\b/.test(t)) return { kind: "ics" };
   if (/\bpdf\b|imprimi|exporta|descarga\w* (el|mi) plan/.test(t)) return { kind: "pdf" };
   if (/recorrido|presentaci|\btour\b|mostrame todo/.test(t)) return { kind: "tour" };
   if (/\bdemo\b|ejemplo/.test(t)) return { kind: "demo" };
+  if (!/imprevist/.test(t)) {
+    if (wantsToAddPayment(text)) return { kind: "payments", draft: readPayment(text, today) };
+    if (/\b(edit|modific|cambi|corrig|corregi|borr|elimin|sac|carg)\w* (los |las |mis |mi |un |una |el |la )?(pagos?|gastos?|cobranzas?|calendario)\b/.test(t)) return { kind: "payments" };
+  }
   if (/(pag|cobr)\w*\b.{0,25}\btarde|cobranza atrasad|se atras|atras\w* (el|la|un|una|los) (pago|cobr|client)|no me paga|me deja\w* de pagar|demora\w* (el|la|un) (pago|cobr)/.test(t)) {
     return { kind: "late", delayDays: parseDelay(t) };
   }

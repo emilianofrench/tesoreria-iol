@@ -12,6 +12,9 @@ import type { CalendarRow, CanonicalColumn, FlowUploadResult, MonthlyFlowRow, Ro
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { MappingModal } from "@/components/app/MappingModal";
+import { PaymentsEditor } from "@/components/app/PaymentsEditor";
+import { todayBA } from "@/components/chat/intents";
+import { trackEvent } from "@/lib/events";
 
 const RECURRENCE_LABEL: Record<CalendarRow["recurrencia"], string> = { unica: "única", mensual: "mensual", quincenal: "quincenal" };
 
@@ -20,6 +23,8 @@ export default function DatosPage() {
   const [calRows, setCalRows] = useState<CalendarRow[] | null>(null);
   const [calErrors, setCalErrors] = useState<RowError[]>([]);
   const [calSaved, setCalSaved] = useState(false);
+  /** Con el editor abierto guarda la fecha de hoy; null = cerrado. */
+  const [editing, setEditing] = useState<string | null>(null);
   const [flowRows, setFlowRows] = useState<MonthlyFlowRow[] | null>(null);
   const [flowErrors, setFlowErrors] = useState<RowError[]>([]);
   const [pendingMapping, setPendingMapping] = useState<FlowUploadResult | null>(null);
@@ -41,6 +46,7 @@ export default function DatosPage() {
     setBusy("cal");
     try {
       const res = await api.uploadCalendar(file);
+      setEditing(null);
       setCalRows(res.rows);
       setCalErrors(res.errors);
       setCalSaved(res.saved);
@@ -77,6 +83,7 @@ export default function DatosPage() {
     setBusy("sample");
     try {
       const cal = await api.loadSampleCalendar();
+      setEditing(null);
       setCalRows(cal.rows);
       setCalErrors(cal.errors);
       setCalSaved(cal.saved);
@@ -122,7 +129,7 @@ export default function DatosPage() {
       <FlowSteps current={1} />
       <PageHeader
         title="Datos de la empresa"
-        subtitle="Subí el calendario de pagos (obligatorio) y el flujo de caja mensual (opcional, mejora el gasto promedio)."
+        subtitle="Subí o cargá a mano el calendario de pagos (obligatorio) y el flujo de caja mensual (opcional, mejora el gasto promedio)."
         actions={
           <Button variant="secondary" loading={busy === "sample"} onClick={useSamples}>
             Usar datos de ejemplo
@@ -148,6 +155,11 @@ export default function DatosPage() {
               calendario.csv
             </a>
           </p>
+          {!calRows?.length && !editing && (
+            <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={() => setEditing(todayBA())}>
+              No tengo Excel: cargar los pagos a mano
+            </Button>
+          )}
         </Card>
 
         <Card>
@@ -184,10 +196,39 @@ export default function DatosPage() {
         </Alert>
       )}
 
-      {calRows && calRows.length > 0 && (
+      {editing && (
+        <Card>
+          <CardHeader title="Pagos y cobranzas" subtitle="Lo mensual y lo quincenal se repite solo a partir de su fecha." />
+          <PaymentsEditor
+            rows={calSaved ? (calRows ?? []) : []}
+            today={editing}
+            onCancel={() => setEditing(null)}
+            onSaved={(rows) => {
+              trackEvent("pagos_a_mano");
+              setCalRows(rows);
+              setCalErrors([]);
+              setCalSaved(true);
+              setEditing(null);
+              toast.success("Guardamos tus pagos. Recalculá el plan para aplicarlos.");
+            }}
+          />
+        </Card>
+      )}
+
+      {!editing && calRows && calRows.length > 0 && (
         <Card padding="none">
           <div className="px-5 pt-5">
-            <CardHeader title="Vista previa del calendario" subtitle={`${calRows.length} filas leídas`} />
+            <CardHeader
+              title="Vista previa del calendario"
+              subtitle={`${calRows.length} filas leídas`}
+              action={
+                calSaved && (
+                  <Button variant="secondary" size="sm" onClick={() => setEditing(todayBA())}>
+                    Editar
+                  </Button>
+                )
+              }
+            />
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

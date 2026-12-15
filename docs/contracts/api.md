@@ -51,6 +51,10 @@ Valores por defecto para precargar el formulario: `GET /api/onboarding/defaults`
 ### `POST /api/upload/calendar` (multipart, campo `file`: `.xlsx` o `.csv`)
 → `CalendarUploadResult`. Si `errors.length > 0`, `saved = false` y no se pisa lo anterior.
 
+### `PUT /api/upload/calendar` `{ rows: CalendarRowInput[] }`
+Carga a mano (chat y `/datos`): reemplaza el calendario completo, de 1 a 500 filas. Mismas validaciones
+y misma respuesta que el `POST`.
+
 ### `GET /api/upload/calendar` → `{ rows: CalendarRow[] } | null`
 
 ### `POST /api/upload/flow` (multipart, campo `file`)
@@ -87,6 +91,10 @@ máximo 3: el colchón en FCI, la primera caución de la escalera y el excedente
 `min(monto, tope)`.
 
 ### `GET /api/plan` → `Plan | null` (el último calculado)
+
+### `GET /api/plan/ics` → `text/calendar`
+Pagos y vencimientos de cauciones del último plan, para importar en Google Calendar u Outlook.
+422 `MISSING_DATA` si todavía no hay plan.
 
 ### `POST /api/plan/explain`
 Body: `{ planId }` → `ExplainResponse`. Claude recibe el JSON del plan y redacta la

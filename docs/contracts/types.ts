@@ -83,6 +83,9 @@ export interface CalendarRow {
   recurrencia: Recurrence;
 }
 
+/** Una fila cargada o editada a mano (PUT /api/upload/calendar): el servidor le pone el número. */
+export type CalendarRowInput = Omit<CalendarRow, "rowNumber">;
+
 /** Una ocurrencia concreta dentro del horizonte (recurrencias ya expandidas). */
 export interface CashEvent {
   id: string;                 // `${rowNumber}-${fecha}`

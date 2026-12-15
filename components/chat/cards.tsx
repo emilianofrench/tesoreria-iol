@@ -182,7 +182,7 @@ export function CompanyFormCard({ initialCash = 0, onSaved }: { initialCash?: nu
 
 export function CalendarCard({ rows, errors }: { rows: CalendarRow[]; errors: RowError[] }) {
   return (
-    <ChatCard title={`Calendario de pagos · ${rows.length} filas`}>
+    <ChatCard title={`Calendario de pagos · ${rows.length === 1 ? "1 fila" : `${rows.length} filas`}`}>
       {errors.length > 0 && (
         <ul className="mb-3 list-disc rounded-xl bg-red-50 py-2 pr-3 pl-7 text-sm text-red-900">
           {errors.map((e, i) => (

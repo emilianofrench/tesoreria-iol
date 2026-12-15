@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 /** Tarjeta que se ve al compartir la calculadora. */
-export const alt = "¿Cuánto pierde tu caja parada? Calculadora gratis de TesorerIA para PyMEs.";
+export const alt = "¿Cuánto pierde tu caja parada? Calculadora de TesorerIA para PyMEs.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -33,7 +33,7 @@ export default function CalculadoraImage() {
               fontWeight: 600,
             }}
           >
-            Calculadora gratis
+            Calculadora
           </div>
           <div style={{ display: "flex", color: "#a9aeb8", fontSize: 26 }}>con tasas reales</div>
         </div>

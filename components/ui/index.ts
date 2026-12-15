@@ -1,4 +1,5 @@
 export { Alert } from "./Alert";
+export { ArsInput } from "./ArsInput";
 export { Badge, type BadgeTone } from "./Badge";
 export { Button, LinkButton, Spinner, buttonClasses } from "./Button";
 export { Card, CardHeader } from "./Card";

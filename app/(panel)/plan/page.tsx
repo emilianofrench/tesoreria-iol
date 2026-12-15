@@ -5,10 +5,11 @@ import { FlowSteps } from "@/components/app/FlowSteps";
 import { Markdown } from "@/components/app/Markdown";
 import { MissingData, PageLoading } from "@/components/app/MissingData";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Alert, Badge, Button, Card, CardHeader, Disclaimer, Kpi, LinkButton, SkeletonText } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, Disclaimer, Kpi, LinkButton, SkeletonText, buttonClasses } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/api-errors";
 import type { ExplainResponse } from "@/lib/contracts";
+import { trackEvent } from "@/lib/events";
 import { formatArs, formatDate } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { BondsSection } from "@/components/app/BondsSection";
@@ -59,6 +60,9 @@ export default function PlanPage() {
             <Button variant="secondary" loading={recalculating} onClick={recalc}>
               Recalcular
             </Button>
+            <a href={api.planIcsUrl} download onClick={() => trackEvent("calendario_ics")} className={buttonClasses("secondary")}>
+              Llevar a mi calendario
+            </a>
             <LinkButton href="/informe" variant="secondary">
               Exportar PDF
             </LinkButton>

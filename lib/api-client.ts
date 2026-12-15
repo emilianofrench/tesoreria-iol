@@ -14,6 +14,7 @@ import type {
   BondsResponse,
   PlanComparison,
   CalendarRow,
+  CalendarRowInput,
   CalendarUploadResult,
   CanonicalColumn,
   ChatMessage,
@@ -168,6 +169,17 @@ export const api = {
       async () => (await loadSamples()).uploadCalendar(file),
       o,
     ),
+
+  /** Carga a mano: reemplaza el calendario completo. */
+  saveCalendar: (rows: CalendarRowInput[], o?: CallOptions) =>
+    call<CalendarUploadResult>(
+      () => request("PUT", "/api/upload/calendar", { rows }, o ?? {}),
+      async () => ({ rows: rows.map((r, i) => ({ ...r, rowNumber: i + 1 })), errors: [], saved: true }),
+      o,
+    ),
+
+  /** Archivo .ics con los pagos y vencimientos del plan. */
+  planIcsUrl: "/api/plan/ics",
 
   getCalendar: (o?: CallOptions) =>
     call<{ rows: CalendarRow[] } | null>(

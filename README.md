@@ -45,7 +45,9 @@ de caja** y tu **calendario de pagos**, definís tu **política de tesorería**,
 4. 🛡️ **Hace de guardián de liquidez:** ¿apareció un pago imprevisto? Recalcula y propone la fuente más barata para cubrirlo (efectivo T0 → rescate de FCI), **sin romper nunca una caución**.
 5. ⏳ **"¿Y si me pagan tarde?":** corre una cobranza del calendario N días y mira, día por día, si la caja aguanta hasta que entre; si no, propone rescatar el FCI justo antes del primer día corto.
 6. 📄 **Exporta el plan a PDF** para mandárselo al contador o al socio.
-7. 🧮 **["¿Cuánto pierde tu caja parada?"](https://tesoreria-iol.vercel.app/calculadora):** calculadora pública con tasas reales. No guarda los montos y pasa el saldo al tesorero para armar el plan.
+7. ✍️ **Carga pagos sin Excel:** en una tabla o escribiéndole al chat (*"agregá alquiler, 2 millones, todos los 5"*). Lo lee el código, sin LLM, y no guarda nada hasta que lo revisás.
+8. 📅 **Lleva los vencimientos a tu calendario** (Google Calendar, Outlook o el teléfono) en un archivo `.ics`.
+9. 🧮 **["¿Cuánto pierde tu caja parada?"](https://tesoreria-iol.vercel.app/calculadora):** calculadora pública con tasas reales. No guarda los montos y pasa el saldo al tesorero para armar el plan.
 
 Todo con un **tesorero animado** que saluda al entrar, te habla, festeja cuando se ejecuta una operación y se pone
 serio cuando hay un imprevisto. Si tenés activado "reducir movimiento", cambia la pose sin animarse.

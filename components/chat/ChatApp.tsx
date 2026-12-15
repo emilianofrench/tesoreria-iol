@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { BondsSection } from "@/components/app/BondsSection";
 import { Markdown } from "@/components/app/Markdown";
 import { MappingModal } from "@/components/app/MappingModal";
+import { PaymentsEditor } from "@/components/app/PaymentsEditor";
 import { OperationsPanel } from "@/components/app/OperationsPanel";
 import { DemoBanner } from "@/components/layout/DemoBanner";
 import { IolStatusPill } from "@/components/layout/IolStatusPill";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/cn";
 import type {
   Analysis,
   CalendarRow,
+  CalendarRowInput,
   ChatMessage,
   ChatResponse,
   FlowUploadResult,
@@ -46,6 +48,7 @@ type Stage = "loading" | "onboarding" | "datos" | "plan" | "listo";
 
 type CardSpec =
   | { kind: "companyForm"; cash?: number }
+  | { kind: "payments"; rows: CalendarRow[]; drafts?: CalendarRowInput[]; today: string }
   | { kind: "calendar"; rows: CalendarRow[]; errors: RowError[] }
   | { kind: "mapping"; result: FlowUploadResult }
   | { kind: "analysis"; analysis: Analysis }
@@ -88,6 +91,9 @@ const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
   "¿Cuánto pierde mi caja parada?": ["coins", "ask"],
   "¿Qué hacés vos?": ["help", "ask"],
   "Usar datos de ejemplo": ["sparkle", "act"],
+  "Cargar pagos a mano": ["list", "set"],
+  "Editar mis pagos": ["list", "set"],
+  "Llevar los vencimientos a mi calendario": ["calendar", "ask"],
   "Subir calendario": ["upload", "set"],
   "Subir flujo de caja": ["upload", "set"],
   "Probar columnas con otros nombres": ["file", "set"],
@@ -118,7 +124,7 @@ const TONE_ICON: Record<ChipTone, string> = {
 };
 
 /** Tarjetas que esperan que el usuario las complete: mientras sean el último mensaje, el chat queda en pausa. */
-const INTERACTIVE: CardSpec["kind"][] = ["companyForm", "preferences", "compare", "guardianForm", "lateForm", "mapping"];
+const INTERACTIVE: CardSpec["kind"][] = ["companyForm", "payments", "preferences", "compare", "guardianForm", "lateForm", "mapping"];
 
 const TOOL_LABEL: Record<string, string> = {
   ver_saldo_iol: "consultó el saldo en IOL",
@@ -276,7 +282,7 @@ export function ChatApp() {
     (name: string, cushionDays: number, warnings: string[]) => {
       setStage("datos");
       say(
-        `Listo, guardé **${name}** con un colchón de ${cushionDays} días de gasto.${warnings.length ? ` ${warnings.join(" ")}` : ""}\n\nAhora necesito tu **calendario de pagos** (Excel o CSV). El flujo de caja mensual es opcional, pero mejora el cálculo del gasto promedio.`,
+        `Listo, guardé **${name}** con un colchón de ${cushionDays} días de gasto.${warnings.length ? ` ${warnings.join(" ")}` : ""}\n\nAhora necesito tu **calendario de pagos**: subilo en Excel o CSV, o cargalo a mano. También podés escribirme, por ejemplo: *agregá alquiler, 2 millones, todos los 5*. El flujo de caja mensual es opcional, pero mejora el cálculo del gasto promedio.`,
       );
     },
     [say],
@@ -390,15 +396,58 @@ export function ChatApp() {
     );
   };
 
-  const showCalendar = (rows: CalendarRow[], errors: RowError[], saved: boolean, extra = "") => {
+  const showCalendar = (rows: CalendarRow[], errors: RowError[], saved: boolean, extra = "", manual = false) => {
     if (!saved) {
       say(`El calendario tiene ${errors.length} error(es) y no lo guardé. Corregí las filas marcadas y subilo de nuevo.`, { kind: "calendar", rows, errors });
       return;
     }
     const egresos = rows.filter((r) => r.tipo === "egreso").length;
     setStage("plan");
-    say(`Leí tu calendario: **${rows.length} filas**, ${egresos} de egresos y ${rows.length - egresos} de ingresos.${extra}`, { kind: "calendar", rows, errors });
+    const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    say(`${manual ? "Guardé tu calendario" : "Leí tu calendario"}: **${count(egresos, "pago", "pagos")}** y **${count(rows.length - egresos, "cobranza", "cobranzas")}**.${extra}`, { kind: "calendar", rows, errors });
   };
+
+  /** Carga a mano: con un pago leído del chat muestra solo ese; sin nada, la lista completa. */
+  const editPayments = (label: string, draft?: CalendarRowInput) =>
+    work(async () => {
+      if (!onboarding.current) return configure(label);
+      userSays(label);
+      const rows = (await api.getCalendar({ silent: true }))?.rows ?? [];
+      const understood = draft && (draft.concepto || draft.monto || draft.fecha);
+      const missing = understood ? [!draft.concepto && "el concepto", !draft.monto && "el monto", !draft.fecha && "la fecha"].filter(Boolean) : [];
+      say(
+        understood
+          ? missing.length
+            ? `Anoté lo que entendí. Me falta **${missing.join(" y ")}**: completalo y guardá.`
+            : "Esto es lo que entendí. Revisalo y guardá; hasta ahí no cambio nada."
+          : draft
+            ? "Contame el pago o la cobranza y guardalo:"
+            : rows.length
+            ? "Estos son tus pagos y cobranzas. Cambiá lo que quieras y guardá."
+            : "Cargá tus pagos y cobranzas. Con los más grandes ya alcanza para empezar: sueldos, proveedores, alquiler, impuestos.",
+        { kind: "payments", rows, drafts: draft ? [draft] : undefined, today: todayBA() },
+      );
+    });
+
+  const paymentsSaved = (rows: CalendarRow[]) => {
+    trackEvent("pagos_a_mano");
+    if (!plan.current) {
+      showCalendar(rows, [], true, rows.length < 4 ? " Podés sumar otro escribiéndome o armar el plan." : "", true);
+      return;
+    }
+    void work(async () => announcePlan(await api.createPlan({ silent: true }), "Guardé los cambios y recalculé el plan:", true));
+  };
+
+  const downloadIcs = (label = "Llevar los vencimientos a mi calendario") =>
+    work(async () => {
+      userSays(label);
+      if (!(await needPlan())) return;
+      trackEvent("calendario_ics");
+      window.location.assign(api.planIcsUrl);
+      say(
+        "Te bajé **vencimientos-tesoreria.ics** con tus pagos y los vencimientos de las cauciones del plan. Abrilo en el teléfono o en Outlook; en Google Calendar, desde la compu: **Configuración → Importar y exportar**.\n\nEs una foto del plan de hoy: si cambian tus pagos, bajalo de nuevo.",
+      );
+    });
 
   const handleFlow = (res: FlowUploadResult) => {
     if (res.status === "needs_mapping" && res.proposal) {
@@ -633,6 +682,10 @@ export function ChatApp() {
         trackEvent("pdf");
         window.open("/informe?print=1", "_blank", "noopener");
         return say("Te abrí el informe del plan en otra pestaña: elegí **Guardar como PDF** en el diálogo de impresión.");
+      case "ics":
+        return downloadIcs(text);
+      case "payments":
+        return editPayments(text, intent.draft);
       case "late":
         return intent.delayDays ? lateRun(text, intent.delayDays) : lateAsk(text);
       case "summary":
@@ -687,7 +740,7 @@ export function ChatApp() {
     const today = todayBA();
     const intent = detectIntent(t, today);
     // Un imprevisto con monto se resuelve con el guardián (crea el rescate ejecutable), con o sin LLM.
-    if ((intent.kind === "guardian" && intent.amount) || intent.kind === "late" || !llmAvailable.current || stage !== "listo") {
+    if ((intent.kind === "guardian" && intent.amount) || ["late", "payments", "ics"].includes(intent.kind) || !llmAvailable.current || stage !== "listo") {
       void runIntent(t, intent);
       return;
     }
@@ -730,6 +783,9 @@ export function ChatApp() {
     "¿Qué hacés vos?": whatDoYouDo,
     "¿Cuánto pierde mi caja parada?": () => router.push("/calculadora"),
     "Usar datos de ejemplo": useSampleData,
+    "Cargar pagos a mano": () => editPayments("Cargar pagos a mano"),
+    "Editar mis pagos": () => editPayments("Editar mis pagos"),
+    "Llevar los vencimientos a mi calendario": () => downloadIcs(),
     "Subir calendario": () => pickFile(CALENDAR_INPUT),
     "Subir flujo de caja": () => pickFile(FLOW_INPUT),
     "Probar columnas con otros nombres": weirdColumns,
@@ -772,12 +828,13 @@ export function ChatApp() {
           { label: "Ver el recorrido" },
           { label: "Usar la empresa de ejemplo" },
           { label: "Configurar mi empresa" },
-          { label: "¿Cuánto pierde mi caja parada?" },
+          { label: "¿Cuánto pierde mi caja parada?", more: true },
           { label: "¿Qué hacés vos?", more: true },
         ]
       : stage === "datos"
         ? [
             { label: "Usar datos de ejemplo", primary: true },
+            { label: "Cargar pagos a mano" },
             { label: "Subir calendario" },
             { label: "Subir flujo de caja", more: true },
             { label: "Probar columnas con otros nombres", more: true },
@@ -787,6 +844,7 @@ export function ChatApp() {
           ? [
               { label: "Armar el plan", primary: true },
               { label: "Ver el análisis" },
+              { label: "Editar mis pagos" },
               { label: "Subir flujo de caja", more: true },
               { label: "Probar columnas con otros nombres", more: true },
               { label: "Empezar de cero", more: true },
@@ -802,6 +860,8 @@ export function ChatApp() {
                 { label: "¿Cuánto voy a ganar?", more: true },
                 { label: "Letras vs. caución", more: true },
                 { label: "Explicame el plan", more: true },
+                { label: "Editar mis pagos", more: true },
+                { label: "Llevar los vencimientos a mi calendario", more: true },
                 { label: "Descargar el plan en PDF", more: true },
                 { label: "Ver el recorrido", more: true },
                 { label: "Ver el análisis", more: true },
@@ -844,6 +904,12 @@ export function ChatApp() {
               else say(`Guardé la política (${p.cushionDays} días de colchón, tope ${formatArs(p.maxPerOperation)}). Tocá **Recalcular plan** para aplicarla.`);
             }}
           />
+        );
+      case "payments":
+        return (
+          <ChatCard title={card.drafts ? "Nuevo pago" : "Pagos y cobranzas"}>
+            <PaymentsEditor rows={card.rows} drafts={card.drafts} today={card.today} onSaved={paymentsSaved} />
+          </ChatCard>
         );
       case "calendar":
         return <CalendarCard rows={card.rows} errors={card.errors} />;

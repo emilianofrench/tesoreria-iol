@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
-import { Button, Card, Disclaimer, LinkButton } from "@/components/ui";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { ArsInput, Button, Card, Disclaimer, LinkButton } from "@/components/ui";
 import type { ReferenceRates } from "@/lib/contracts";
 import { fromHash, IDLE_CASH_DEFAULTS, idleCash, MAX_AMOUNT, MAX_DAYS_AT_HAND, toHash, type IdleCashInput } from "@/lib/engine/idle-cash";
 import { trackEvent } from "@/lib/events";
@@ -120,7 +120,7 @@ export function IdleCashCalculator({ rates }: { rates: ReferenceRates | null }) 
                   trackEvent("calculadora_plan");
                 }}
               >
-                Armá tu plan gratis
+                Probar con el tesorero
               </LinkButton>
               <Button variant="inverseGhost" size="lg" className="border border-white/25" onClick={() => void share()}>
                 {shared === "copied" ? "Link copiado" : "Compartir"}
@@ -149,27 +149,16 @@ export function IdleCashCalculator({ rates }: { rates: ReferenceRates | null }) 
           </p>
         )}
         <p>Es interés simple: no suma la reinversión ni descuenta impuestos. La tasa cambia todos los días. El mes es de 30 días y el año, de 365.</p>
-        <p>Los montos se calculan en tu navegador y no los guardamos. Si seguís con &quot;Armá tu plan&quot;, le pasamos el saldo al tesorero.</p>
+        <p>Los montos se calculan en tu navegador y no los guardamos. Si seguís con &quot;Probar con el tesorero&quot;, le pasamos el saldo al tesorero.</p>
         <Disclaimer />
       </section>
     </>
   );
 }
 
-const digitsOf = (s: string) => s.replace(/\D/g, "");
 
 /** Monto en pesos con puntos de miles mientras se escribe, sin que el cursor salte al final. */
 function MoneyInput({ label, hint, value, onChange }: { label: string; hint?: string; value: number; onChange: (v: number) => void }) {
-  function handle(e: ChangeEvent<HTMLInputElement>) {
-    const el = e.target;
-    const digitsAfterCaret = digitsOf(el.value.slice(el.selectionStart ?? el.value.length)).length;
-    onChange(Math.min(Number(digitsOf(el.value).slice(0, 15)), MAX_AMOUNT));
-    requestAnimationFrame(() => {
-      let pos = el.value.length;
-      for (let left = digitsAfterCaret; left > 0 && pos > 0; pos--) if (/\d/.test(el.value[pos - 1])) left--;
-      el.setSelectionRange(pos, pos);
-    });
-  }
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-sm font-medium">{label}</span>
@@ -177,13 +166,10 @@ function MoneyInput({ label, hint, value, onChange }: { label: string; hint?: st
         <span aria-hidden className="text-ink-muted">
           $
         </span>
-        <input
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={value ? value.toLocaleString("es-AR") : ""}
-          placeholder="0"
-          onChange={handle}
+        <ArsInput
+          value={value}
+          max={MAX_AMOUNT}
+          onChange={onChange}
           className="tabular w-full min-w-0 bg-transparent text-lg font-semibold outline-none"
         />
       </span>
