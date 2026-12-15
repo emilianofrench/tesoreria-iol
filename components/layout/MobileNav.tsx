@@ -5,7 +5,8 @@ import { Brand } from "./Brand";
 import { Icon } from "./icons";
 import { IolStatusCard, IolStatusPill } from "./IolStatusPill";
 import { NavList, SidebarNav } from "./SidebarNav";
-import { DisplayControls } from "./Theme";
+import { LangToggle } from "./LangRoot";
+import { ThemeToggle } from "./Theme";
 import { tr } from "@/lib/i18n";
 
 /** Barra superior + menú lateral desplegable para pantallas chicas (< lg). */
@@ -38,8 +39,11 @@ export function MobileNav() {
           <Icon name="menu" />
         </button>
         <Brand compact />
-        <div className="ml-auto min-w-0">
-          <IolStatusPill />
+        <div className="ml-auto flex min-w-0 items-center gap-3">
+          <div className="hidden min-w-0 sm:block">
+            <IolStatusPill />
+          </div>
+          <ThemeToggle />
         </div>
       </header>
 
@@ -59,7 +63,7 @@ export function MobileNav() {
               </Suspense>
             </div>
             <div className="border-t border-white/10 p-3">
-              <DisplayControls className="mb-3" />
+              <LangToggle className="mb-3" />
               <IolStatusCard />
             </div>
           </div>

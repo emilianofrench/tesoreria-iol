@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { LangRoot } from "@/components/layout/LangRoot";
+import { Starfield } from "@/components/layout/Starfield";
 import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { Toaster } from "@/components/ui/Toaster";
 import { BOOT_SCRIPT } from "@/lib/boot-script";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full font-sans">
         <LangRoot>
           {children}
+          <Starfield />
           <Toaster />
         </LangRoot>
         <SiteAnalytics />

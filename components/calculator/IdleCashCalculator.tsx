@@ -1,12 +1,11 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ArsInput, Button, Card, Disclaimer, LinkButton } from "@/components/ui";
+import { ArsInput, Button, Card, Disclaimer } from "@/components/ui";
 import type { ReferenceRates } from "@/lib/contracts";
 import { fromHash, IDLE_CASH_DEFAULTS, idleCash, MAX_AMOUNT, MAX_DAYS_AT_HAND, toHash, type IdleCashInput } from "@/lib/engine/idle-cash";
 import { trackEvent } from "@/lib/events";
 import { formatArs, formatDate, formatTna, formatNumber } from "@/lib/format";
-import { saveCashForChat } from "@/lib/handoff";
 import { tr, tx } from "@/lib/i18n";
 
 /** Si ArgentinaDatos no responde, se usa esta TNA y la página avisa que es un ejemplo. */
@@ -17,7 +16,8 @@ const onHashChange = (notify: () => void) => {
   return () => window.removeEventListener("hashchange", notify);
 };
 
-export function IdleCashCalculator({ rates }: { rates: ReferenceRates | null }) {
+/** `onUse`: sigue en el chat con el saldo que cargó el visitante. */
+export function IdleCashCalculator({ rates, onUse }: { rates: ReferenceRates | null; onUse: (balance: number) => void }) {
   // Un link compartido trae los montos en el hash; lo que edita el visitante tiene prioridad.
   const hash = useSyncExternalStore(onHashChange, () => window.location.hash, () => "");
   const [edits, setEdits] = useState<Partial<IdleCashInput>>({});
@@ -55,7 +55,7 @@ export function IdleCashCalculator({ rates }: { rates: ReferenceRates | null }) 
 
   return (
     <>
-      <Card padding="none" className="grid overflow-hidden shadow-lg lg:grid-cols-[1fr_1.1fr]">
+      <Card padding="none" className="grid overflow-hidden shadow-lg @3xl:grid-cols-[1fr_1.1fr]">
         <div className="flex flex-col gap-6 p-6 sm:p-8">
           <h2 className="text-lg font-semibold">{tr("Tu empresa")}</h2>
           <MoneyInput label={tr("Saldo promedio en la cuenta")} value={input.balance} onChange={(balance) => edit({ balance })} />
@@ -82,7 +82,7 @@ export function IdleCashCalculator({ rates }: { rates: ReferenceRates | null }) 
             <>
               <div aria-live="polite">
                 <p className="text-sm text-white/70">{tr("Por mes dejás de ganar unos")}</p>
-                <p className="tabular mt-1 text-3xl font-semibold tracking-tight whitespace-nowrap sm:text-5xl">{formatArs(r.perMonth)}</p>
+                <p className="tabular mt-1 text-3xl font-semibold tracking-tight whitespace-nowrap @3xl:text-4xl">{formatArs(r.perMonth)}</p>
                 <p className="mt-3 text-sm text-white/70">
                   {tr("sobre")} <strong className="font-semibold text-white">{formatArs(r.idle)}</strong> {tr("que hoy están quietos.")}
                 </p>
@@ -111,18 +111,17 @@ export function IdleCashCalculator({ rates }: { rates: ReferenceRates | null }) 
           )}
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-2 sm:flex-row">
-              <LinkButton
-                href="/"
+              <Button
                 variant="inverse"
                 size="lg"
                 className="sm:flex-1"
                 onClick={() => {
-                  saveCashForChat(input.balance);
                   trackEvent("calculadora_plan");
+                  onUse(input.balance);
                 }}
               >
                 {tr("Probar con el tesorero")}
-              </LinkButton>
+              </Button>
               <Button variant="inverseGhost" size="lg" className="border border-white/25" onClick={() => void share()}>
                 {tr(shared === "copied" ? "Link copiado" : "Compartir")}
               </Button>

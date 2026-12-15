@@ -74,8 +74,8 @@ const STACK = ["Next.js 16", "React 19", "TypeScript estricto", "Tailwind 4", "t
 /** Página para quien quiere ver la ingeniería: qué hace cada parte y por qué. */
 export function HowItsBuilt() {
   return (
-    <div className="min-h-dvh bg-canvas">
-      <header className="bg-gradient-to-b from-brand-deep to-[#1a1b1f] pt-5 pb-14 text-white">
+    <div className="min-h-dvh">
+      <header className="bg-gradient-to-b from-(--c-side-from) to-(--c-side-to) pt-5 pb-14 text-white">
         <div className="mx-auto max-w-5xl px-4 sm:px-8">
           <div className="flex items-center justify-between gap-3">
             <Brand compact />

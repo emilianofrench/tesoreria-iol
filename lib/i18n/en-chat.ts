@@ -63,8 +63,8 @@ export const enChat: Dictionary = {
   "y {0} disponibles hoy (T0)": "with {0} available today (T0)",
   "Te recomiendo pasar la cuenta a *Confirmar operaciones*.": "I recommend switching the account to *Confirm orders*.",
   "Cada operación la vas a confirmar en IOL con un link de un solo uso.": "You will confirm every order in IOL with a single-use link.",
-  "¡Hola! Soy **TesorerIA**, tu tesorero con IA. Vi en la calculadora que tu empresa tiene **{0}** en la cuenta. Armemos un plan para que rindan **sin que te falte plata para ningún pago**.\n\nYa te cargué el saldo; completá el resto:":
-    "Hi! I'm **TesorerIA**, your AI treasurer. I saw in the calculator that your company has **{0}** in the bank. Let's build a plan so it earns a return **without ever missing a payment**.\n\nI already filled in the balance; complete the rest:",
+  "Vi en la calculadora que tu empresa tiene **{0}** en la cuenta. Armemos un plan para que rindan **sin que te falte plata para ningún pago**.\n\nYa te cargué el saldo; completá el resto:":
+    "I saw in the calculator that your company has **{0}** in the bank. Let's build a plan so it earns a return **without ever missing a payment**.\n\nI already filled in the balance; complete the rest:",
   "¡Hola! Soy **TesorerIA**, tu tesorero con IA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación.{0}":
     "Hi! I'm **TesorerIA**, your AI treasurer. I put your company's cash to work at IOL, an Argentine broker, **without ever leaving you short for a payment**.\n\nI propose and explain, the code does the math, and you approve every order.{0}",
   "También necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL.": "I also need you to **connect your IOL account**: it's a login on IOL's official page.",
@@ -201,7 +201,9 @@ export const enChat: Dictionary = {
   "Activar modo oscuro": "Switch to dark mode", "Activar modo claro": "Switch to light mode",
   "Activar voz": "Turn on voice",
   "Ver el panel completo →": "Open the full dashboard →",
-  "Calculadora de caja parada": "Idle cash calculator",
+  "Calculadora de caja parada": "Idle cash calculator", Calculadora: "Calculator", Chat: "Chat", "← Volver al chat": "← Back to chat", Vista: "View",
+  "En la calculadora pusiste **{0}** en la cuenta. Si querés usar ese saldo, revisá los datos y guardalos. Si no, tocá **Cancelar**.":
+    "In the calculator you entered **{0}** in the account. To use that balance, check the details and save them. Otherwise, tap **Cancel**.",
   "Conectando…": "Connecting…",
   "TesorerIA está calculando…": "TesorerIA is calculating…",
   "Completá la tarjeta de arriba para seguir": "Complete the card above to continue",

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /**
- * Modelo del tesorero: un banquero clásico con galera, bigote canoso y un monóculo que se ilumina cuando piensa.
+ * Modelo del tesorero: galera, bigote canoso y un monóculo que se ilumina cuando piensa.
  * Geometría procedural, sin assets externos. La animación está en TreasurerAvatar.tsx.
  */
 

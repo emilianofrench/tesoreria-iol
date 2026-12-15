@@ -58,6 +58,8 @@
   --color-sky-500: #0284c7; /* un poco más oscuro que el de Tailwind: lleva texto blanco */
   --c-logo-from: #b4b4ff;
   --c-logo-to: #6c5ce7;
+  --c-side-from: #0b0b0d; /* columna del tesorero */
+  --c-side-to: #1a1b1f;
 }
 
 /* Oscuro: negro con dorado. El informe no lo usa: es para imprimir, siempre va en blanco. */
@@ -86,6 +88,8 @@
   --c-iol: #d4af61;
   --c-logo-from: #f0d9a0;
   --c-logo-to: #b8892f;
+  --c-side-from: rgb(11 11 12 / 0.35); /* deja ver las estrellas */
+  --c-side-to: rgb(38 31 18 / 0.55);
 
   /* Avisos: los mismos nombres de Tailwind, en tonos apagados para fondo negro. */
   --color-emerald-50: #12201a;
@@ -128,6 +132,22 @@ html.lang-wait body {
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+}
+
+/* Modo oscuro: un resplandor dorado muy tenue detrás de las estrellas. */
+:root[data-theme="dark"]:not(:has(.informe)) body {
+  background:
+    radial-gradient(60rem 32rem at 85% -8%, rgb(212 175 97 / 0.11), transparent 70%),
+    radial-gradient(44rem 30rem at 10% 108%, rgb(212 175 97 / 0.08), transparent 70%),
+    var(--c-canvas);
+  background-attachment: fixed;
+}
+
+/* Cambio de modo en círculo desde el ícono (ver Theme.tsx). */
+.theme-reveal::view-transition-old(root),
+.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* Números alineados en tablas y KPIs */
