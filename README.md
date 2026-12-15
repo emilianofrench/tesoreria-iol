@@ -47,10 +47,11 @@ de caja** y tu **calendario de pagos**, definís tu **política de tesorería**,
 6. 📄 **Exporta el plan a PDF** para mandárselo al contador o al socio.
 7. ✍️ **Carga pagos sin Excel:** en una tabla o escribiéndole al chat (*"agregá alquiler, 2 millones, todos los 5"*). Lo lee el código, sin LLM, y no guarda nada hasta que lo revisás.
 8. 📅 **Lleva los vencimientos a tu calendario** (Google Calendar, Outlook o el teléfono) en un archivo `.ics`.
-9. 🧮 **["¿Cuánto pierde tu caja parada?"](https://tesoreria-iol.vercel.app/calculadora):** calculadora pública con tasas reales. No guarda los montos y pasa el saldo al tesorero para armar el plan.
+9. 🧮 **["¿Cuánto pierde tu caja parada?"](https://tesoreria-iol.vercel.app/calculadora):** calculadora con tasas reales, al lado del tesorero. No guarda los montos y pasa el saldo al tesorero para armar el plan.
 10. 🎚️ **Compara escenarios:** *"¿y si vendo 20 % menos?"*. Movés ventas, gastos y colchón, y ves el antes y el después sin tocar tu plan.
 11. 🌎 **Habla español e inglés:** la app, el chat, los montos y las fechas. Se cambia con el botón ES/EN o entrando por [`/en`](https://tesoreria-iol.vercel.app/en).
 12. 🔊 **Voz opcional:** arranca apagada.
+13. 🌙 **Dos estilos:** claro en gris y violeta, u oscuro en negro y dorado, con un cielo de estrellas. Se cambia con un ícono y el navegador lo recuerda.
 
 ¿Cómo funciona por dentro? Está explicado en [Cómo está hecho](https://tesoreria-iol.vercel.app/como-esta-hecho).
 
@@ -129,7 +130,7 @@ En la demo pública todo eso lo hace solo el botón **Ver el recorrido** (se fre
 | Endpoints | `app/api/**/route.ts` |
 | Chat con el tesorero y avatar 3D (three.js) | `components/chat/` |
 | Informe para PDF | `app/informe/` |
-| Calculadora de caja parada | `app/calculadora/`, `components/calculator/`, `lib/engine/idle-cash.ts` |
+| Calculadora de caja parada | `components/calculator/`, `app/calculadora/`, `lib/engine/idle-cash.ts` |
 | Inglés: diccionario y traducción | `lib/i18n/` |
 | Pruebas en el navegador | `e2e/` |
 | Contratos front ↔ back | `docs/contracts/` |

@@ -11,13 +11,13 @@ export function BalanceChart({ a, height = 320 }: { a: Analysis; height?: number
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 24, right: 16, left: 8, bottom: 0 }}>
-          <CartesianGrid stroke="#e2dcea" vertical={false} />
-          <XAxis dataKey="date" tickFormatter={(d: string) => formatDateShort(d)} tick={{ fontSize: 11, fill: "#6b6178" }} minTickGap={40} />
-          <YAxis tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "#6b6178" }} width={moneyAxisWidth()} />
+          <CartesianGrid stroke="var(--c-line)" vertical={false} />
+          <XAxis dataKey="date" tickFormatter={(d: string) => formatDateShort(d)} tick={{ fontSize: 11, fill: "var(--c-ink-muted)" }} minTickGap={40} />
+          <YAxis tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "var(--c-ink-muted)" }} width={moneyAxisWidth()} />
           <Tooltip
             formatter={(v) => [formatArs(Number(v)), tr("Saldo")]}
             labelFormatter={(d) => formatDate(String(d))}
-            contentStyle={{ borderRadius: 12, borderColor: "#e2dcea", fontSize: 12 }}
+            contentStyle={{ borderRadius: 12, borderColor: "var(--c-line)", background: "var(--c-surface)", fontSize: 12 }}
           />
           {a.bigOutflows.map((e) => (
             <ReferenceLine
@@ -26,11 +26,11 @@ export function BalanceChart({ a, height = 320 }: { a: Analysis; height?: number
               stroke="#dc2626"
               strokeDasharray="3 3"
               strokeOpacity={0.6}
-              label={{ value: tr(e.concept).split(" ")[0], position: "top", fontSize: 10, fill: "#b91c1c" }}
+              label={{ value: tr(e.concept).split(" ")[0], position: "top", fontSize: 10, fill: "var(--color-red-700)" }}
             />
           ))}
-          <ReferenceLine y={0} stroke="#1c1426" strokeOpacity={0.3} />
-          <Line type="stepAfter" dataKey="balance" stroke="#141416" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+          <ReferenceLine y={0} stroke="var(--c-ink)" strokeOpacity={0.3} />
+          <Line type="stepAfter" dataKey="balance" stroke="var(--c-brand)" strokeWidth={2.5} dot={false} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -47,10 +47,10 @@ export function CategoryChart({ a }: { a: Analysis }) {
     <div style={{ height: Math.max(180, data.length * 44) }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
-          <XAxis type="number" tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "#6b6178" }} />
-          <YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 12, fill: "#1c1426" }} />
-          <Tooltip formatter={(v) => [formatArs(Number(v)), tr("Promedio mensual")]} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
-          <Bar dataKey="value" fill="#141416" radius={[0, 6, 6, 0]} barSize={22} />
+          <XAxis type="number" tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "var(--c-ink-muted)" }} />
+          <YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 12, fill: "var(--c-ink)" }} />
+          <Tooltip formatter={(v) => [formatArs(Number(v)), tr("Promedio mensual")]} cursor={{ fill: "var(--c-lavender)" }} contentStyle={{ borderRadius: 12, borderColor: "var(--c-line)", background: "var(--c-surface)", fontSize: 12 }} />
+          <Bar dataKey="value" fill="var(--c-brand)" radius={[0, 6, 6, 0]} barSize={22} />
         </BarChart>
       </ResponsiveContainer>
     </div>

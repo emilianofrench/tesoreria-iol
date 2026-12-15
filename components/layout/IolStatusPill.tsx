@@ -92,7 +92,7 @@ export function IolStatusPillView({ state }: { state: PillState }) {
       <Dot className={r.dot} />
       <span className="font-semibold whitespace-nowrap">{tr(r.title)}</span>
       {r.detail && (
-        <span className={cn("hidden truncate sm:inline", r.detailWarn ? "text-amber-200" : "text-white/70")}>· {tr(r.detail)}</span>
+        <span className={cn("hidden truncate sm:inline", r.detailWarn ? "text-amber-300" : "text-white/70")}>· {tr(r.detail)}</span>
       )}
       {r.balance && <span className="tabular hidden whitespace-nowrap text-white/70 md:inline">· {tr(r.balance)}</span>}
     </span>
@@ -109,7 +109,7 @@ export function IolStatusCardView({ state }: { state: PillState }) {
         {tr(r.title)}
       </p>
       {r.detail && (
-        <p className={cn("mt-1 line-clamp-2 pl-4", r.detailWarn ? "text-amber-200" : "text-white/60")}>{tr(r.detail)}</p>
+        <p className={cn("mt-1 line-clamp-2 pl-4", r.detailWarn ? "text-amber-300" : "text-white/60")}>{tr(r.detail)}</p>
       )}
       {r.balance && <p className="tabular mt-0.5 pl-4 text-white/60">{tr(r.balance)}</p>}
     </div>

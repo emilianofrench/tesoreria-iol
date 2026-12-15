@@ -17,13 +17,13 @@ export function StartCards({ busy, onDemo, onOwnData }: { busy: boolean; onDemo:
   return (
     <div className="@container w-full">
       <div className="grid gap-3 @2xl:grid-cols-3">
-        <button type="button" disabled={busy} onClick={onDemo} className={cn(box, "border-brand bg-brand text-white")}>
+        <button type="button" disabled={busy} onClick={onDemo} className={cn(box, "border-brand bg-bubble text-white")}>
           <Body icon="play" title={tr("Ver la demo")} text={tr("Un clic: una empresa de ejemplo con su plan ya armado.")} primary />
         </button>
-        <button type="button" disabled={busy} onClick={onOwnData} className={cn(box, "border-line bg-white hover:border-silver")}>
+        <button type="button" disabled={busy} onClick={onOwnData} className={cn(box, "border-line bg-surface hover:border-silver")}>
           <Body icon="building" title={tr("Probar con mis datos")} text={tr("Cargá tu caja y tus pagos, a mano o desde un Excel.")} />
         </button>
-        <Link href="/como-esta-hecho" className={cn(box, "border-line bg-white hover:border-silver")}>
+        <Link href="/como-esta-hecho" className={cn(box, "border-line bg-surface hover:border-silver")}>
           <Body icon="layers" title={tr("Cómo está hecho")} text={tr("Arquitectura, qué hace la IA y qué hace el código.")} />
         </Link>
       </div>
@@ -34,7 +34,7 @@ export function StartCards({ busy, onDemo, onOwnData }: { busy: boolean; onDemo:
 function Body({ icon, title, text, primary }: Start) {
   return (
     <>
-      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", primary ? "bg-white/15 text-iol" : "bg-[#ececff] text-[#5b5bd6]")}>
+      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", primary ? "bg-white/15 text-iol" : "bg-accent-soft text-accent")}>
         <Icon name={icon} />
       </span>
       <span className="min-w-0">

@@ -13,9 +13,9 @@ const toMs = (d: IsoDate) => {
 };
 
 const LAYER_COLOR: Record<Suggestion["layer"], string> = {
-  liquidez: "bg-sky-500",
-  reserva: "bg-brand",
-  excedente: "bg-emerald-500",
+  liquidez: "bg-sky-500 text-white",
+  reserva: "bg-brand text-on-brand",
+  excedente: "bg-emerald-500 text-white",
 };
 
 /**
@@ -111,7 +111,7 @@ export function LadderGantt({ ladder, payments }: { ladder: Suggestion[]; paymen
                   <div className="relative h-full flex-1">
                     <div
                       className={cn(
-                        "absolute top-1/2 flex h-7 -translate-y-1/2 items-center rounded-md px-2 text-[11px] font-medium text-white shadow-sm transition-opacity",
+                        "absolute top-1/2 flex h-7 -translate-y-1/2 items-center rounded-md px-2 text-[11px] font-medium shadow-sm transition-opacity",
                         LAYER_COLOR[s.layer],
                         hover && hover !== s.id && "opacity-40",
                       )}

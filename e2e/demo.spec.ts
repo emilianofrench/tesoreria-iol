@@ -1,4 +1,4 @@
-import { expect, loadDemo, send, test } from "./app";
+import { expect, input, loadDemo, send, test } from "./app";
 
 test("la primera pantalla ofrece los tres caminos", async ({ page }) => {
   await page.goto("/");
@@ -65,6 +65,52 @@ test("la voz arranca apagada y se puede prender", async ({ page }) => {
   await expect(voice).toHaveAttribute("aria-pressed", "false");
   await voice.click();
   await expect(page.getByRole("button", { name: /Voz prendida/ })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("la calculadora se abre al lado del tesorero y vuelve al chat con el saldo", async ({ page }) => {
+  await page.goto("/");
+  const avatar = page.locator("aside canvas");
+  await expect(avatar).toBeVisible();
+  await page.getByRole("button", { name: "Calculadora de caja parada" }).click();
+  await expect(page).toHaveURL(/\/calculadora$/);
+  await expect(page.getByRole("heading", { name: "¿Cuánto pierde tu caja parada?" })).toBeVisible();
+  await expect(avatar).toBeVisible();
+
+  await page.goBack();
+  await expect(input(page)).toBeVisible();
+  await page.goForward();
+  await page.getByLabel("Saldo promedio en la cuenta").fill("80000000");
+  await page.getByRole("button", { name: "Probar con el tesorero" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText(/Vi en la calculadora que tu empresa tiene/)).toContainText("80.000.000");
+});
+
+test("un link compartido abre la calculadora con el tesorero", async ({ page }) => {
+  await page.goto("/calculadora");
+  await expect(page.getByRole("heading", { name: "¿Cuánto pierde tu caja parada?" })).toBeVisible();
+  await expect(page.locator("aside canvas")).toBeVisible();
+  await page.getByRole("button", { name: "Chat", exact: true }).click();
+  await expect(input(page)).toBeVisible();
+});
+
+test("modo oscuro: se activa con el ícono, se recuerda y el informe sigue en blanco", async ({ page }) => {
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await loadDemo(page);
+  const light = await background();
+  await page.getByRole("button", { name: "Activar modo oscuro" }).click();
+  const dark = await background();
+  expect(dark).not.toBe(light);
+  await expect(page.locator("canvas[data-sky]")).toBeAttached();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Activar modo claro" })).toBeVisible();
+  expect(await background()).toBe(dark);
+  await page.goto("/informe");
+  await expect(page.locator(".informe")).toBeVisible();
+  await expect.poll(background).toBe(light);
+  await expect(page.locator("canvas[data-sky]")).toHaveCount(0);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Activar modo claro" }).click();
+  await expect.poll(background).toBe(light);
 });
 
 test("en el celular nada se sale de la pantalla", async ({ page }) => {

@@ -6,9 +6,9 @@ import { dismissToast, getServerToasts, getToasts, subscribeToasts, type ToastTo
 import { tr } from "@/lib/i18n";
 
 const tones: Record<ToastTone, string> = {
-  error: "border-red-200 bg-white text-red-900 [&_.dot]:bg-red-500",
-  success: "border-emerald-200 bg-white text-emerald-900 [&_.dot]:bg-emerald-500",
-  info: "border-brand/20 bg-white text-brand-deep [&_.dot]:bg-brand",
+  error: "border-red-200 bg-surface text-red-900 [&_.dot]:bg-red-500",
+  success: "border-emerald-200 bg-surface text-emerald-900 [&_.dot]:bg-emerald-500",
+  info: "border-brand/20 bg-surface text-brand [&_.dot]:bg-brand",
 };
 
 /** Se monta una vez en el layout. Los toasts se disparan con `toast.error(...)` de lib/toast.ts. */

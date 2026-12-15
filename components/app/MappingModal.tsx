@@ -80,7 +80,7 @@ export function MappingModal({ proposal, onCancel, onConfirm }: Props) {
                 <td className="py-2 pr-3 font-medium">{tr(col)}</td>
                 <td className="py-2 pr-3">
                   <select
-                    className="h-9 w-full rounded-lg border border-line bg-white px-2 text-sm focus:border-brand focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-line bg-surface px-2 text-sm focus:border-brand focus:outline-none"
                     value={mapping[col] ?? "ignorar"}
                     onChange={(e) => setMapping({ ...mapping, [col]: e.target.value as CanonicalColumn })}
                   >

@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { Brand } from "./Brand";
 import { IolStatusCard } from "./IolStatusPill";
-import { LangToggle } from "./LangRoot";
 import { NavList, SidebarNav } from "./SidebarNav";
 
 /** Sidebar fija de escritorio (lg+). En mobile se usa MobileNav. */
@@ -18,7 +17,6 @@ export function AppSidebar() {
         </Suspense>
       </div>
       <div className="border-t border-white/10 p-3">
-        <LangToggle className="mb-3" />
         <IolStatusCard />
       </div>
     </aside>

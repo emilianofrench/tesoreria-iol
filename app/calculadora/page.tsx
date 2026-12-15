@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
-import { Suspense } from "react";
-import { IdleCashCalculator } from "@/components/calculator/IdleCashCalculator";
-import { CalculatorHeader } from "@/components/calculator/CalculatorHeader";
-import { Card, Skeleton } from "@/components/ui";
-import { referenceRates } from "@/lib/iol/reference-rates";
+import { ChatApp } from "@/components/chat/ChatApp";
 
 const TITLE = "¿Cuánto pierde tu caja parada? · TesorerIA";
 const DESCRIPTION = "Calculá en segundos cuánto deja de ganar tu empresa por tener la plata quieta en la cuenta, con tasas reales de FCI money market.";
@@ -17,30 +12,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
-/** Calculadora pública: no pide login ni guarda los montos. */
+/** El mismo tesorero, con la calculadora abierta en vez del chat. Es la dirección que se comparte. */
 export default function CalculadoraPage() {
-  return (
-    <div className="min-h-dvh bg-canvas">
-      <CalculatorHeader />
-      <main className="mx-auto -mt-20 max-w-5xl px-4 pb-12 sm:px-8">
-        <Suspense fallback={<CalculatorSkeleton />}>
-          <WithRates />
-        </Suspense>
-      </main>
-    </div>
-  );
-}
-
-async function WithRates() {
-  await connection();
-  return <IdleCashCalculator rates={await referenceRates()} />;
-}
-
-function CalculatorSkeleton() {
-  return (
-    <Card padding="lg" className="flex flex-col gap-4">
-      <Skeleton className="h-6 w-48" />
-      <Skeleton className="h-72 w-full" />
-    </Card>
-  );
+  return <ChatApp startView="calculator" />;
 }

@@ -37,12 +37,12 @@ export function NavList({ pathname, onNavigate }: NavListProps) {
                       active ? "bg-white/12 font-medium text-white" : "text-white/70 hover:bg-white/6 hover:text-white",
                     )}
                   >
-                    {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-lavender" />}
-                    <Icon name={item.icon} className={active ? "text-lavender" : "text-white/50 group-hover:text-white/80"} />
+                    {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-inverse" />}
+                    <Icon name={item.icon} className={active ? "text-inverse" : "text-white/50 group-hover:text-white/80"} />
                     <span className="min-w-0">
                       <span className="block truncate">{tr(item.label)}</span>
                       {item.hint && (
-                        <span className={cn("block truncate text-[11px]", active ? "text-white/60" : "text-white/35")}>
+                        <span className={cn("block truncate text-[11px]", active ? "text-white/60" : "text-white/50")}>
                           {tr(item.hint)}
                         </span>
                       )}

@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { tr } from "@/lib/i18n";
 import { gestureStrength, hatTip, type Gesture, type GestureKind } from "./avatar-gestures";
 import { buildTreasurer, HAT_REST } from "./avatar-model";
+import { getTheme, useTheme, type Theme } from "@/components/layout/Theme";
 
 export type AvatarMood = "idle" | "thinking" | "talking";
 
@@ -24,6 +25,9 @@ export function TreasurerAvatar({ mood, gesture = null, className }: { mood: Ava
   useEffect(() => {
     gestureRef.current = gesture;
   }, [gesture]);
+  const theme = useTheme();
+  const paintRef = useRef<((theme: Theme) => void) | null>(null);
+  useEffect(() => paintRef.current?.(theme), [theme]);
 
   useEffect(() => {
     const el = host.current;
@@ -40,7 +44,7 @@ export function TreasurerAvatar({ mood, gesture = null, className }: { mood: Ava
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
     camera.position.set(0, 0.36, 8.2);
 
-    // Luces: principal cálida con sombras, relleno suave y contraluz violeta que lo separa del fondo.
+    // Luces: principal cálida con sombras, relleno suave y contraluz (violeta o dorado) que lo separa del fondo.
     scene.add(new THREE.HemisphereLight(0xf3efff, 0x2a2433, 1.15));
     const key = new THREE.DirectionalLight(0xfff0de, 2.3);
     key.position.set(2.2, 3.4, 5);
@@ -52,15 +56,22 @@ export function TreasurerAvatar({ mood, gesture = null, className }: { mood: Ava
     key.shadow.normalBias = 0.05;
     key.shadow.radius = 5;
     scene.add(key);
+    const rims: THREE.DirectionalLight[] = [];
     for (const [x, y, power] of [[-3.5, 1.8, 4.2], [3.5, 1.2, 2.6]]) {
       const rim = new THREE.DirectionalLight(0x8f6bff, power);
       rim.position.set(x, y, -2.6);
       scene.add(rim);
+      rims.push(rim);
     }
 
     const model = buildTreasurer();
     const { root, body, head, waves, eyes, brows, mustache, mouth, teeth, lips, hat, arms, coins } = model;
     scene.add(root);
+    paintRef.current = (next) => {
+      model.paint(next);
+      for (const rim of rims) rim.color.setHex(next === "dark" ? 0xe0b565 : 0x8f6bff);
+    };
+    paintRef.current(getTheme());
     for (const c of coins) scene.add(c.mesh);
 
     // ── Interacción: mirar el mouse
@@ -220,6 +231,7 @@ export function TreasurerAvatar({ mood, gesture = null, className }: { mood: Ava
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("pointermove", onMove);
+      paintRef.current = null;
       model.dispose();
       key.shadow.dispose();
       renderer.dispose();

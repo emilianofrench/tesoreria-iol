@@ -28,7 +28,7 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }: M
       <button type="button" aria-label={tr("Cerrar")} onClick={onClose} className="absolute inset-0 bg-ink/50" />
       <div
         className={cn(
-          "relative flex max-h-[90vh] w-full flex-col rounded-2xl bg-white shadow-2xl",
+          "relative flex max-h-[90vh] w-full flex-col rounded-2xl bg-surface shadow-2xl",
           size === "lg" ? "max-w-2xl" : "max-w-md",
         )}
       >

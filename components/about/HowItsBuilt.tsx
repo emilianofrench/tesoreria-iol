@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Brand } from "@/components/layout/Brand";
 import { Icon, type IconName } from "@/components/layout/icons";
-import { LangToggle } from "@/components/layout/LangRoot";
+import { DisplayControls } from "@/components/layout/Theme";
 import { LinkButton } from "@/components/ui";
 import { tr } from "@/lib/i18n";
 
@@ -74,12 +74,12 @@ const STACK = ["Next.js 16", "React 19", "TypeScript estricto", "Tailwind 4", "t
 /** Página para quien quiere ver la ingeniería: qué hace cada parte y por qué. */
 export function HowItsBuilt() {
   return (
-    <div className="min-h-dvh bg-canvas">
-      <header className="bg-gradient-to-b from-brand-deep to-[#1a1b1f] pt-5 pb-14 text-white">
+    <div className="min-h-dvh">
+      <header className="bg-gradient-to-b from-(--c-side-from) to-(--c-side-to) pt-5 pb-14 text-white">
         <div className="mx-auto max-w-5xl px-4 sm:px-8">
           <div className="flex items-center justify-between gap-3">
-            <Brand />
-            <LangToggle />
+            <Brand compact />
+            <DisplayControls />
           </div>
           <h1 className="mt-12 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-5xl">{tr("La IA propone, el código calcula y el dueño aprueba")}</h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/70">
@@ -100,8 +100,8 @@ export function HowItsBuilt() {
         <Section title={tr("Quién hace qué")}>
           <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-3">
             {ROLES.map((r) => (
-              <div key={r.who} className="bg-white p-6">
-                <Icon name={r.icon} className="size-6 text-[#5b5bd6]" />
+              <div key={r.who} className="bg-surface p-6">
+                <Icon name={r.icon} className="size-6 text-accent" />
                 <h3 className="mt-3 text-lg font-semibold">
                   {tr(r.who)} <span className="font-normal text-ink-muted">{tr(r.does)}</span>
                 </h3>
@@ -133,7 +133,7 @@ export function HowItsBuilt() {
               <div key={p.name} className="border-t-2 border-ink pt-3">
                 <h3 className="font-semibold">{tr(p.name)}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink-muted">{tr(p.text)}</p>
-                <a href={file(p.path)} target="_blank" rel="noopener" className="mt-2 inline-block font-mono text-xs text-[#5b5bd6] underline-offset-2 hover:underline">
+                <a href={file(p.path)} target="_blank" rel="noopener" className="mt-2 inline-block font-mono text-xs text-accent underline-offset-2 hover:underline">
                   {tr(p.path)}
                 </a>
               </div>
@@ -166,7 +166,7 @@ export function HowItsBuilt() {
         <Section title={tr("Cómo lo probamos")} intro={tr("Cada cambio pasa por tests del motor, control de tipos, lint y un recorrido completo en un navegador real antes de publicarse.")}>
           <ul className="flex flex-wrap gap-2">
             {STACK.map((s) => (
-              <li key={s} className="rounded-full border border-line bg-white px-3 py-1 text-sm">
+              <li key={s} className="rounded-full border border-line bg-surface px-3 py-1 text-sm">
                 {tr(s)}
               </li>
             ))}
@@ -196,7 +196,7 @@ function Step({ title, last, children }: { title: string; last?: boolean; childr
   return (
     <li className="relative flex gap-4 pb-6 last:pb-0">
       {!last && <span aria-hidden className="absolute top-4 bottom-0 left-[7px] w-px bg-silver" />}
-      <span aria-hidden className={last ? "mt-1 size-[15px] shrink-0 rounded-full bg-emerald-500" : "mt-1 size-[15px] shrink-0 rounded-full border-[3px] border-[#5b5bd6] bg-white"} />
+      <span aria-hidden className={last ? "mt-1 size-[15px] shrink-0 rounded-full bg-emerald-500" : "mt-1 size-[15px] shrink-0 rounded-full border-[3px] border-accent bg-surface"} />
       <div>
         <h3 className="text-sm font-semibold">{tr(title)}</h3>
         <p className="mt-0.5 max-w-2xl text-sm leading-relaxed text-ink-muted">{children}</p>

@@ -116,7 +116,7 @@ function Json({ title, value }: { title: string; value: unknown }) {
   return (
     <div>
       <p className="mb-1 text-xs font-medium text-ink-muted">{tr(title)}</p>
-      <pre className="max-h-64 overflow-auto rounded-lg bg-white p-2 text-[11px]">{tr(JSON.stringify(value, null, 2))}</pre>
+      <pre className="max-h-64 overflow-auto rounded-lg bg-surface p-2 text-[11px]">{tr(JSON.stringify(value, null, 2))}</pre>
     </div>
   );
 }

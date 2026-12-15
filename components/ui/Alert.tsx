@@ -5,7 +5,7 @@ import { tr } from "@/lib/i18n";
 type AlertTone = "info" | "warning" | "danger" | "success";
 
 const tones: Record<AlertTone, string> = {
-  info: "border-brand/20 bg-lavender text-brand-deep",
+  info: "border-brand/20 bg-lavender text-brand",
   warning: "border-amber-200 bg-amber-50 text-amber-900",
   danger: "border-red-200 bg-red-50 text-red-900",
   success: "border-emerald-200 bg-emerald-50 text-emerald-900",

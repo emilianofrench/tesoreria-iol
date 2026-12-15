@@ -17,10 +17,9 @@ export function LangRoot({ children }: { children: ReactNode }) {
   return <Fragment key={lang}>{children}</Fragment>;
 }
 
-/** Antes de pintar: si el idioma es inglés, espera a que esté listo para que no se vea el español (máximo 3 s). */
-export const LANG_SCRIPT = `try{if(location.pathname==="/en"||/[?&]lang=en/.test(location.search)||(!/[?&]lang=es/.test(location.search)&&/(^|; )lang=en/.test(document.cookie))){var h=document.documentElement;h.classList.add("lang-wait");h.lang="en";setTimeout(function(){h.classList.remove("lang-wait")},3000)}}catch(e){}`;
+export type ControlTone = "dark" | "surface";
 
-export function LangToggle(props: { className?: string }) {
+export function LangToggle(props: { className?: string; tone?: ControlTone }) {
   return (
     <Suspense fallback={null}>
       <Toggle {...props} />
@@ -28,7 +27,8 @@ export function LangToggle(props: { className?: string }) {
   );
 }
 
-function Toggle({ className }: { className?: string }) {
+function Toggle({ className, tone = "dark" }: { className?: string; tone?: ControlTone }) {
+  const onDark = tone === "dark";
   const lang = useLang();
   const router = useRouter();
   const path = usePathname();
@@ -38,7 +38,7 @@ function Toggle({ className }: { className?: string }) {
     if (path === "/en") router.replace("/");
   };
   return (
-    <div role="group" aria-label="Idioma / Language" className={cn("inline-flex rounded-full border border-white/15 bg-white/5 p-0.5 text-xs font-semibold", className)}>
+    <div role="group" aria-label="Idioma / Language" className={cn("inline-flex rounded-full border p-0.5 text-xs font-semibold", onDark ? "border-white/15 bg-white/5" : "border-line bg-surface", className)}>
       {(["es", "en"] as const).map((l) => (
         <button
           key={l}
@@ -47,7 +47,7 @@ function Toggle({ className }: { className?: string }) {
           aria-pressed={lang === l}
           aria-label={l === "es" ? "Español" : "English"}
           onClick={() => pick(l)}
-          className={cn("h-6 rounded-full px-2.5 uppercase transition", lang === l ? "bg-white text-brand-deep" : "text-white/70 hover:text-white")}
+          className={cn("h-6 rounded-full px-2.5 uppercase transition", lang === l ? (onDark ? "bg-inverse text-on-inverse" : "bg-brand text-on-brand") : onDark ? "text-white/70 hover:text-white" : "text-ink-muted hover:text-ink")}
         >
           {l}
         </button>

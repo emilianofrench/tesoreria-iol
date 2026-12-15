@@ -54,7 +54,7 @@ export function CashCalendar({ plan }: { plan?: Plan }) {
   const selEvents = sel ? byDay.get(sel) ?? [] : [];
 
   return (
-    <div className="mt-3 rounded-xl border border-line bg-white p-3">
+    <div className="mt-3 rounded-xl border border-line bg-surface p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <button type="button" disabled={idx === 0} onClick={() => setIdx(idx - 1)} className="rounded-full border border-line px-2.5 py-0.5 text-sm disabled:opacity-30" aria-label={tr("Mes anterior")}>
           ‹

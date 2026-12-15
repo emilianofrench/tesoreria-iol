@@ -14,7 +14,7 @@ import { tr, tx } from "@/lib/i18n";
 
 const signed = (n: number) => `${n > 0 ? "+" : ""}${formatPct(n)}`;
 const NOW = "#8a8f9a";
-const THEN = "#6d5be0";
+const THEN = "var(--c-accent)";
 
 /** "¿Y si…?": mueve ventas, gastos y colchón, y compara con la situación de hoy. No guarda nada. */
 export function ScenarioCard({ initial }: { initial: ScenarioComparison }) {
@@ -67,7 +67,7 @@ export function ScenarioCard({ initial }: { initial: ScenarioComparison }) {
               key={p.label}
               type="button"
               onClick={() => setChange(p.change)}
-              className="rounded-full border border-line bg-white px-3 py-1 text-xs font-medium transition hover:border-silver hover:bg-canvas"
+              className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium transition hover:border-silver hover:bg-canvas"
             >
               {tr(p.label)}
             </button>
@@ -117,15 +117,15 @@ export function ScenarioCard({ initial }: { initial: ScenarioComparison }) {
           <div style={{ height: 200 }}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="#e6e7ea" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={(d: string) => formatDateShort(d)} tick={{ fontSize: 11, fill: "#6b6f7a" }} minTickGap={40} />
-                <YAxis tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "#6b6f7a" }} width={moneyAxisWidth()} />
+                <CartesianGrid stroke="var(--c-line)" vertical={false} />
+                <XAxis dataKey="date" tickFormatter={(d: string) => formatDateShort(d)} tick={{ fontSize: 11, fill: "var(--c-ink-muted)" }} minTickGap={40} />
+                <YAxis tickFormatter={(v: number) => formatArsCompact(v)} tick={{ fontSize: 11, fill: "var(--c-ink-muted)" }} width={moneyAxisWidth()} />
                 <Tooltip
                   formatter={(v, name) => [formatArs(Number(v)), tr(name === "now" ? "Hoy" : "Escenario")]}
                   labelFormatter={(d) => formatDate(String(d))}
-                  contentStyle={{ borderRadius: 12, borderColor: "#e6e7ea", fontSize: 12 }}
+                  contentStyle={{ borderRadius: 12, borderColor: "var(--c-line)", background: "var(--c-surface)", fontSize: 12 }}
                 />
-                <ReferenceLine y={0} stroke="#141416" strokeOpacity={0.35} />
+                <ReferenceLine y={0} stroke="var(--c-ink)" strokeOpacity={0.35} />
                 <Line type="stepAfter" dataKey="now" stroke={NOW} strokeWidth={2} dot={false} isAnimationActive={false} />
                 <Line type="stepAfter" dataKey="then" stroke={THEN} strokeWidth={2.5} dot={false} isAnimationActive={false} />
               </LineChart>
@@ -162,7 +162,7 @@ function Slider({ label, value, text, limits, step, onChange }: { label: string;
         value={value}
         aria-valuetext={tr(text)}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-6 w-full accent-[#6d5be0]"
+        className="h-6 w-full accent-accent"
       />
     </label>
   );

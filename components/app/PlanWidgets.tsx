@@ -4,9 +4,9 @@ import { formatArs, formatArsCompact, formatDate, formatPct } from "@/lib/format
 import { tr } from "@/lib/i18n";
 
 export const LAYERS: { id: Layer; label: string; hint: string; color: string }[] = [
-  { id: "liquidez", label: "Liquidez", hint: "Colchón disponible en el día", color: "bg-sky-500" },
-  { id: "reserva", label: "Reserva", hint: "Escalera de cauciones hasta cada pago", color: "bg-brand" },
-  { id: "excedente", label: "Excedente", hint: "Lo que no se necesita en 90 días", color: "bg-emerald-500" },
+  { id: "liquidez", label: "Liquidez", hint: "Colchón disponible en el día", color: "bg-sky-500 text-white" },
+  { id: "reserva", label: "Reserva", hint: "Escalera de cauciones hasta cada pago", color: "bg-brand text-on-brand" },
+  { id: "excedente", label: "Excedente", hint: "Lo que no se necesita en 90 días", color: "bg-emerald-500 text-white" },
 ];
 
 export const INSTRUMENT_LABEL: Record<Instrument, string> = {
@@ -28,7 +28,7 @@ export function LayersBar({ plan }: { plan: Plan }) {
           return (
             <div
               key={l.id}
-              className={`${l.color} flex items-center justify-center text-xs font-semibold text-white`}
+              className={`${l.color} flex items-center justify-center text-xs font-semibold`}
               style={{ width: `${share * 100}%`, minWidth: share > 0 ? 6 : 0 }}
               title={tr(`${l.label}: ${formatArs(plan.layers[l.id])}`)}
             >

@@ -4,13 +4,13 @@
  */
 export function IolyLogo({ tone = "light", className }: { tone?: "light" | "dark"; className?: string }) {
   const ink = tone === "light" ? "#ffffff" : "#1e0069";
-  const accent = "#9696ff";
+  const accent = "var(--c-iol)";
   return (
     <svg viewBox="0 0 150 64" className={className} role="img" aria-label="ioly">
       <defs>
         <linearGradient id="ioly-q" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#b4b4ff" />
-          <stop offset="1" stopColor="#6c5ce7" />
+          <stop offset="0" stopColor="var(--c-logo-from)" />
+          <stop offset="1" stopColor="var(--c-logo-to)" />
         </linearGradient>
       </defs>
       {/* i */}
@@ -51,15 +51,15 @@ export function TesorerIALogo({ tone = "light", className, sparkle = true }: { t
       <svg viewBox="0 0 32 32" className="mx-[0.01em] h-[0.56em] w-[0.56em] translate-y-[0.01em]" aria-hidden>
         <defs>
           <linearGradient id="tia-q" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#b4b4ff" />
-            <stop offset="1" stopColor="#6c5ce7" />
+            <stop offset="0" stopColor="var(--c-logo-from)" />
+            <stop offset="1" stopColor="var(--c-logo-to)" />
           </linearGradient>
         </defs>
         <circle cx="16" cy="16" r="12.3" fill="none" stroke="currentColor" strokeWidth="7.4" />
         <path d="M3.7 16 A12.3 12.3 0 0 1 16 3.7" fill="none" stroke="url(#tia-q)" strokeWidth="7.4" />
       </svg>
       <span aria-hidden>rer</span>
-      <span aria-hidden className="ml-[0.03em] bg-gradient-to-br from-[#b4b4ff] to-[#6c5ce7] bg-clip-text uppercase text-transparent">IA</span>
+      <span aria-hidden className="ml-[0.03em] bg-gradient-to-br from-(--c-logo-from) to-(--c-logo-to) bg-clip-text uppercase text-transparent">IA</span>
       {sparkle && <AiSparkle className="ml-[0.08em] h-[0.5em] w-[0.5em] self-start text-iol" />}
     </span>
   );

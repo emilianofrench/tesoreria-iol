@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Brand } from "@/components/layout/Brand";
 import { CashCalendar } from "./CashCalendar";
 import { TesorerIALogo } from "@/components/layout/IolyLogo";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { CalculatorPanel } from "@/components/calculator/CalculatorPanel";
 import { BondsSection } from "@/components/app/BondsSection";
 import { Markdown } from "@/components/app/Markdown";
 import { MappingModal } from "@/components/app/MappingModal";
@@ -13,12 +13,11 @@ import { PaymentsEditor } from "@/components/app/PaymentsEditor";
 import { OperationsPanel } from "@/components/app/OperationsPanel";
 import { DemoBanner } from "@/components/layout/DemoBanner";
 import { IolStatusPill } from "@/components/layout/IolStatusPill";
-import { LangToggle } from "@/components/layout/LangRoot";
+import { DisplayControls } from "@/components/layout/Theme";
 import { Icon, type IconName } from "@/components/layout/icons";
 import { Badge, Button, Spinner } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { trackEvent } from "@/lib/events";
-import { takeCashForChat } from "@/lib/handoff";
 import { ApiClientError, errorMessage } from "@/lib/api-errors";
 import { cn } from "@/lib/cn";
 import type {
@@ -45,6 +44,7 @@ import { AnalysisCard, CalendarCard, ChatCard, CompanyFormCard, GuardianCard, Gu
 import { CompareCard, PreferencesCard } from "./plan-cards";
 import { ScenarioCard } from "./ScenarioCard";
 import { StartCards } from "./StartCards";
+import { showView, useView, type View } from "./view";
 import { hush, setVoice, speak, useVoice } from "./voice";
 import { detectIntent, nextWeekday, todayBA, type Intent } from "./intents";
 import type { Gesture, GestureKind } from "./avatar-gestures";
@@ -128,7 +128,7 @@ const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
 };
 const TONE_ICON: Record<ChipTone, string> = {
   act: "bg-emerald-100 text-emerald-700",
-  ask: "bg-[#ececff] text-[#5b5bd6]",
+  ask: "bg-accent-soft text-accent",
   warn: "bg-amber-100 text-amber-700",
   set: "bg-canvas text-ink-muted",
 };
@@ -148,13 +148,16 @@ const TOOL_LABEL: Record<string, string> = {
 
 let nextId = 1;
 
+/** Panel que entra y sale de costado. `invisible` también se anima: el que sale se ve hasta el final. */
+const PANEL = "absolute inset-0 flex flex-col transition-all duration-500 ease-in-out motion-reduce:transition-none";
+
 /** Inputs de archivo ocultos: los botones los abren por id (sin leer refs durante el render). */
 const CALENDAR_INPUT = "tesoreria-calendar-input";
 const FLOW_INPUT = "tesoreria-flow-input";
 const pickFile = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.click();
 
-export function ChatApp() {
-  const router = useRouter();
+export function ChatApp({ startView = "chat" }: { startView?: View }) {
+  const view = useView(startView);
   const [stage, setStage] = useState<Stage>("loading");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
@@ -242,7 +245,6 @@ export function ChatApp() {
       plan.current = pl;
       setIol(st);
       gesturing("wave");
-      const cash = takeCashForChat(); // viene de /calculadora
 
       // Vuelta del login de IOL (/api/iol/callback → /?iol=conectado o ?iol_error=...).
       const params = new URLSearchParams(window.location.search);
@@ -256,13 +258,7 @@ export function ChatApp() {
           );
         }
       }
-      if (!ob && cash) {
-        setStage("onboarding");
-        say(
-          tx`¡Hola! Soy **TesorerIA**, tu tesorero con IA. Vi en la calculadora que tu empresa tiene **${formatArs(cash)}** en la cuenta. Armemos un plan para que rindan **sin que te falte plata para ningún pago**.\n\nYa te cargué el saldo; completá el resto:`,
-          { kind: "companyForm", cash },
-        );
-      } else if (!ob) {
+      if (!ob) {
         setStage("onboarding");
         say(
           tx`¡Hola! Soy **TesorerIA**, tu tesorero con IA. Me ocupo de que la plata de tu empresa rinda en IOL **sin que nunca te falte efectivo para un pago**.\n\nYo propongo y te explico, las cuentas las hace el código y vos aprobás cada operación.${st && !st.mock && !st.connected ? "\n\nTambién necesito que me **conectes con tu cuenta de IOL**: es un login en la página oficial de IOL." : ""}`,
@@ -412,6 +408,25 @@ export function ChatApp() {
   const configure = (label: string) => {
     userSays(label);
     say("Contame un poco de tu empresa. Son dos datos y una decisión:", { kind: "companyForm" });
+  };
+
+  const openCalculator = () => {
+    hush();
+    gesturing("serious"); // la plata quieta no le hace gracia
+    showView("calculator");
+  };
+
+  /** De la calculadora al chat, con el saldo ya cargado. */
+  const continueWithCash = (cash: number) => {
+    showView("chat");
+    gesturing("wave");
+    if (!onboarding.current) setStage("onboarding");
+    say(
+      onboarding.current
+        ? tx`En la calculadora pusiste **${formatArs(cash)}** en la cuenta. Si querés usar ese saldo, revisá los datos y guardalos. Si no, tocá **Cancelar**.`
+        : tx`Vi en la calculadora que tu empresa tiene **${formatArs(cash)}** en la cuenta. Armemos un plan para que rindan **sin que te falte plata para ningún pago**.\n\nYa te cargué el saldo; completá el resto:`,
+      { kind: "companyForm", cash },
+    );
   };
 
   const whatDoYouDo = () => {
@@ -830,7 +845,7 @@ export function ChatApp() {
     "Usar la empresa de ejemplo": useExampleCompany,
     "Configurar mi empresa": () => configure("Configurar mi empresa"),
     "¿Qué hacés vos?": whatDoYouDo,
-    "¿Cuánto pierde mi caja parada?": () => router.push("/calculadora"),
+    "¿Cuánto pierde mi caja parada?": () => openCalculator(),
     "Usar datos de ejemplo": useSampleData,
     "Cargar pagos a mano": () => editPayments("Cargar pagos a mano"),
     "Editar mis pagos": () => editPayments("Editar mis pagos"),
@@ -1004,7 +1019,7 @@ export function ChatApp() {
                 type="button"
                 disabled={busy}
                 onClick={() => ask(q)}
-                className="rounded-full border border-line bg-white px-3 py-1.5 text-sm text-ink shadow-sm transition hover:-translate-y-px hover:border-silver hover:shadow disabled:opacity-50"
+                className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink shadow-sm transition hover:-translate-y-px hover:border-silver hover:shadow disabled:opacity-50"
               >
                 {tr(q)}
               </button>
@@ -1024,14 +1039,22 @@ export function ChatApp() {
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-canvas lg:flex-row">
+    <div className="flex h-dvh flex-col lg:flex-row">
       {/* Tesorero */}
-      <aside className="relative flex shrink-0 flex-col overflow-hidden bg-gradient-to-b from-[#0b0b0d] via-[#111114] to-[#1a1b1f] lg:h-full lg:w-[400px]">
-        <div className="premium-hairline pointer-events-none absolute inset-y-0 right-0 hidden w-px lg:block [background:linear-gradient(180deg,transparent,#a9aeb8_30%,#d9dce2_50%,#a9aeb8_70%,transparent)]" />
+      <aside className="relative flex shrink-0 flex-col overflow-hidden bg-gradient-to-b from-(--c-side-from) to-(--c-side-to) lg:h-full lg:w-[400px]">
+        <div className="premium-hairline pointer-events-none absolute inset-y-0 right-0 hidden w-px lg:block [background:linear-gradient(180deg,transparent,var(--c-silver)_30%,var(--c-silver-light)_50%,var(--c-silver)_70%,transparent)]" />
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
-          <Brand />
-          <LangToggle className="order-last" />
+          <Brand compact />
+          <DisplayControls className="lg:hidden" />
           <IolStatusPill />
+          <button
+            type="button"
+            onClick={view === "chat" ? openCalculator : () => showView("chat")}
+            className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-medium text-white/80 lg:hidden"
+          >
+            <Icon name={view === "chat" ? "calculator" : "chat"} className="size-3.5" />
+            {tr(view === "chat" ? "Calculadora" : "Volver al chat")}
+          </button>
         </div>
         <div className="flex flex-1 items-center justify-center lg:flex-col">
           <div className="pointer-events-none absolute -bottom-24 left-1/2 size-[420px] -translate-x-1/2 rounded-full bg-silver/10 blur-3xl" />
@@ -1066,114 +1089,140 @@ export function ChatApp() {
           <Link href="/plan" className="font-medium text-white/80 underline-offset-2 hover:underline">
             {tr("Ver el panel completo →")}
           </Link>
-          <Link href="/calculadora" className="font-medium text-white/80 underline-offset-2 hover:underline">
-            {tr("Calculadora de caja parada")}
-          </Link>
+          <button type="button" onClick={view === "chat" ? openCalculator : () => showView("chat")} className="font-medium text-white/80 underline-offset-2 hover:underline">
+            {tr(view === "chat" ? "Calculadora de caja parada" : "← Volver al chat")}
+          </button>
         </div>
       </aside>
 
-      {/* Chat */}
-      <main className="flex min-h-0 flex-1 flex-col">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         {iol?.mock && <DemoBanner />}
-        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
-            {stage === "loading" && (
-              <div className="flex items-center gap-2 text-sm text-ink-muted">
-                <Spinner /> {tr("Conectando…")}
-              </div>
-            )}
-            {msgs.map((m) =>
-              m.role === "user" ? (
-                <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[80%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-white shadow-sm ring-1 ring-silver/30">{tr(m.text)}</p>
-                </div>
-              ) : (
-                <AssistantBubble
-                  key={m.id}
-                  msg={m}
-                  animate={m.id === speakingId}
-                  onTick={scrollDown}
-                  onDone={() => setSpeakingId((s) => (s === m.id ? null : s))}
-                  card={m.card ? renderCard(m.card) : null}
-                />
-              ),
-            )}
-            {busy && (
-              <div className="flex items-center gap-2 text-sm text-ink-muted">
-                <Spinner /> {tr("TesorerIA está calculando…")}
-              </div>
-            )}
+        <div className="hidden items-center justify-between gap-3 border-b border-line px-6 py-2 lg:flex">
+          <div role="group" aria-label={tr("Vista")} className="relative grid grid-cols-2 rounded-full border border-line bg-surface p-0.5 text-sm font-medium">
+            <span aria-hidden className={cn("absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-brand transition-transform duration-500 ease-in-out motion-reduce:transition-none", view === "calculator" && "translate-x-full")} />
+            {(["chat", "calculator"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={v === "chat" ? () => showView("chat") : openCalculator}
+                className={cn("relative flex h-7 items-center justify-center gap-1.5 rounded-full px-4 transition-colors duration-300", view === v ? "text-on-brand" : "text-ink-muted hover:text-ink")}
+              >
+                <Icon name={v === "chat" ? "chat" : "calculator"} className="size-4" />
+                {tr(v === "chat" ? "Chat" : "Calculadora")}
+              </button>
+            ))}
           </div>
+          <DisplayControls tone="surface" />
         </div>
 
-        <div className="border-t border-line bg-white/80 backdrop-blur">
-          <div className="mx-auto max-w-3xl px-4 pt-3 pb-2 sm:px-6">
-            {visibleChips.length > 0 && (
-              <div className="mb-3 flex flex-wrap gap-2">
-                {visibleChips.map((c) => (
-                  <button
-                    key={c.label}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setShowMore(false);
-                      runChip(c.label);
-                    }}
-                    className={cn(
-                      "group flex items-center gap-2 rounded-full py-1 pr-3.5 pl-1 text-sm font-medium shadow-sm transition disabled:opacity-50",
-                      c.primary
-                        ? "bg-brand text-white ring-1 ring-silver/40 hover:bg-brand-hover"
-                        : "border border-line bg-white text-ink hover:-translate-y-px hover:border-silver hover:shadow",
-                    )}
-                  >
-                    {(() => {
-                      const [icon, tone] = CHIP_STYLE[c.label] ?? (["sparkle", "ask"] as [IconName, ChipTone]);
-                      return (
-                        <span className={cn("flex size-6 items-center justify-center rounded-full", c.primary ? "bg-white/15 text-iol" : TONE_ICON[tone])}>
-                          <Icon name={icon} className="size-3.5" />
-                        </span>
-                      );
-                    })()}
-                    {tr(c.label)}
-                  </button>
-                ))}
-                {hiddenCount > 0 && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setShowMore(!showMore)}
-                    className="rounded-full px-3 py-1.5 text-sm font-medium text-ink-muted hover:text-ink disabled:opacity-50"
-                  >
-                    {tr(showMore ? "Menos opciones ▴" : tx`Más opciones (${hiddenCount}) ▾`)}
-                  </button>
-                )}
-              </div>
-            )}
-            <form onSubmit={onSubmit} className="flex gap-2">
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                disabled={awaiting}
-                placeholder={
-                  tr(awaiting
-                    ? "Completá la tarjeta de arriba para seguir"
-                    : stage === "listo"
-                      ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?"
-                      : "Escribile a TesorerIA…")
-                }
-                className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
-              />
-              <Button type="submit" size="lg" disabled={!input.trim() || busy || awaiting} className="h-11">
-                {tr("Enviar")}
-              </Button>
-            </form>
-            <p className="mt-2 flex flex-wrap justify-between gap-2 text-[11px] text-ink-muted">
-              <span className={cn(iol?.mock && "hidden sm:inline")}>{tr("No es asesoramiento financiero. Las proyecciones son una estimación, no garantía.")}</span>
-              <Link href="/audit" className="text-brand hover:underline">
-                {tr("Registro de auditoría")}
-              </Link>
-            </p>
+        {/* Chat y calculadora ocupan el mismo lugar: una entra mientras la otra sale. */}
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <section inert={view !== "chat"} aria-label={tr("Chat")} className={cn(PANEL, view !== "chat" && "invisible -translate-x-full opacity-0")}>
+          <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
+              {stage === "loading" && (
+                <div className="flex items-center gap-2 text-sm text-ink-muted">
+                  <Spinner /> {tr("Conectando…")}
+                </div>
+              )}
+              {msgs.map((m) =>
+                m.role === "user" ? (
+                  <div key={m.id} className="flex justify-end">
+                    <p className="max-w-[80%] rounded-2xl rounded-br-md bg-bubble px-4 py-2.5 text-sm text-white shadow-sm ring-1 ring-silver/30">{tr(m.text)}</p>
+                  </div>
+                ) : (
+                  <AssistantBubble
+                    key={m.id}
+                    msg={m}
+                    animate={m.id === speakingId}
+                    onTick={scrollDown}
+                    onDone={() => setSpeakingId((s) => (s === m.id ? null : s))}
+                    card={m.card ? renderCard(m.card) : null}
+                  />
+                ),
+              )}
+              {busy && (
+                <div className="flex items-center gap-2 text-sm text-ink-muted">
+                  <Spinner /> {tr("TesorerIA está calculando…")}
+                </div>
+              )}
+            </div>
           </div>
+
+          <div className="border-t border-line bg-surface/80 backdrop-blur">
+            <div className="mx-auto max-w-3xl px-4 pt-3 pb-2 sm:px-6">
+              {visibleChips.length > 0 && (
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {visibleChips.map((c) => (
+                    <button
+                      key={c.label}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setShowMore(false);
+                        runChip(c.label);
+                      }}
+                      className={cn(
+                        "group flex items-center gap-2 rounded-full py-1 pr-3.5 pl-1 text-sm font-medium shadow-sm transition disabled:opacity-50",
+                        c.primary
+                          ? "bg-brand text-on-brand ring-1 ring-silver/40 hover:bg-brand-hover"
+                          : "border border-line bg-surface text-ink hover:-translate-y-px hover:border-silver hover:shadow",
+                      )}
+                    >
+                      {(() => {
+                        const [icon, tone] = CHIP_STYLE[c.label] ?? (["sparkle", "ask"] as [IconName, ChipTone]);
+                        return (
+                          <span className={cn("flex size-6 items-center justify-center rounded-full", c.primary ? "bg-on-brand/15 text-on-brand-accent" : TONE_ICON[tone])}>
+                            <Icon name={icon} className="size-3.5" />
+                          </span>
+                        );
+                      })()}
+                      {tr(c.label)}
+                    </button>
+                  ))}
+                  {hiddenCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setShowMore(!showMore)}
+                      className="rounded-full px-3 py-1.5 text-sm font-medium text-ink-muted hover:text-ink disabled:opacity-50"
+                    >
+                      {tr(showMore ? "Menos opciones ▴" : tx`Más opciones (${hiddenCount}) ▾`)}
+                    </button>
+                  )}
+                </div>
+              )}
+              <form onSubmit={onSubmit} className="flex gap-2">
+                <input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  disabled={awaiting}
+                  placeholder={
+                    tr(awaiting
+                      ? "Completá la tarjeta de arriba para seguir"
+                      : stage === "listo"
+                        ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?"
+                        : "Escribile a TesorerIA…")
+                  }
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
+                />
+                <Button type="submit" size="lg" disabled={!input.trim() || busy || awaiting} className="h-11">
+                  {tr("Enviar")}
+                </Button>
+              </form>
+              <p className="mt-2 flex flex-wrap justify-between gap-2 text-[11px] text-ink-muted">
+                <span className={cn(iol?.mock && "hidden sm:inline")}>{tr("No es asesoramiento financiero. Las proyecciones son una estimación, no garantía.")}</span>
+                <Link href="/audit" className="text-brand hover:underline">
+                  {tr("Registro de auditoría")}
+                </Link>
+              </p>
+            </div>
+          </div>
+          </section>
+          <section inert={view !== "calculator"} aria-label={tr("Calculadora de caja parada")} className={cn(PANEL, view !== "calculator" && "invisible translate-x-full opacity-0")}>
+            <CalculatorPanel active={view === "calculator"} onUse={continueWithCash} />
+          </section>
         </div>
       </main>
 
@@ -1267,7 +1316,7 @@ function AssistantBubble({
         </div>
       )}
       {text && (
-        <div className="max-w-[88%] rounded-2xl rounded-bl-md border border-line bg-white px-4 py-3 shadow-sm">
+        <div className="max-w-[88%] rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3 shadow-sm">
           <Markdown text={finished ? text : closeMarkdown(text.slice(0, shown))} />
         </div>
       )}
