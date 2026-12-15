@@ -227,7 +227,7 @@ function OperationCard({ op, plan, focused, busy, error, onPrepare, onSend, onCh
             </Button>
           )}
           {op.status === "awaiting_confirmation" && url && (
-            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover">
+            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-hover">
               {tr("Confirmar en IOL ↗")}
             </a>
           )}
@@ -255,7 +255,7 @@ function OperationCard({ op, plan, focused, busy, error, onPrepare, onSend, onCh
           <Field label={tr("Neto")}>{tr(v.netAmount !== undefined ? formatArs(v.netAmount) : "—")}</Field>
           <details className="sm:col-span-4">
             <summary className="cursor-pointer text-xs text-ink-muted">{tr("Respuesta completa de IOL")}</summary>
-            <pre className="mt-2 max-h-60 overflow-auto rounded-lg bg-white p-2 text-[11px]">{tr(JSON.stringify(v.raw, null, 2))}</pre>
+            <pre className="mt-2 max-h-60 overflow-auto rounded-lg bg-surface p-2 text-[11px]">{tr(JSON.stringify(v.raw, null, 2))}</pre>
           </details>
         </div>
       )}

@@ -20,9 +20,9 @@ export function Stepper({ steps, className }: { steps: Step[]; className?: strin
             <span
               className={cn(
                 "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                step.state === "current" && "bg-brand text-white",
+                step.state === "current" && "bg-brand text-on-brand",
                 step.state === "done" && "bg-lavender text-brand",
-                step.state === "upcoming" && "border border-line bg-white text-ink-muted",
+                step.state === "upcoming" && "border border-line bg-surface text-ink-muted",
                 step.state === "disabled" && "border border-line bg-canvas text-ink-muted/60",
               )}
             >

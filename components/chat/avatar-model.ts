@@ -5,8 +5,12 @@ import * as THREE from "three";
  * Geometría procedural, sin assets externos. La animación está en TreasurerAvatar.tsx.
  */
 
-const VIOLET = 0x7a4be0;
-const GLOW = 0xa78bff;
+/** Colores que cambian con el modo: violeta en el claro, dorado en el oscuro. */
+const PALETTE = {
+  light: { silk: 0x7a4be0, silkSheen: 0xcbb8ff, glow: 0xa78bff, hud: 0xd9ccff, suitSheen: 0x5b5478, satinSheen: 0x6f64a0, feltSheen: 0x7d70b8 },
+  dark: { silk: 0xb8892f, silkSheen: 0xffe3a3, glow: 0xffd27a, hud: 0xffe9bd, suitSheen: 0x5f5640, satinSheen: 0x8a7440, feltSheen: 0x8a7440 },
+};
+const GLOW = PALETTE.light.glow;
 
 export const HAT_REST = new THREE.Vector3(0, 0.7, -0.04);
 const HAT_TILT = -0.07;
@@ -75,7 +79,7 @@ export function buildTreasurer() {
   const bump = fabricBump();
   const suit = new THREE.MeshPhysicalMaterial({ color: 0x1d1c24, roughness: 0.92, bumpMap: bump, bumpScale: 0.2, sheen: 0.7, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x5b5478) });
   const satin = new THREE.MeshPhysicalMaterial({ color: 0x121117, roughness: 0.35, sheen: 0.5, sheenColor: new THREE.Color(0x6f64a0), side: THREE.DoubleSide });
-  const violet = new THREE.MeshPhysicalMaterial({ color: VIOLET, roughness: 0.42, sheen: 0.6, sheenColor: new THREE.Color(0xcbb8ff) });
+  const silk = new THREE.MeshPhysicalMaterial({ color: PALETTE.light.silk, roughness: 0.42, sheen: 0.6, sheenColor: new THREE.Color(PALETTE.light.silkSheen) });
   const gold = std(0xe2b04a, 0.28, 0.75);
   const white = std(0xffffff, 0.4);
   const iris = std(0x6b4527, 0.35);
@@ -112,7 +116,7 @@ export function buildTreasurer() {
       const y = 0.57 - i * 0.03;
       return [s * edge(y), y, chestZ(edge(y), y) + 0.035];
     });
-    mesh(taperedTube(piping, () => 0.008), violet, body);
+    mesh(taperedTube(piping, () => 0.008), silk, body);
     const tip = mesh(new THREE.ConeGeometry(0.13, 0.3, 3), white, body, s * 0.17, 0.86, 0.72);
     tip.scale.z = 0.3;
     tip.rotation.z = Math.PI + s * 0.55;
@@ -126,11 +130,11 @@ export function buildTreasurer() {
   wing.lineTo(0, -0.06);
   const wingGeo = new THREE.ExtrudeGeometry(wing, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 4, curveSegments: 16 });
   for (const s of [-1, 1]) {
-    const w = mesh(wingGeo, violet, body, s * 0.03, 0.93, 0.84);
+    const w = mesh(wingGeo, silk, body, s * 0.03, 0.93, 0.84);
     w.scale.x = s;
     w.rotation.y = -s * 0.12;
   }
-  mesh(new THREE.CapsuleGeometry(0.06, 0.07, 6, 12), violet, body, 0, 0.93, 0.92).scale.z = 0.8;
+  mesh(new THREE.CapsuleGeometry(0.06, 0.07, 6, 12), silk, body, 0, 0.93, 0.92).scale.z = 0.8;
   // Pañuelo: dos puntas superpuestas que asoman del bolsillo
   const pocket = new THREE.Group();
   pocket.position.set(0.74, 0.44, 0.71);
@@ -138,7 +142,7 @@ export function buildTreasurer() {
   body.add(pocket);
   for (const [x, h, z] of [[-0.05, 0.17, 0.012], [0.045, 0.13, 0]]) {
     const fold = new THREE.Shape([new THREE.Vector2(-0.09, 0), new THREE.Vector2(0.09, 0), new THREE.Vector2(0.015, h)]);
-    mesh(new THREE.ExtrudeGeometry(fold, { depth: 0.01, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 3 }), violet, pocket, x, 0, z);
+    mesh(new THREE.ExtrudeGeometry(fold, { depth: 0.01, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 3 }), silk, pocket, x, 0, z);
   }
   mesh(new THREE.BoxGeometry(0.32, 0.05, 0.05), satin, pocket, 0, -0.02, 0.01);
   const pin = mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.025, 24), gold, body, -0.34, 0.66, chestZ(0.34, 0.66) + 0.04);
@@ -253,7 +257,7 @@ export function buildTreasurer() {
   monocle.add(glowLight);
   mesh(taperedTube([[0.57, 0.05, 0.93], [0.72, -0.2, 0.86], [0.76, -0.55, 0.78], [0.68, -0.95, 0.78], [0.56, -1.4, 0.82], [0.4, -1.75, 0.7]], () => 0.011, 64), gold, head);
 
-  // ── Galera con cinta violeta (el origen está en la base del ala)
+  // ── Galera con cinta de seda (el origen está en la base del ala)
   const hat = new THREE.Group();
   hat.position.copy(HAT_REST);
   hat.rotation.z = HAT_TILT;
@@ -264,7 +268,7 @@ export function buildTreasurer() {
   const brim = mesh(profile([[0.68, 0.03], [0.85, 0.02], [1.0, 0.05], [1.07, 0.11], [1.055, 0.13], [0.98, 0.085], [0.85, 0.055], [0.68, 0.06]]), felt, hat);
   brim.scale.z = 0.94;
   mesh(profile([[0.72, 0.03], [0.7, 0.2], [0.69, 0.45], [0.71, 0.7], [0.75, 0.88], [0.735, 0.92], [0.66, 0.935], [0.3, 0.94], [0.001, 0.94]]), felt, hat);
-  mesh(new THREE.CylinderGeometry(0.706, 0.728, 0.22, 72, 1, true), violet, hat, 0, 0.17);
+  mesh(new THREE.CylinderGeometry(0.706, 0.728, 0.22, 72, 1, true), silk, hat, 0, 0.17);
 
   // ── Brazos: escondidos abajo hasta que saluda o festeja. El origen es la palma.
   const arms = [-1, 1].map((side) => {
@@ -303,6 +307,18 @@ export function buildTreasurer() {
     seen.forEach((x) => x.dispose());
   };
 
+  /** Cambia la seda, los brillos y la luz del monóculo según el modo de la app. */
+  const paint = (theme: keyof typeof PALETTE) => {
+    const p = PALETTE[theme];
+    silk.color.setHex(p.silk);
+    silk.sheenColor.setHex(p.silkSheen);
+    suit.sheenColor.setHex(p.suitSheen);
+    satin.sheenColor.setHex(p.satinSheen);
+    felt.sheenColor.setHex(p.feltSheen);
+    hud.color.setHex(p.hud);
+    for (const lit of [lens.emissive, ringGlow.emissive, glowLight.color]) lit.setHex(p.glow);
+  };
+
   /** Monóculo encendido de 0 a 1; `t` mueve los datos. */
   const setGlow = (glow: number, t: number) => {
     lens.opacity = 0.1 + glow * 0.3;
@@ -318,5 +334,5 @@ export function buildTreasurer() {
     });
   };
 
-  return { root, body, head, waves, eyes, brows, mustache, mouth, teeth, lips, hat, hatTilt: HAT_TILT, arms, coins, setGlow, dispose };
+  return { root, body, head, waves, eyes, brows, mustache, mouth, teeth, lips, hat, hatTilt: HAT_TILT, arms, coins, paint, setGlow, dispose };
 }

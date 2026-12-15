@@ -7,23 +7,117 @@
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  /* Tema "Premium": blanco y gris claro, negro como color principal y detalles en plata. */
-  --color-brand: #141416;        /* negro: botones principales, links, selección */
-  --color-brand-hover: #2b2b30;
-  --color-brand-deep: #0b0b0d;   /* negro profundo: barras laterales */
-  --color-lavender: #eef0f3;     /* gris plata claro: fondos seleccionados */
-  --color-canvas: #f5f5f7;       /* fondo gris claro */
-  --color-ink: #121214;          /* texto */
-  --color-ink-muted: #6b6d75;    /* texto secundario */
-  --color-line: #e3e4e8;         /* bordes */
-  --color-silver: #a9aeb8;       /* plata: detalles premium */
-  --color-silver-light: #d9dce2;
-  --color-silver-deep: #7d828d;
-  --color-iol: #9696ff;          /* acento del isotipo de IOL */
+  /* Los valores están abajo: uno por modo. */
+  --color-brand: var(--c-brand);              /* botones principales, links, selección */
+  --color-brand-hover: var(--c-brand-hover);
+  --color-on-brand: var(--c-on-brand);        /* texto sobre brand */
+  --color-on-brand-accent: var(--c-on-brand-accent);
+  --color-brand-deep: var(--c-brand-deep);    /* barras laterales: oscuras en los dos modos */
+  --color-surface: var(--c-surface);          /* tarjetas, campos y ventanas */
+  --color-bubble: var(--c-bubble);            /* mensajes del usuario y tarjeta destacada */
+  --color-inverse: var(--c-inverse);          /* botón y selección sobre fondo oscuro */
+  --color-inverse-hover: var(--c-inverse-hover);
+  --color-on-inverse: var(--c-on-inverse);
+  --color-accent: var(--c-accent);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-lavender: var(--c-lavender);        /* fondos seleccionados */
+  --color-canvas: var(--c-canvas);            /* fondo general */
+  --color-ink: var(--c-ink);                  /* texto */
+  --color-ink-muted: var(--c-ink-muted);      /* texto secundario */
+  --color-line: var(--c-line);                /* bordes */
+  --color-silver: var(--c-silver);            /* detalles premium */
+  --color-silver-light: var(--c-silver-light);
+  --color-silver-deep: var(--c-silver-deep);
+  --color-iol: var(--c-iol);                  /* acento del isotipo */
 }
 
-html {
+/* Claro: blanco y gris, negro como color principal, detalles en plata y violeta. */
+:root {
   color-scheme: light;
+  --c-brand: #141416;
+  --c-brand-hover: #2b2b30;
+  --c-on-brand: #ffffff;
+  --c-on-brand-accent: #9696ff;
+  --c-brand-deep: #0b0b0d;
+  --c-surface: #ffffff;
+  --c-bubble: #141416;
+  --c-inverse: #ffffff;
+  --c-inverse-hover: #eef0f3;
+  --c-on-inverse: #0b0b0d;
+  --c-accent: #5b5bd6;
+  --c-accent-soft: #ececff;
+  --c-lavender: #eef0f3;
+  --c-canvas: #f5f5f7;
+  --c-ink: #121214;
+  --c-ink-muted: #6b6d75;
+  --c-line: #e3e4e8;
+  --c-silver: #a9aeb8;
+  --c-silver-light: #d9dce2;
+  --c-silver-deep: #7d828d;
+  --c-iol: #9696ff;
+  --color-sky-500: #0284c7; /* un poco más oscuro que el de Tailwind: lleva texto blanco */
+  --c-logo-from: #b4b4ff;
+  --c-logo-to: #6c5ce7;
+}
+
+/* Oscuro: negro con dorado. El informe no lo usa: es para imprimir, siempre va en blanco. */
+:root[data-theme="dark"]:not(:has(.informe)) {
+  color-scheme: dark;
+  --c-brand: #d4af61;
+  --c-brand-hover: #e2c17a;
+  --c-on-brand: #14110a;
+  --c-on-brand-accent: #14110a;
+  --c-brand-deep: #0b0b0c;
+  --c-surface: #161618;
+  --c-bubble: #2a2418;
+  --c-inverse: #d4af61;
+  --c-inverse-hover: #e2c17a;
+  --c-on-inverse: #14110a;
+  --c-accent: #d4af61;
+  --c-accent-soft: #2a2418;
+  --c-lavender: #211f1a;
+  --c-canvas: #0b0b0c;
+  --c-ink: #f2efe8;
+  --c-ink-muted: #a29e94;
+  --c-line: #2b2a27;
+  --c-silver: #a88a4c;
+  --c-silver-light: #e6cb8d;
+  --c-silver-deep: #8c6f35;
+  --c-iol: #d4af61;
+  --c-logo-from: #f0d9a0;
+  --c-logo-to: #b8892f;
+
+  /* Avisos: los mismos nombres de Tailwind, en tonos apagados para fondo negro. */
+  --color-emerald-50: #12201a;
+  --color-emerald-200: #234235;
+  --color-emerald-300: #2f5c49;
+  --color-emerald-500: #3f8f70;
+  --color-emerald-600: #6cc29f;
+  --color-emerald-700: #86cfae;
+  --color-emerald-800: #a5dcc3;
+  --color-emerald-900: #c4ead8;
+  --color-red-50: #261414;
+  --color-red-200: #4f2626;
+  --color-red-300: #6e3232;
+  --color-red-500: #cf5750;
+  --color-red-600: #d9605a;
+  --color-red-700: #f0a09a;
+  --color-red-800: #f4b5b0;
+  --color-red-900: #f7c6c2;
+  --color-amber-50: #1d1910;
+  --color-amber-100: #2a2418;
+  --color-amber-200: #3a3019;
+  --color-amber-700: #d9bd85;
+  --color-amber-800: #e3cb9a;
+  --color-amber-900: #eddcb8;
+  --color-zinc-100: #232326;
+  --color-zinc-200: #37373b;
+  --color-zinc-700: #c9c5bb;
+  --color-slate-300: #5d5a53;
+  --color-sky-50: #141b22;
+  --color-sky-200: #2c3a47;
+  --color-sky-500: #5c7893;
+  --color-sky-700: #a9bccf;
 }
 
 /* Mientras carga el inglés, no mostrar el HTML en español (ver LangRoot). */

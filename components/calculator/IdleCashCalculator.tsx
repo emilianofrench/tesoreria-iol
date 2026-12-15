@@ -163,7 +163,7 @@ function MoneyInput({ label, hint, value, onChange }: { label: string; hint?: st
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-sm font-medium">{tr(label)}</span>
-      <span className="flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-4 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+      <span className="flex h-12 items-center gap-2 rounded-xl border border-line bg-surface px-4 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
         <span aria-hidden className="text-ink-muted">
           $
         </span>

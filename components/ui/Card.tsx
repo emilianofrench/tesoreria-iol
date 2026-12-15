@@ -11,7 +11,7 @@ interface CardProps {
 }
 
 const tones = {
-  default: "bg-white border border-line text-ink",
+  default: "bg-surface border border-line text-ink",
   lavender: "bg-lavender border border-brand/15 text-ink",
   deep: "bg-brand-deep text-white",
 } as const;

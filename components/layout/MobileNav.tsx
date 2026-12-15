@@ -4,8 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import { Brand } from "./Brand";
 import { Icon } from "./icons";
 import { IolStatusCard, IolStatusPill } from "./IolStatusPill";
-import { LangToggle } from "./LangRoot";
 import { NavList, SidebarNav } from "./SidebarNav";
+import { DisplayControls } from "./Theme";
 import { tr } from "@/lib/i18n";
 
 /** Barra superior + menú lateral desplegable para pantallas chicas (< lg). */
@@ -59,7 +59,7 @@ export function MobileNav() {
               </Suspense>
             </div>
             <div className="border-t border-white/10 p-3">
-              <LangToggle className="mb-3" />
+              <DisplayControls className="mb-3" />
               <IolStatusCard />
             </div>
           </div>

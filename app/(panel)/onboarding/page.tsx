@@ -233,7 +233,7 @@ export default function OnboardingPage() {
                       key={ins.id}
                       className={cn(
                         "flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors",
-                        on ? "border-brand/40 bg-lavender" : "border-line bg-white hover:bg-canvas",
+                        on ? "border-brand/40 bg-lavender" : "border-line bg-surface hover:bg-canvas",
                       )}
                     >
                       <input type="checkbox" checked={on} onChange={(e) => setInstrument(ins.id, e.target.checked)} className="mt-1 accent-brand" />
@@ -322,7 +322,7 @@ export default function OnboardingPage() {
 }
 
 const inputCls =
-  "h-10 w-full rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, Math.round(n || min)));

@@ -11,7 +11,7 @@ import { tr, tx } from "@/lib/i18n";
 
 type Draft = CalendarRowInput & { key: number; isNew?: boolean };
 
-const input = "h-9 w-full min-w-0 rounded-lg border border-line bg-white px-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+const input = "h-9 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 /** Ancho de la tabla: en pantallas o tarjetas angostas, cada pago se ve como una ficha. */
 const COLS = "@2xl:grid-cols-[8.75rem_minmax(0,1fr)_8rem_6.5rem_7.25rem_2rem]";
 

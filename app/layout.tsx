@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { LANG_SCRIPT, LangRoot } from "@/components/layout/LangRoot";
+import { LangRoot } from "@/components/layout/LangRoot";
 import { SiteAnalytics } from "@/components/layout/SiteAnalytics";
 import { Toaster } from "@/components/ui/Toaster";
+import { BOOT_SCRIPT } from "@/lib/boot-script";
 import "./globals.css";
 
 const inter = Inter({
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es-AR" suppressHydrationWarning className={`${inter.variable} h-full antialiased`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body className="min-h-full font-sans">
         <LangRoot>

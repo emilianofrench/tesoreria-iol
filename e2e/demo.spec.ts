@@ -67,6 +67,24 @@ test("la voz arranca apagada y se puede prender", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Voz prendida/ })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("modo oscuro: se activa con el ícono, se recuerda y el informe sigue en blanco", async ({ page }) => {
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await loadDemo(page);
+  const light = await background();
+  await page.getByRole("button", { name: "Activar modo oscuro" }).click();
+  const dark = await background();
+  expect(dark).not.toBe(light);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Activar modo claro" })).toBeVisible();
+  expect(await background()).toBe(dark);
+  await page.goto("/informe");
+  await expect(page.locator(".informe")).toBeVisible();
+  await expect.poll(background).toBe(light);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Activar modo claro" }).click();
+  await expect.poll(background).toBe(light);
+});
+
 test("en el celular nada se sale de la pantalla", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await loadDemo(page);

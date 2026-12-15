@@ -22,8 +22,8 @@ export function PageLoading() {
   return (
     <div className="flex flex-col gap-4">
       <div className="h-8 w-64 animate-pulse rounded-md bg-lavender" />
-      <div className="h-40 animate-pulse rounded-2xl bg-white" />
-      <div className="h-64 animate-pulse rounded-2xl bg-white" />
+      <div className="h-40 animate-pulse rounded-2xl bg-surface" />
+      <div className="h-64 animate-pulse rounded-2xl bg-surface" />
     </div>
   );
 }

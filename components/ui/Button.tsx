@@ -12,12 +12,12 @@ const base =
   "disabled:cursor-not-allowed disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-hover",
-  secondary: "border border-brand/30 bg-white text-brand hover:bg-lavender",
+  primary: "bg-brand text-on-brand hover:bg-brand-hover",
+  secondary: "border border-brand/30 bg-surface text-brand hover:bg-lavender",
   ghost: "text-brand hover:bg-lavender",
-  danger: "bg-red-600 text-white hover:bg-red-700",
+  danger: "bg-red-600 text-white hover:bg-red-600/90",
   /** Para fondos oscuros (Card tone="deep", header). */
-  inverse: "bg-white text-brand-deep hover:bg-lavender",
+  inverse: "bg-inverse text-on-inverse hover:bg-inverse-hover",
   inverseGhost: "text-white hover:bg-white/10",
 };
 

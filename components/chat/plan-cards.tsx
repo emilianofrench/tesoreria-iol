@@ -80,7 +80,7 @@ const TONE: Record<Tone, string> = {
 };
 
 function Pill({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", className ?? "border-line bg-white text-ink-muted")}>{children}</span>;
+  return <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", className ?? "border-line bg-surface text-ink-muted")}>{children}</span>;
 }
 
 function InstrumentTile({
@@ -100,7 +100,7 @@ function InstrumentTile({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className={cn("rounded-xl border p-2.5 transition", on ? "border-brand/50 bg-lavender/60" : "border-line bg-white", disabled && "opacity-50")}>
+    <div className={cn("rounded-xl border p-2.5 transition", on ? "border-brand/50 bg-lavender/60" : "border-line bg-surface", disabled && "opacity-50")}>
       <div className="flex items-start gap-2">
         <label className={cn("flex flex-1 items-start gap-2", disabled ? "cursor-default" : "cursor-pointer")}>
           <input type="checkbox" checked={on} disabled={disabled} onChange={onToggle} className="mt-0.5 accent-brand" />
@@ -117,7 +117,7 @@ function InstrumentTile({
           onClick={() => setOpen(!open)}
           aria-label={tr("¿Qué significa?")}
           title={tr("¿Qué significa?")}
-          className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold", open ? "border-brand bg-brand text-white" : "border-line text-ink-muted hover:border-silver")}
+          className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold", open ? "border-brand bg-brand text-on-brand" : "border-line text-ink-muted hover:border-silver")}
         >
           i
         </button>
@@ -196,7 +196,7 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
                 onClick={() => pickHorizon(h.m)}
                 className={cn(
                   "rounded-full border px-3 py-1.5 text-sm",
-                  horizon === h.m ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-silver",
+                  horizon === h.m ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-ink hover:border-silver",
                 )}
               >
                 {tr(h.label)}
@@ -228,7 +228,7 @@ export function PreferencesCard({ onDone }: { onDone: (policy: TreasuryPolicy) =
                         onClick={() => toggleSector(s.id)}
                         className={cn(
                           "rounded-full border px-2.5 py-1 text-xs",
-                          sectors.includes(s.id) ? "border-brand bg-brand text-white" : "border-line bg-white text-ink-muted hover:border-brand/40",
+                          sectors.includes(s.id) ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-ink-muted hover:border-brand/40",
                         )}
                       >
                         {tr(s.label)}
@@ -301,13 +301,13 @@ export function CompareCard({ c, onChoose }: { c: PlanComparison; onChoose: (pro
           const vsNone = quieta ? p.base - at(quieta).base : p.base;
           const legend = o.lines.slice(0, 3).map((l) => l.label.replace(/^FCI /, "FCI ").split(" ").slice(0, 3).join(" "));
           return (
-            <div key={o.profile} className="row-span-8 grid min-w-0 grid-rows-subgrid gap-2 rounded-xl border border-line bg-white p-3">
+            <div key={o.profile} className="row-span-8 grid min-w-0 grid-rows-subgrid gap-2 rounded-xl border border-line bg-surface p-3">
               <div className={cn(row, "flex items-center justify-between gap-2")}>
                 <h4 className="text-sm font-bold text-ink">{tr(o.label)}</h4>
                 <Pill className={o.risk === "bajo" ? TONE.low : o.risk === "medio" ? TONE.mid : TONE.high}>{tr("Riesgo")} {tr(o.risk)}</Pill>
               </div>
               <p className="text-[11px] uppercase tracking-wide text-ink-muted">{tr("Ganancia estimada a")} {tr(hLabel)}</p>
-              <p className="text-2xl font-bold tabular-nums text-brand-deep">{formatArsCompact(p.base)}</p>
+              <p className="text-2xl font-bold tabular-nums text-brand">{formatArsCompact(p.base)}</p>
               <p className="text-xs text-ink-muted">
                 {tr("Entre")} {formatArsCompact(p.pessimistic)} {tr("y")} {formatArsCompact(p.optimistic)} · {formatTna(o.tna)} {tr("anual")}
               </p>

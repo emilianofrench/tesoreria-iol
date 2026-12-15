@@ -25,7 +25,7 @@ import { tr, tx } from "@/lib/i18n";
 /** Marco común de las tarjetas que muestra el tesorero dentro del chat. */
 export function ChatCard({ title, children, className }: { title?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className={cn("w-full rounded-2xl border border-line bg-white p-4 shadow-sm", className)}>
+    <div className={cn("w-full rounded-2xl border border-line bg-surface p-4 shadow-sm", className)}>
       {title && <p className="mb-3 text-sm font-semibold">{tr(title)}</p>}
       {children}
     </div>
@@ -33,7 +33,7 @@ export function ChatCard({ title, children, className }: { title?: ReactNode; ch
 }
 
 const inputCls =
-  "h-10 w-full rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -119,7 +119,7 @@ export function CompanyFormCard({ initialCash = 0, onSaved }: { initialCash?: nu
                 onClick={() => setPolicy({ ...policy, cushionDays: c.days })}
                 className={cn(
                   "rounded-xl border px-3 py-2 text-left transition",
-                  policy.cushionDays === c.days ? "border-brand bg-lavender/60 ring-1 ring-brand/30" : "border-line bg-white hover:border-silver",
+                  policy.cushionDays === c.days ? "border-brand bg-lavender/60 ring-1 ring-brand/30" : "border-line bg-surface hover:border-silver",
                 )}
               >
                 <span className="block text-sm font-semibold text-ink">{tr(c.label)}</span>
@@ -224,7 +224,7 @@ function CalendarByMonth({ rows }: { rows: CalendarRow[] }) {
                   onClick={() => setSel(k)}
                   className={cn(
                     "rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                    sel === k ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-silver",
+                    sel === k ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-ink hover:border-silver",
                   )}
                 >
                   {tr(MONTH_NAMES[Number(k.slice(5, 7)) - 1])}
@@ -288,7 +288,7 @@ export function SummaryCard({ plan }: { plan: Plan }) {
     <ChatCard>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="shrink-0 rounded-2xl bg-lavender px-5 py-4 text-center">
-          <p className="tabular text-5xl font-semibold leading-none text-brand-deep">{plan.coveredDays}</p>
+          <p className="tabular text-5xl font-semibold leading-none text-brand">{plan.coveredDays}</p>
           <p className="mt-1 text-xs font-medium uppercase tracking-wide text-ink-muted">{tr("días de gastos cubiertos")}</p>
         </div>
         <div className="min-w-0 flex-1">
@@ -458,7 +458,7 @@ export function GuardianCard({ result, plan, onPrepare }: { result: GuardianResu
       <ol className="mt-3 flex flex-col gap-2">
         {result.actions.map((a) => (
           <li key={a.order} className="flex flex-wrap items-center gap-3 rounded-xl bg-canvas p-3 text-sm">
-            <span className="flex size-6 items-center justify-center rounded-full bg-white text-xs font-bold text-brand">{a.order}</span>
+            <span className="flex size-6 items-center justify-center rounded-full bg-surface text-xs font-bold text-brand">{a.order}</span>
             <div className="min-w-0 flex-1">
               <p className="font-medium">{tr(SOURCE_LABEL[a.source])}</p>
               <p className="text-xs text-ink-muted">

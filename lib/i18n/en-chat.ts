@@ -198,6 +198,7 @@ export const enChat: Dictionary = {
   "Hablando…": "Talking…",
   Disponible: "Available",
   "Voz prendida": "Voice on",
+  "Activar modo oscuro": "Switch to dark mode", "Activar modo claro": "Switch to light mode",
   "Activar voz": "Turn on voice",
   "Ver el panel completo →": "Open the full dashboard →",
   "Calculadora de caja parada": "Idle cash calculator",

@@ -13,7 +13,7 @@ import { PaymentsEditor } from "@/components/app/PaymentsEditor";
 import { OperationsPanel } from "@/components/app/OperationsPanel";
 import { DemoBanner } from "@/components/layout/DemoBanner";
 import { IolStatusPill } from "@/components/layout/IolStatusPill";
-import { LangToggle } from "@/components/layout/LangRoot";
+import { DisplayControls } from "@/components/layout/Theme";
 import { Icon, type IconName } from "@/components/layout/icons";
 import { Badge, Button, Spinner } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -128,7 +128,7 @@ const CHIP_STYLE: Record<string, [IconName, ChipTone]> = {
 };
 const TONE_ICON: Record<ChipTone, string> = {
   act: "bg-emerald-100 text-emerald-700",
-  ask: "bg-[#ececff] text-[#5b5bd6]",
+  ask: "bg-accent-soft text-accent",
   warn: "bg-amber-100 text-amber-700",
   set: "bg-canvas text-ink-muted",
 };
@@ -1004,7 +1004,7 @@ export function ChatApp() {
                 type="button"
                 disabled={busy}
                 onClick={() => ask(q)}
-                className="rounded-full border border-line bg-white px-3 py-1.5 text-sm text-ink shadow-sm transition hover:-translate-y-px hover:border-silver hover:shadow disabled:opacity-50"
+                className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink shadow-sm transition hover:-translate-y-px hover:border-silver hover:shadow disabled:opacity-50"
               >
                 {tr(q)}
               </button>
@@ -1027,10 +1027,10 @@ export function ChatApp() {
     <div className="flex h-dvh flex-col bg-canvas lg:flex-row">
       {/* Tesorero */}
       <aside className="relative flex shrink-0 flex-col overflow-hidden bg-gradient-to-b from-[#0b0b0d] via-[#111114] to-[#1a1b1f] lg:h-full lg:w-[400px]">
-        <div className="premium-hairline pointer-events-none absolute inset-y-0 right-0 hidden w-px lg:block [background:linear-gradient(180deg,transparent,#a9aeb8_30%,#d9dce2_50%,#a9aeb8_70%,transparent)]" />
+        <div className="premium-hairline pointer-events-none absolute inset-y-0 right-0 hidden w-px lg:block [background:linear-gradient(180deg,transparent,var(--c-silver)_30%,var(--c-silver-light)_50%,var(--c-silver)_70%,transparent)]" />
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
           <Brand />
-          <LangToggle className="order-last" />
+          <DisplayControls className="order-last" />
           <IolStatusPill />
         </div>
         <div className="flex flex-1 items-center justify-center lg:flex-col">
@@ -1085,7 +1085,7 @@ export function ChatApp() {
             {msgs.map((m) =>
               m.role === "user" ? (
                 <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[80%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-white shadow-sm ring-1 ring-silver/30">{tr(m.text)}</p>
+                  <p className="max-w-[80%] rounded-2xl rounded-br-md bg-bubble px-4 py-2.5 text-sm text-white shadow-sm ring-1 ring-silver/30">{tr(m.text)}</p>
                 </div>
               ) : (
                 <AssistantBubble
@@ -1106,7 +1106,7 @@ export function ChatApp() {
           </div>
         </div>
 
-        <div className="border-t border-line bg-white/80 backdrop-blur">
+        <div className="border-t border-line bg-surface/80 backdrop-blur">
           <div className="mx-auto max-w-3xl px-4 pt-3 pb-2 sm:px-6">
             {visibleChips.length > 0 && (
               <div className="mb-3 flex flex-wrap gap-2">
@@ -1122,14 +1122,14 @@ export function ChatApp() {
                     className={cn(
                       "group flex items-center gap-2 rounded-full py-1 pr-3.5 pl-1 text-sm font-medium shadow-sm transition disabled:opacity-50",
                       c.primary
-                        ? "bg-brand text-white ring-1 ring-silver/40 hover:bg-brand-hover"
-                        : "border border-line bg-white text-ink hover:-translate-y-px hover:border-silver hover:shadow",
+                        ? "bg-brand text-on-brand ring-1 ring-silver/40 hover:bg-brand-hover"
+                        : "border border-line bg-surface text-ink hover:-translate-y-px hover:border-silver hover:shadow",
                     )}
                   >
                     {(() => {
                       const [icon, tone] = CHIP_STYLE[c.label] ?? (["sparkle", "ask"] as [IconName, ChipTone]);
                       return (
-                        <span className={cn("flex size-6 items-center justify-center rounded-full", c.primary ? "bg-white/15 text-iol" : TONE_ICON[tone])}>
+                        <span className={cn("flex size-6 items-center justify-center rounded-full", c.primary ? "bg-on-brand/15 text-on-brand-accent" : TONE_ICON[tone])}>
                           <Icon name={icon} className="size-3.5" />
                         </span>
                       );
@@ -1161,7 +1161,7 @@ export function ChatApp() {
                       ? "Preguntale algo, ej.: ¿y si el lunes tengo que pagar $5 M?"
                       : "Escribile a TesorerIA…")
                 }
-                className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas disabled:text-ink-muted"
               />
               <Button type="submit" size="lg" disabled={!input.trim() || busy || awaiting} className="h-11">
                 {tr("Enviar")}
@@ -1267,7 +1267,7 @@ function AssistantBubble({
         </div>
       )}
       {text && (
-        <div className="max-w-[88%] rounded-2xl rounded-bl-md border border-line bg-white px-4 py-3 shadow-sm">
+        <div className="max-w-[88%] rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3 shadow-sm">
           <Markdown text={finished ? text : closeMarkdown(text.slice(0, shown))} />
         </div>
       )}

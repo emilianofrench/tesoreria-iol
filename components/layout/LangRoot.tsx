@@ -17,9 +17,6 @@ export function LangRoot({ children }: { children: ReactNode }) {
   return <Fragment key={lang}>{children}</Fragment>;
 }
 
-/** Antes de pintar: si el idioma es inglés, espera a que esté listo para que no se vea el español (máximo 3 s). */
-export const LANG_SCRIPT = `try{if(location.pathname==="/en"||/[?&]lang=en/.test(location.search)||(!/[?&]lang=es/.test(location.search)&&/(^|; )lang=en/.test(document.cookie))){var h=document.documentElement;h.classList.add("lang-wait");h.lang="en";setTimeout(function(){h.classList.remove("lang-wait")},3000)}}catch(e){}`;
-
 export function LangToggle(props: { className?: string }) {
   return (
     <Suspense fallback={null}>
@@ -47,7 +44,7 @@ function Toggle({ className }: { className?: string }) {
           aria-pressed={lang === l}
           aria-label={l === "es" ? "Español" : "English"}
           onClick={() => pick(l)}
-          className={cn("h-6 rounded-full px-2.5 uppercase transition", lang === l ? "bg-white text-brand-deep" : "text-white/70 hover:text-white")}
+          className={cn("h-6 rounded-full px-2.5 uppercase transition", lang === l ? "bg-inverse text-on-inverse" : "text-white/70 hover:text-white")}
         >
           {l}
         </button>
